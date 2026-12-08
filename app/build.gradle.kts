@@ -1137,8 +1137,6 @@ dependencies {
   )
   implementation(libs.androidx.collection)
   implementation(libs.androidx.interpolator)
-  // Credential Manager: https://developer.android.com/jetpack/androidx/releases/credentials
-  sinceMarshmallowImplementation(libs.androidx.credentials.latest)
   // CameraX: https://developer.android.com/jetpack/androidx/releases/camera
   flavorImplementation(
     libs.androidx.camera.camera2.legacy,

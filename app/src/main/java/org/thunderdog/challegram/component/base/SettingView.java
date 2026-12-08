@@ -465,15 +465,6 @@ public class SettingView extends FrameLayoutFix implements FactorAnimator.Target
     emojiStatusHelper.updateEmoji(user, TextColorSets.Regular.NORMAL);
   }
 
-  public void setCustomEmoji (long customEmojiId) {
-    int oldWidth = emojiStatusHelper.getWidth();
-    emojiStatusHelper.updateCustomEmoji(customEmojiId, TextColorSets.Regular.NORMAL);
-    if (emojiStatusHelper.getWidth() != oldWidth && lastMeasuredWidth > 0) {
-      buildLayout();
-      invalidate();
-    }
-  }
-
   public int getType () {
     return type;
   }
@@ -741,7 +732,7 @@ public class SettingView extends FrameLayoutFix implements FactorAnimator.Target
     return isEnabled.getFloatValue();
   }
 
-  private static void drawText (Canvas c, CharSequence text, Layout layout, float x, float y, int textY, Paint paint, boolean rtl, int viewWidth, float textWidth, Text wrap, TextColorSet textColorSet, @Nullable EmojiStatusHelper emojiStatusHelper) {
+  private static void drawText (Canvas c, CharSequence text, Layout layout, float x, float y, int textY, Paint paint, boolean rtl, int viewWidth, float textWidth, Text wrap, TextColorSet textColorSet, EmojiStatusHelper emojiStatusHelper) {
     if (wrap != null) {
       wrap.draw(c, (int) x, (int) (viewWidth - x), 0, textY, textColorSet != null ? textColorSet : TextColorSets.Regular.NEGATIVE);
     } else if (layout != null) {
@@ -751,9 +742,7 @@ public class SettingView extends FrameLayoutFix implements FactorAnimator.Target
       c.restore();
     } else {
       c.drawText((String) text, rtl ? viewWidth - textWidth - x : x, y, paint);
-      if (emojiStatusHelper != null) {
-        emojiStatusHelper.draw(c, (int) (rtl ? viewWidth - x - textWidth - Screen.dp(6) - emojiStatusHelper.getWidth() : x + textWidth + Screen.dp(6)), textY);
-      }
+      emojiStatusHelper.draw(c, (int) (x + textWidth + Screen.dp(6)), textY);
     }
   }
 
@@ -921,7 +910,7 @@ public class SettingView extends FrameLayoutFix implements FactorAnimator.Target
         drawText(c, displayItemName, displayItemNameLayout, pLeft, pTop, (int) (pTop - Screen.dp(12f)), Paints.getRegularTextPaint(13f, subtitleColor), rtl, width, displayItemNameWidth, displayItemNameText, subtitleColorSet, emojiStatusHelper);
       }
       if (displayItemData != null) {
-        drawText(c, displayItemData, displayItemDataLayout, pDataLeft, pDataTop,  (int) (pDataTop - Screen.dp(15f)), Paints.getTextPaint16(dataColor), rtl, width, displayItemDataWidth, null, null, null);
+        drawText(c, displayItemData, displayItemDataLayout, pDataLeft, pDataTop,  (int) (pDataTop - Screen.dp(15f)), Paints.getTextPaint16(dataColor), rtl, width, displayItemDataWidth, null, null, emojiStatusHelper);
       }
     } else if (type == TYPE_INFO_MULTILINE) {
       if (displayItemName != null) {
@@ -941,7 +930,7 @@ public class SettingView extends FrameLayoutFix implements FactorAnimator.Target
       }
     } else {
       if (displayItemData != null) {
-        drawText(c, displayItemData, displayItemDataLayout, pDataLeft, pDataTop, (int) (pDataTop - Screen.dp(15)), Paints.getTextPaint16(dataColor), rtl, width, displayItemDataWidth, null, null, null);
+        drawText(c, displayItemData, displayItemDataLayout, pDataLeft, pDataTop, (int) (pDataTop - Screen.dp(15)), Paints.getTextPaint16(dataColor), rtl, width, displayItemDataWidth, null, null, emojiStatusHelper);
       }
       if (displayItemName != null) {
         drawText(c, displayItemName, displayItemNameLayout, pLeft, pTop, (int) (pTop - Screen.dp(15f)), Paints.getTextPaint16(dataColor), rtl, width, displayItemNameWidth, displayItemNameText, this, emojiStatusHelper);
