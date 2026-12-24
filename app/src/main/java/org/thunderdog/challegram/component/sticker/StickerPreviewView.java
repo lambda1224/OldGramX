@@ -82,8 +82,8 @@ import me.vkryl.core.MathUtils;
 import me.vkryl.core.lambda.Destroyable;
 import tgx.td.Td;
 
-import moe.kirao.mgx.MoexConfig;
-import moe.kirao.mgx.utils.SystemUtils;
+import org.oldgramx.ogx.OgxConfig;
+import org.oldgramx.ogx.utils.SystemUtils;
 
 public class StickerPreviewView extends FrameLayoutFix implements FactorAnimator.Target, PopupLayout.AnimatedPopupProvider, BackListener, Destroyable, ThemeChangeListener {
   private static final OvershootInterpolator OVERSHOOT_INTERPOLATOR = new OvershootInterpolator(1f);
@@ -350,7 +350,7 @@ public class StickerPreviewView extends FrameLayoutFix implements FactorAnimator
       GifActor.addFreezeReason(currentSticker.getFullAnimation(), false);
     }
     this.currentSticker = sticker;
-    float radius = MoexConfig.stickerShape != MoexConfig.STICKER_SHAPE_DEFAULT ? Screen.dp(Theme.getBubbleMergeRadius()) : 0;
+    float radius = OgxConfig.stickerShape != OgxConfig.STICKER_SHAPE_DEFAULT ? Screen.dp(Theme.getBubbleMergeRadius()) : 0;
     if (!sticker.isMasks() && !disableEmojis) {
       this.emojiString = new EmojiString(sticker.getAllEmoji(), -1, paint);
     } else {

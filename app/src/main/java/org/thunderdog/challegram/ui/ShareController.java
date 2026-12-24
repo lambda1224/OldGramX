@@ -144,7 +144,7 @@ import me.vkryl.core.lambda.RunnableData;
 import tgx.td.ChatId;
 import tgx.td.ChatPosition;
 import tgx.td.Td;
-import moe.kirao.mgx.MoexConfig;
+import org.oldgramx.ogx.OgxConfig;
 
 public class ShareController extends TelegramViewController<ShareController.Args> implements
   FactorAnimator.Target, Runnable, PopupLayout.PopupHeightProvider,
@@ -3365,9 +3365,9 @@ public class ShareController extends TelegramViewController<ShareController.Args
       forceSendWithoutSound = result.get(R.id.btn_sendNoSound) == R.id.btn_sendNoSound;
 
       if (rememberOptions) {
-        MoexConfig.instance().SendAsCopy(needHideAuthor);
-        MoexConfig.instance().SendWithoutCaption(needRemoveCaptions);
-        MoexConfig.instance().SendSilent(forceSendWithoutSound);
+        OgxConfig.instance().SendAsCopy(needHideAuthor);
+        OgxConfig.instance().SendWithoutCaption(needRemoveCaptions);
+        OgxConfig.instance().SendSilent(forceSendWithoutSound);
       }
     });
   }
@@ -3375,10 +3375,10 @@ public class ShareController extends TelegramViewController<ShareController.Args
   // Send messages
 
   private boolean isSent;
-  private final boolean rememberOptions = MoexConfig.rememberOptions;
-  private boolean needHideAuthor = rememberOptions && MoexConfig.instance().getAuthorState();
-  private boolean needRemoveCaptions = rememberOptions && MoexConfig.instance().getCaptionState();
-  private boolean forceSendWithoutSound = rememberOptions && MoexConfig.instance().getSilentState();
+  private final boolean rememberOptions = OgxConfig.rememberOptions;
+  private boolean needHideAuthor = rememberOptions && OgxConfig.instance().getAuthorState();
+  private boolean needRemoveCaptions = rememberOptions && OgxConfig.instance().getCaptionState();
+  private boolean forceSendWithoutSound = rememberOptions && OgxConfig.instance().getSilentState();
 
   private void sendMessages (boolean forceGoToChat, boolean isSingleTap, @Nullable TdApi.MessageSendOptions finalSendOptions) {
     sendMessages(forceGoToChat, isSingleTap, finalSendOptions, true);

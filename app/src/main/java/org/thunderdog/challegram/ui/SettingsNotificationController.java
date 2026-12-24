@@ -111,8 +111,8 @@ import me.vkryl.core.BitwiseUtils;
 import me.vkryl.core.StringUtils;
 import me.vkryl.core.collection.IntList;
 import me.vkryl.core.lambda.FutureBool;
-import moe.kirao.mgx.KeepAliveHelper;
-import moe.kirao.mgx.MoexConfig;
+import org.oldgramx.ogx.KeepAliveHelper;
+import org.oldgramx.ogx.OgxConfig;
 import tgx.bridge.DeviceTokenRetriever;
 import tgx.td.ChatId;
 import tgx.td.Td;
@@ -2178,7 +2178,7 @@ public class SettingsNotificationController extends RecyclerViewController<Setti
         .show(tdlib, Lang.getMarkdownString(this, value ? R.string.ForegroundSyncDescOn : R.string.ForegroundSyncDescOff))
         .hideDelayed(true, 5, TimeUnit.SECONDS);
     } else if (viewId == R.id.btn_keepAliveService) {
-      MoexConfig.instance().setKeepAliveService(!KeepAliveHelper.isEnabled());
+      OgxConfig.instance().setKeepAliveService(!KeepAliveHelper.isEnabled());
       onKeepAliveServiceChanged();
     } else if (viewId == R.id.btn_inApp_chatSounds) {
       tdlib.notifications().toggleInAppChatSoundsEnabled();
@@ -2298,7 +2298,7 @@ public class SettingsNotificationController extends RecyclerViewController<Setti
         }
         case TdlibNotificationManager.Status.PUSH_SERVICE_MISSING: {
           // Installing Google Play Services wouldn't help a build without its push support; the background connection does
-          MoexConfig.instance().setKeepAliveService(true);
+          OgxConfig.instance().setKeepAliveService(true);
           onKeepAliveServiceChanged();
           break;
         }

@@ -22,7 +22,7 @@ dependencyResolutionManagement {
   }
 }
 
-rootProject.name = "moeGramX"
+rootProject.name = "OldGramX"
 includeBuild("vkryl/annotation")
 include(
   ":tdlib",

@@ -74,8 +74,8 @@ import java.util.concurrent.TimeUnit;
 import me.vkryl.android.widget.FrameLayoutFix;
 import me.vkryl.core.StringUtils;
 import me.vkryl.core.lambda.CancellableRunnable;
-import moe.kirao.mgx.MoexConfig;
-import moe.kirao.mgx.utils.AudioFocusHelper;
+import org.oldgramx.ogx.OgxConfig;
+import org.oldgramx.ogx.utils.AudioFocusHelper;
 import tgx.player.OriginalVideoFailures;
 import tgx.player.VideoDecoderSelector;
 import tgx.player.VideoDecoders;
@@ -106,7 +106,7 @@ public class VideoPlayerView implements Player.Listener, CallManager.CurrentCall
   private final ErrorHandler errorHandler;
 
   private final AudioFocusHelper videoFocus = new AudioFocusHelper(
-    MoexConfig.AUTO_PAUSE_MEDIA_VIDEO,
+    OgxConfig.AUTO_PAUSE_MEDIA_VIDEO,
     () -> setPlaying(false));
 
   public VideoPlayerView (Context context, ViewGroup parentView, int addIndex, boolean enableCropping, ErrorHandler onError) {

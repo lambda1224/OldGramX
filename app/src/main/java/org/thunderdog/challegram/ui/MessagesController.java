@@ -294,10 +294,10 @@ import tgx.td.Td;
 import tgx.td.TdConstants;
 import tgx.td.data.MessageWithProperties;
 import tgx.td.ui.TdUi;
-import moe.kirao.mgx.MoexConfig;
-import moe.kirao.mgx.ui.MessageDetailsController;
-import moe.kirao.mgx.utils.MediaPlatformUtils;
-import moe.kirao.mgx.utils.SystemUtils;
+import org.oldgramx.ogx.OgxConfig;
+import org.oldgramx.ogx.ui.MessageDetailsController;
+import org.oldgramx.ogx.utils.MediaPlatformUtils;
+import org.oldgramx.ogx.utils.SystemUtils;
 
 public class MessagesController extends ViewController<MessagesController.Arguments> implements
   Menu, Unlockable, View.OnClickListener,
@@ -318,7 +318,7 @@ public class MessagesController extends ViewController<MessagesController.Argume
   RecordAudioVideoController.RecordStateListeners,
   ViewPager.OnPageChangeListener, ViewPagerTopView.OnItemClickListener,
   TGMessage.SelectableDelegate, GlobalAccountListener, EmojiToneHelper.Delegate, ComplexHeaderView.Callback, LiveLocationHelper.Callback, CreatePollController.Callback,
-  HapticMenuHelper.Provider, HapticMenuHelper.OnItemClickListener, TdlibSettingsManager.DismissRequestsListener, MoexConfig.SettingsChangeListener, InputView.SelectionChangeListener {
+  HapticMenuHelper.Provider, HapticMenuHelper.OnItemClickListener, TdlibSettingsManager.DismissRequestsListener, OgxConfig.SettingsChangeListener, InputView.SelectionChangeListener {
   private boolean reuseEnabled;
   private boolean destroyInstance;
 
@@ -595,16 +595,16 @@ public class MessagesController extends ViewController<MessagesController.Argume
   @Override
   public void onSettingsChanged (String key, Object newSettings, Object oldSettings) {
     switch (key) {
-      case MoexConfig.KEY_DISABLE_CAMERA_BUTTON:
-      case MoexConfig.KEY_DISABLE_RECORD_BUTTON:
-      case MoexConfig.KEY_DISABLE_COMMANDS_BUTTON:
+      case OgxConfig.KEY_DISABLE_CAMERA_BUTTON:
+      case OgxConfig.KEY_DISABLE_RECORD_BUTTON:
+      case OgxConfig.KEY_DISABLE_COMMANDS_BUTTON:
         if (attachButtons != null && recordButton != null) {
           attachButtons.removeAllViews();
           addAttachButtons();
           refreshWriteBarLayout();
         }
         break;
-      case MoexConfig.KEY_DISABLE_SEND_AS_BUTTON:
+      case OgxConfig.KEY_DISABLE_SEND_AS_BUTTON:
         if (messageSenderButton != null && previewMode == PREVIEW_MODE_NONE) {
           if ((boolean) newSettings) {
             contentView.removeView(messageSenderButton);
@@ -615,25 +615,25 @@ public class MessagesController extends ViewController<MessagesController.Argume
           refreshWriteBarLayout();
         }
         break;
-      case MoexConfig.KEY_STICKER_SHAPE:
-      case MoexConfig.KEY_STICKER_SIZE:
-      case MoexConfig.KEY_STICKER_TIME_POSITION:
-      case MoexConfig.KEY_HIDE_STICKER_TIMESTAMP:
+      case OgxConfig.KEY_STICKER_SHAPE:
+      case OgxConfig.KEY_STICKER_SIZE:
+      case OgxConfig.KEY_STICKER_TIME_POSITION:
+      case OgxConfig.KEY_HIDE_STICKER_TIMESTAMP:
         manager.rebuildLayouts();
         break;
-      case MoexConfig.KEY_CHANNEL_BOTTOM_ACTION:
+      case OgxConfig.KEY_CHANNEL_BOTTOM_ACTION:
         if (chat != null && tdlib.isChannel(chat.id)) {
           updateBottomBar(true);
         }
         break;
-      case MoexConfig.KEY_CHANNEL_BOTTOM_BAR_MODE:
+      case OgxConfig.KEY_CHANNEL_BOTTOM_BAR_MODE:
         checkScrollButtonOffsets();
         break;
     }
   }
 
   private void addAttachButtons () {
-    if (!MoexConfig.disableCommandsButton) {
+    if (!OgxConfig.disableCommandsButton) {
       attachButtons.addView(commandButton);
     }
     if (silentButton != null) {
@@ -642,11 +642,11 @@ public class MessagesController extends ViewController<MessagesController.Argume
     if (scheduleButton != null) {
       attachButtons.addView(scheduleButton);
     }
-    if (!MoexConfig.disableCameraButton && cameraButton != null) {
+    if (!OgxConfig.disableCameraButton && cameraButton != null) {
       attachButtons.addView(cameraButton);
     }
     attachButtons.addView(mediaButton);
-    if (!MoexConfig.disableRecordButton) {
+    if (!OgxConfig.disableRecordButton) {
       attachButtons.addView(recordButton);
     }
     attachButtons.updatePivot();
@@ -1538,7 +1538,7 @@ public class MessagesController extends ViewController<MessagesController.Argume
       contentView.addView(emojiButton);
       contentView.addView(attachButtons);
       contentView.addView(sendButton);
-      if (!MoexConfig.disableSendAsButton) {
+      if (!OgxConfig.disableSendAsButton) {
         contentView.addView(messageSenderButton);
       }
 
@@ -1556,7 +1556,7 @@ public class MessagesController extends ViewController<MessagesController.Argume
 
     updateView();
 
-    MoexConfig.instance().addSettingsListener(this);
+    OgxConfig.instance().addSettingsListener(this);
     TGLegacyManager.instance().addEmojiListener(this);
     tdlib.context().dateManager().addListener(this);
 
@@ -3281,9 +3281,9 @@ public class MessagesController extends ViewController<MessagesController.Argume
         TdApi.SupergroupFullInfo info = tdlib.cache().supergroupFull(ChatId.toSupergroupId(chat.id));
         long linkedChatId = info != null ? info.linkedChatId : 0;
         boolean hasDirectMessages = tdlib.hasDirectMessagesChat(chat.id);
-        if (MoexConfig.channelBottomAction == MoexConfig.CHANNEL_BOTTOM_ACTION_MUTE) {
+        if (OgxConfig.channelBottomAction == OgxConfig.CHANNEL_BOTTOM_ACTION_MUTE) {
           showBottomButton(BOTTOM_ACTION_TOGGLE_MUTE, 0, isUpdate);
-        } else if (MoexConfig.channelBottomAction == MoexConfig.CHANNEL_BOTTOM_ACTION_DIRECT_MESSAGES && hasDirectMessages) {
+        } else if (OgxConfig.channelBottomAction == OgxConfig.CHANNEL_BOTTOM_ACTION_DIRECT_MESSAGES && hasDirectMessages) {
           showBottomButton(BOTTOM_ACTION_DIRECT_MESSAGES, 0, isUpdate);
         } else if (linkedChatId != 0) {
           showBottomButton(BOTTOM_ACTION_DISCUSS, linkedChatId, isUpdate);
@@ -3597,7 +3597,7 @@ public class MessagesController extends ViewController<MessagesController.Argume
     if (needTabs() && y < HeaderView.getSize(true))
       return false;
 
-    if (Settings.instance().needChatQuickShare() || MoexConfig.quickFeatured) {
+    if (Settings.instance().needChatQuickShare() || OgxConfig.quickFeatured) {
       if (Lang.rtl()) {
         int width = contentView.getMeasuredWidth();
         return width != 0 && x >= width - bound;
@@ -4538,7 +4538,7 @@ public class MessagesController extends ViewController<MessagesController.Argume
       }
       tdlib.settings().removeJoinRequestsDismissListener(this);
       TGLegacyManager.instance().removeEmojiListener(this);
-      MoexConfig.instance().removeSettingsListener(this);
+      OgxConfig.instance().removeSettingsListener(this);
       tdlib.context().dateManager().removeListener(this);
       if (emojiLayout != null) {
         emojiLayout.destroy();
@@ -6149,14 +6149,14 @@ public class MessagesController extends ViewController<MessagesController.Argume
       case BOTTOM_ACTION_TOGGLE_MUTE:
       case BOTTOM_ACTION_DISCUSS:
       case BOTTOM_ACTION_DIRECT_MESSAGES:
-        return MoexConfig.channelBottomBarMode;
+        return OgxConfig.channelBottomBarMode;
       default:
-        return MoexConfig.CHANNEL_BOTTOM_BAR_COLLAPSE;
+        return OgxConfig.CHANNEL_BOTTOM_BAR_COLLAPSE;
     }
   }
 
   private float getStaticBottomBarOffset () {
-    return getBottomBarMode() == MoexConfig.CHANNEL_BOTTOM_BAR_STATIC ? Screen.dp(48f) * bottomBarVisible.getFloatValue() * (1f - MathUtils.clamp(searchControlsFactor)) : 0f;
+    return getBottomBarMode() == OgxConfig.CHANNEL_BOTTOM_BAR_STATIC ? Screen.dp(48f) * bottomBarVisible.getFloatValue() * (1f - MathUtils.clamp(searchControlsFactor)) : 0f;
   }
 
   private void updateBottomBarStyle () {
@@ -6165,11 +6165,11 @@ public class MessagesController extends ViewController<MessagesController.Argume
     int mode = getBottomBarMode();
     float bottomButtonFactor = bottomBarVisible.getFloatValue();
     float scrollFactor = scrollToBottomVisible.getFloatValue();
-    float detachFactor = mode == MoexConfig.CHANNEL_BOTTOM_BAR_ROUND ? 1f : mode == MoexConfig.CHANNEL_BOTTOM_BAR_STATIC ? 0f : scrollFactor;
+    float detachFactor = mode == OgxConfig.CHANNEL_BOTTOM_BAR_ROUND ? 1f : mode == OgxConfig.CHANNEL_BOTTOM_BAR_STATIC ? 0f : scrollFactor;
     float fromY = getBottomBarY();
     float alpha = (1f - 1f * detachFactor * (1f - bottomButtonFactor)) * (1f - searchControlsFactor);
     int moveBy = Screen.dp(74f) - Screen.dp(16f);
-    float toY = -getButtonsOffset() - Screen.dp(16f) - moveBy * (mode == MoexConfig.CHANNEL_BOTTOM_BAR_ROUND ? scrollFactor : 1f) - moveBy * mentionButtonFactor + (bottomWrap.getVisibility() == View.VISIBLE ? 0 : extraBottomInsetWithoutIme); //  -getReplyOffset() - (Screen.dp(74f) - Screen.dp(48f)) / 2f;
+    float toY = -getButtonsOffset() - Screen.dp(16f) - moveBy * (mode == OgxConfig.CHANNEL_BOTTOM_BAR_ROUND ? scrollFactor : 1f) - moveBy * mentionButtonFactor + (bottomWrap.getVisibility() == View.VISIBLE ? 0 : extraBottomInsetWithoutIme); //  -getReplyOffset() - (Screen.dp(74f) - Screen.dp(48f)) / 2f;
     bottomBar.setCollapseFactor(detachFactor);
     bottomBar.setAlpha(alpha);
     int dx = (int) ((bottomBar.getMeasuredWidth() / 2f - Screen.dp(16f) - Screen.dp(48f) / 2f) * detachFactor);
@@ -6568,7 +6568,7 @@ public class MessagesController extends ViewController<MessagesController.Argume
   }
 
   private void setReactionCountBadge (int reactionCount) {
-    if (reactionCount > 0 && (inPreviewMode || isInForceTouchMode() || areScheduledOnly() || MoexConfig.disableReactions)) {
+    if (reactionCount > 0 && (inPreviewMode || isInForceTouchMode() || areScheduledOnly() || OgxConfig.disableReactions)) {
       return;
     }
     if (reactionCountBadge != reactionCount) {
@@ -8236,7 +8236,7 @@ public class MessagesController extends ViewController<MessagesController.Argume
   // Silent mode
 
   public int getHorizontalInputPadding () {
-    return attachButtons.getVisibleChildrenWidth() + (!MoexConfig.disableSendAsButton && canSelectSender() ? Screen.dp(47) : 0);
+    return attachButtons.getVisibleChildrenWidth() + (!OgxConfig.disableSendAsButton && canSelectSender() ? Screen.dp(47) : 0);
   }
 
   private void updateSilentButton (boolean visible) {
@@ -8252,7 +8252,7 @@ public class MessagesController extends ViewController<MessagesController.Argume
   }
 
   public boolean obtainSilentMode () {
-    return tdlib.chatDefaultDisableNotifications(getChatId()) || MoexConfig.silentMessage;
+    return tdlib.chatDefaultDisableNotifications(getChatId()) || OgxConfig.silentMessage;
   }
 
   // pinned messages
@@ -8763,7 +8763,7 @@ public class MessagesController extends ViewController<MessagesController.Argume
         break;
       }
       case ANIMATOR_BOTTOM_BUTTON: {
-        if (getBottomBarMode() == MoexConfig.CHANNEL_BOTTOM_BAR_STATIC) {
+        if (getBottomBarMode() == OgxConfig.CHANNEL_BOTTOM_BAR_STATIC) {
           checkScrollButtonOffsets();
         } else {
           updateBottomBarStyle();
@@ -11190,7 +11190,7 @@ public class MessagesController extends ViewController<MessagesController.Argume
       @TdApi.ChatAction.Constructors int action;
       switch (emojiType) {
         case EmojiMediaType.STICKER:
-          action = MoexConfig.typingInsteadChoosing ? TdApi.ChatActionChoosingSticker.CONSTRUCTOR : TdApi.ChatActionTyping.CONSTRUCTOR;
+          action = OgxConfig.typingInsteadChoosing ? TdApi.ChatActionChoosingSticker.CONSTRUCTOR : TdApi.ChatActionTyping.CONSTRUCTOR;
           if (suggestionYDiff > Screen.dp(50) || stickerPreviewIsVisible) {
             hideEmojiSuggestionsTemporarily();
           } else if (suggestionYDiff <= 0) {

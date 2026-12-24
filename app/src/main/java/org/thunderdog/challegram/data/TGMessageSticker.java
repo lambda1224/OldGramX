@@ -64,7 +64,7 @@ import me.vkryl.core.collection.LongSet;
 import tgx.td.Td;
 import tgx.td.TdConstants;
 
-import moe.kirao.mgx.MoexConfig;
+import org.oldgramx.ogx.OgxConfig;
 
 public class TGMessageSticker extends TGMessage implements AnimatedEmojiListener, TdlibEmojiManager.Watcher {
   private @Nullable TdApi.DiceStickers sticker;
@@ -526,7 +526,7 @@ public class TGMessageSticker extends TGMessage implements AnimatedEmojiListener
   }
 
   private boolean useStickerTimePosition (int position) {
-    return MoexConfig.stickerTimePosition == position && !MoexConfig.hideStickerTimestamp && useBubbles() && !useForward() && useStickerAppearance();
+    return OgxConfig.stickerTimePosition == position && !OgxConfig.hideStickerTimestamp && useBubbles() && !useForward() && useStickerAppearance();
   }
 
   private final Path shapeClipPath = new Path();
@@ -534,11 +534,11 @@ public class TGMessageSticker extends TGMessage implements AnimatedEmojiListener
   private final float[] shapeClipRadii = new float[4];
 
   private int clipStickerShape (Canvas c, int left, int top, int right, int bottom) {
-    if (MoexConfig.stickerShape == MoexConfig.STICKER_SHAPE_DEFAULT || !useStickerAppearance()) {
+    if (OgxConfig.stickerShape == OgxConfig.STICKER_SHAPE_DEFAULT || !useStickerAppearance()) {
       return Integer.MIN_VALUE;
     }
     float topLeft, topRight, bottomRight, bottomLeft;
-    if (MoexConfig.stickerShape == MoexConfig.STICKER_SHAPE_BUBBLE) {
+    if (OgxConfig.stickerShape == OgxConfig.STICKER_SHAPE_BUBBLE) {
       float defaultRadius = Screen.dp(Theme.getBubbleDefaultRadius());
       float mergeRadius = Screen.dp(Theme.getBubbleMergeRadius());
       boolean alignRight = alignBubbleRight();
@@ -569,7 +569,7 @@ public class TGMessageSticker extends TGMessage implements AnimatedEmojiListener
     final TdApi.Sticker sticker = getBaseSticker();
     float max = Screen.dp(useForward() ? MAX_STICKER_FORWARD_SIZE : MAX_STICKER_SIZE);
     if (useStickerAppearance()) {
-      max = Math.min(max * MoexConfig.stickerSize / MAX_STICKER_SIZE, Math.max(origMaxWidth, max));
+      max = Math.min(max * OgxConfig.stickerSize / MAX_STICKER_SIZE, Math.max(origMaxWidth, max));
     }
     if (specialType != SPECIAL_TYPE_NONE || (sticker != null && sticker.setId == TdConstants.TELEGRAM_ANIMATED_EMOJI_STICKER_SET_ID)) { // TODO check for dice sticker set id
       max *= ANIMATED_EMOJI_ZOOM;
@@ -629,7 +629,7 @@ public class TGMessageSticker extends TGMessage implements AnimatedEmojiListener
 
   @Override
   protected int getBubbleTimePartOffsetY () {
-    return useStickerTimePosition(MoexConfig.STICKER_TIME_BELOW) || getStickerTimeBesideX() != -1 ? -Screen.dp(1f) : Screen.dp(4f);
+    return useStickerTimePosition(OgxConfig.STICKER_TIME_BELOW) || getStickerTimeBesideX() != -1 ? -Screen.dp(1f) : Screen.dp(4f);
   }
 
   @Override
@@ -638,7 +638,7 @@ public class TGMessageSticker extends TGMessage implements AnimatedEmojiListener
     return Math.max(isInMultiEmojiMode ? 0 : Screen.dp(56f), stickerHeight * stickerRowsCount)
       + ((specialType == SPECIAL_TYPE_DICE || isInMultiEmojiMode) && useBubbles() && !useForward() ?
       getBubbleTimePartOffsetY() + getBubbleTimePartHeight() + Screen.dp(2f) : 0)
-      + (useStickerTimePosition(MoexConfig.STICKER_TIME_BELOW) ? getBubbleTimePartOffsetY() + getBubbleTimePartHeight() + Screen.dp(10f) : 0);
+      + (useStickerTimePosition(OgxConfig.STICKER_TIME_BELOW) ? getBubbleTimePartOffsetY() + getBubbleTimePartHeight() + Screen.dp(10f) : 0);
   }
 
   @Override
@@ -677,7 +677,7 @@ public class TGMessageSticker extends TGMessage implements AnimatedEmojiListener
   }
 
   private int getStickerTimeBesideX () {
-    if (!useStickerTimePosition(MoexConfig.STICKER_TIME_BESIDE)) {
+    if (!useStickerTimePosition(OgxConfig.STICKER_TIME_BESIDE)) {
       return -1;
     }
     int innerWidth = computeBubbleTimePartWidth(false);

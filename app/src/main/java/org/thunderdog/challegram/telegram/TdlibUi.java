@@ -190,8 +190,8 @@ import me.vkryl.core.lambda.RunnableData;
 import me.vkryl.core.lambda.RunnableLong;
 import me.vkryl.core.unit.ByteUnit;
 import me.vkryl.core.util.ConditionalExecutor;
-import moe.kirao.mgx.utils.NetworkUtils;
-import moe.kirao.mgx.utils.RecentChannelsTracker;
+import org.oldgramx.ogx.utils.NetworkUtils;
+import org.oldgramx.ogx.utils.RecentChannelsTracker;
 import tgx.td.ChatId;
 import tgx.td.ChatPosition;
 import tgx.td.MessageId;
@@ -4348,7 +4348,7 @@ public class TdlibUi extends Handler {
   }
 
   public void openPrivacyPolicy (TdlibDelegate context) {
-    tdlib.ui().openUrl(context, Lang.getStringSecure(R.string.url_privacyMoePolicy), new TdlibUi.UrlOpenParameters().forceInstantView());
+    tdlib.ui().openUrl(context, Lang.getStringSecure(R.string.url_privacyPolicy), new TdlibUi.UrlOpenParameters().forceInstantView());
   }
 
   public void editLoginEmail (ViewController<?> context) {

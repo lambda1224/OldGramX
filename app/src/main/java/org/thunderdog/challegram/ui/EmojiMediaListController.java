@@ -71,14 +71,14 @@ import me.vkryl.android.widget.FrameLayoutFix;
 import me.vkryl.core.collection.IntList;
 import me.vkryl.core.collection.LongList;
 
-import moe.kirao.mgx.MoexConfig;
+import org.oldgramx.ogx.OgxConfig;
 
 public class EmojiMediaListController extends ViewController<EmojiLayout> implements
   StickersListener,
   AnimationsListener,
   MediaGifsAdapter.Callback,
   ClickHelper.Delegate,
-  ForceTouchView.ActionListener, MoexConfig.SettingsChangeListener {
+  ForceTouchView.ActionListener, OgxConfig.SettingsChangeListener {
 
   private static final int SECTION_STICKERS = 0;
   private static final int SECTION_GIFS = 1;
@@ -164,7 +164,7 @@ public class EmojiMediaListController extends ViewController<EmojiLayout> implem
 
   @Override
   public void onSettingsChanged (String key, Object newSettings, Object oldSettings) {
-    if (key.equals(MoexConfig.KEY_STICKER_SHAPE)) {
+    if (key.equals(OgxConfig.KEY_STICKER_SHAPE)) {
       if (stickersAdapter != null) {
         stickersAdapter.notifyDataSetChanged();
       }
@@ -299,7 +299,7 @@ public class EmojiMediaListController extends ViewController<EmojiLayout> implem
     loadStickers(); // to show sections
     trendingSetsController.loadTrending(0, 20, 0); // to show blue badge?
 
-    MoexConfig.instance().addSettingsListener(this);
+    OgxConfig.instance().addSettingsListener(this);
 
     return contentView;
   }
@@ -663,7 +663,7 @@ public class EmojiMediaListController extends ViewController<EmojiLayout> implem
   public void destroy () {
     super.destroy();
     tdlib.listeners().unsubscribeFromGlobalUpdates(this);
-    MoexConfig.instance().removeSettingsListener(this);
+    OgxConfig.instance().removeSettingsListener(this);
     stickersController.destroy();
     trendingSetsController.destroy();
   }

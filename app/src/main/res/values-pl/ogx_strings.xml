@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="GeneralOgxSettings">Ogólne</string>
+  <string name="InterfaceOgxSettings">Interfejs</string>
+  <string name="ChatsOgxSettings">Czaty</string>
+  <string name="OgxLinks">Linki</string>
+  <string name="OgxSourceText">Kod źródłowy</string>
+  <string name="OgxCategories">Kategorie</string>
+  <string name="OgxHideButtons">Panel wiadomości</string>
+  <string name="DisableCommandsButton">Ukryj przycisk komend</string>
+  <string name="DisableCameraButton">Ukryj przycisk aparatu</string>
+  <string name="DisableRecordButton">Ukryj przycisk nagrywania</string>
+  <string name="OgxStickersCount">Naklejki</string>
+  <string name="DisableStickerTimestamp">Ukryj czas na naklejkach</string>
+  <string name="DrawerOptions">Ustawienia menu głównego</string>
+  <string name="hidePhoneNumber">Ukryj numer telefonu</string>
+  <string name="ExperimentalOptions">Ustawienia eksperymentalne</string>
+  <string name="PhoneHidden">Telefon ukryty</string>
+  <string name="showIdProfile">Pokaż ID użytkowników w profilach</string>
+  <string name="DisableSendAsButton">Ukryj przycisk \"Wyślij jako kanał\"</string>
+  <string name="OgxAbout">O aplikacji</string>
+  <string name="OgxAboutText" formatted="true">**OldGramX** to bogaty w funkcje klient Telegrama będący forkiem moeGramX, oparty na oficjalnym kodzie źródłowym Telegram X i TDLib. Zgłaszaj problemy i proponuj funkcje na GitHubie!</string>
+  <string name="HideCameraButtonInfo">Ta opcja przynosi przycisk aparatu z panelu wiadomości do menu załączania</string>
+  <string name="hideMessagesBadge">Ukryj plakietkę nieprzeczytanych wiadomości</string>
+  <string name="changeSizeLimit">Rozdzielczość zdjęć</string>
+  <string name="changeSizeLimitInfo">Zmień rozdzielczość wysyłanych zdjęć</string>
+  <string name="SizeLimitDesc">Ta funkcja jest niestabilna i może powodować drobne błędy interfejsu. Zmień na **1280px** i wyczyść pamięć podręczną za pomocą ustawień, jeśli wystąpią problemy wizualne z wysyłanymi zdjęciami.</string>
+  <string name="CopiedPhoto">Zdjęcie zostało skopiowane do schowka</string>
+  <string name="CopyPhoto">Kopiuj zdjęcie</string>
+  <string name="Repeat">Powtórz</string>
+  <string name="changeHeaderText">Tekst nagłówka</string>
+  <string name="RememberOptions">Zapamiętaj opcje wysyłania</string>
+  <string name="RememberOptionsInfo">Pamiętaj poprzednio wybrane opcje wysyłania i ustaw je jako domyślnie</string>
+</resources>

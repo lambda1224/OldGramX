@@ -103,13 +103,13 @@ import me.vkryl.core.StringUtils;
 import me.vkryl.core.collection.IntList;
 import me.vkryl.core.lambda.CancellableRunnable;
 import me.vkryl.core.reference.ReferenceList;
-import moe.kirao.mgx.utils.ChatUtils;
-import moe.kirao.mgx.utils.SystemUtils;
+import org.oldgramx.ogx.utils.ChatUtils;
+import org.oldgramx.ogx.utils.SystemUtils;
 import tgx.td.ChatId;
 import tgx.td.Td;
 
-import moe.kirao.mgx.MoexConfig;
-import moe.kirao.mgx.ui.SettingsMoexController;
+import org.oldgramx.ogx.OgxConfig;
+import org.oldgramx.ogx.ui.SettingsOgxController;
 
 public class SettingsController extends ViewController<Void> implements
   View.OnClickListener, ComplexHeaderView.Callback,
@@ -564,8 +564,8 @@ public class SettingsController extends ViewController<Void> implements
           view.setData(Lang.getString(R.string.ViewSourceCodeChangesSince, Lang.codeCreator(), previousVersionName, previousBuildInfo.getCommit()));
         } else if (itemId == R.id.btn_copyDebug) {
           view.setData(R.string.CopyReportDataInfo);
-        } else if (itemId == R.id.btn_moexSettings) {
-          view.setData(R.string.MoexSettings);
+        } else if (itemId == R.id.btn_ogxSettings) {
+          view.setData(R.string.OgxSettings);
         } else if (itemId == R.id.btn_checkUpdates) {
           view.setData(Lang.getAppBuildLabel());
         } else if (itemId == R.id.btn_devices) {
@@ -731,7 +731,7 @@ public class SettingsController extends ViewController<Void> implements
 
     checkErrors(false);
 
-    items.add(new ListItem(ListItem.TYPE_INFO_SETTING, R.id.btn_moexSettings, R.drawable.templarian_baseline_flask_24, R.string.MoexCuteSettings));
+    items.add(new ListItem(ListItem.TYPE_INFO_SETTING, R.id.btn_ogxSettings, R.drawable.templarian_baseline_flask_24, R.string.OgxSettingsSubtitle));
     items.add(new ListItem(ListItem.TYPE_SEPARATOR));
     if (!isBot) {
       items.add(new ListItem(
@@ -782,7 +782,7 @@ public class SettingsController extends ViewController<Void> implements
     AppInstallationUtil.DownloadUrl downloadUrl = AppUpdater.getDownloadUrl(null);
     @DrawableRes int downloadIconRes;
     @StringRes int downloadStringRes = R.string.CheckForUpdates;
-    if (tdlib.hasUrgentInAppUpdate() && tdlib.isProduction()) {
+    if (tdlib.hasUrgentInAppUpdate() && tdlib.isProduction() && !StringUtils.isEmpty(BuildConfig.TELEGRAM_UPDATES_CHANNEL)) {
       downloadIconRes = R.drawable.baseline_warning_24;
       downloadUrl = new AppInstallationUtil.DownloadUrl(downloadUrl.installerId, tdlib.tMeUrl(BuildConfig.TELEGRAM_UPDATES_CHANNEL));
     } else {
@@ -1254,7 +1254,7 @@ public class SettingsController extends ViewController<Void> implements
     String displayPhoneNumber;
     if (user != null) {
       displayPhoneNumber = originalPhoneNumber = Strings.formatPhone(user.phoneNumber);
-      if (MoexConfig.hidePhoneNumber) {
+      if (OgxConfig.hidePhoneNumber) {
         displayPhoneNumber = Lang.getString(R.string.PhoneHidden);
       } else if (Settings.instance().needHidePhoneNumber()) {
         displayPhoneNumber = Strings.replaceNumbers(displayPhoneNumber);
@@ -1390,8 +1390,8 @@ public class SettingsController extends ViewController<Void> implements
       tdlib.ui().openCallSettings(this);
     } else if (viewId == R.id.btn_devices) {
       navigateTo(new SettingsSessionsController(context, tdlib));
-    } else if (viewId == R.id.btn_moexSettings) {
-      navigateTo(new SettingsMoexController(context, tdlib));
+    } else if (viewId == R.id.btn_ogxSettings) {
+      navigateTo(new SettingsOgxController(context, tdlib));
     } else if (viewId == R.id.btn_checkUpdates) {
       openInstallerPage(((AppInstallationUtil.DownloadUrl) ((ListItem) v.getTag()).getData()));
     } else if (viewId == R.id.btn_subscribeToBeta) {

@@ -80,7 +80,7 @@ import me.vkryl.core.ObjectUtils;
 import me.vkryl.core.StringUtils;
 import me.vkryl.core.lambda.RunnableData;
 import me.vkryl.leveldb.LevelDB;
-import moe.kirao.mgx.KeepAliveHelper;
+import org.oldgramx.ogx.KeepAliveHelper;
 import tgx.td.ChatId;
 
 public class TdlibNotificationManager implements UI.StateListener, Passcode.LockListener, CleanupStartupDelegate {
@@ -671,7 +671,7 @@ public class TdlibNotificationManager implements UI.StateListener, Passcode.Lock
   }
 
   /**
-   * @return whether new messages can reach a closed app, through the push service or the moeGramX background connection
+   * @return whether new messages can reach a closed app, through the push service or the OldGramX background connection
    */
   private boolean canDeliverInBackground () {
     return KeepAliveHelper.isActive() || isHuaweiPushWorking() || hasRemotePushService();

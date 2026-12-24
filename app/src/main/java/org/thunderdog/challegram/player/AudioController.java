@@ -64,15 +64,15 @@ import me.vkryl.android.AnimatorUtils;
 import me.vkryl.android.animator.FactorAnimator;
 import me.vkryl.core.ArrayUtils;
 import me.vkryl.core.MathUtils;
-import moe.kirao.mgx.MoexConfig;
-import moe.kirao.mgx.utils.AudioFocusHelper;
+import org.oldgramx.ogx.OgxConfig;
+import org.oldgramx.ogx.utils.AudioFocusHelper;
 import tgx.td.Td;
 
 public class AudioController extends BasePlaybackController implements TGAudio.PlayListener, TGPlayerController.TrackListChangeListener, FactorAnimator.Target {
   private final TdlibManager context;
 
   private final AudioFocusHelper voiceFocus = new AudioFocusHelper(
-    MoexConfig.AUTO_PAUSE_MEDIA_VOICE,
+    OgxConfig.AUTO_PAUSE_MEDIA_VOICE,
     () -> TdlibManager.instance().player().playPauseCurrent(false));
 
   public AudioController (TdlibManager context, TGPlayerController controller) {

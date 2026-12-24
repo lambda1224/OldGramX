@@ -23,13 +23,13 @@ keystore.file=
 google_services.file=
 
 ## Package name
-app.id=org.example.tgx
+app.id=org.oldgramx.ogx
 
 ## Project name
-app.name=TGX Example
+app.name=OldGramX
 
 ## Link to the app's website. If unavailable, link to the market page could be used.
-app.download_url=https://telegram.org/dlx
+app.download_url=https://github.com/lambda1224/OldGramX/releases
 
 ## Obtain credentials to access Telegram API:
 # https://core.telegram.org/api/obtaining_api_id

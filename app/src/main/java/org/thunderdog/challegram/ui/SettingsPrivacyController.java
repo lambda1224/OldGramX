@@ -57,7 +57,7 @@ import java.util.Set;
 
 import me.vkryl.core.StringUtils;
 import me.vkryl.core.collection.LongSet;
-import moe.kirao.mgx.ui.SettingsPasskeysController;
+import org.oldgramx.ogx.ui.SettingsPasskeysController;
 import tgx.td.Td;
 
 public class SettingsPrivacyController extends RecyclerViewController<SettingsPrivacyController.Args> implements View.OnClickListener, ViewController.SettingsIntDelegate, TdlibCache.UserDataChangeListener, TdlibContactManager.StatusChangeListener, PrivacySettingsListener, SessionListener, ChatListener {

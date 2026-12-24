@@ -191,7 +191,7 @@ import tgx.td.ChatId;
 import tgx.td.MessageId;
 import tgx.td.Td;
 import tgx.td.TdConstants;
-import moe.kirao.mgx.utils.SystemUtils;
+import org.oldgramx.ogx.utils.SystemUtils;
 
 public class MediaViewController extends ViewController<MediaViewController.Args> implements
   PopupLayout.AnimatedPopupProvider, FactorAnimator.Target, View.OnClickListener,

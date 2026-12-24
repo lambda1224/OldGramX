@@ -30,7 +30,7 @@ import androidx.credentials.exceptions.publickeycredential.CreatePublicKeyCreden
 import androidx.credentials.exceptions.publickeycredential.GetPublicKeyCredentialDomException
 import me.vkryl.core.lambda.RunnableData
 import me.vkryl.core.lambda.RunnableInt
-import moe.kirao.mgx.utils.PasskeyUtils
+import org.oldgramx.ogx.utils.PasskeyUtils
 import org.thunderdog.challegram.Log
 
 fun isAvailable(context: Context): Boolean =

@@ -167,11 +167,11 @@ import tgx.td.ChatId;
 import tgx.td.ChatPosition;
 import tgx.td.Td;
 import tgx.td.TdConstants;
-import moe.kirao.mgx.MoexConfig;
-import moe.kirao.mgx.ui.DownloadsController;
-import moe.kirao.mgx.utils.RecentChannelsTracker;
+import org.oldgramx.ogx.OgxConfig;
+import org.oldgramx.ogx.ui.DownloadsController;
+import org.oldgramx.ogx.utils.RecentChannelsTracker;
 
-public class MainController extends ViewPagerController<Void> implements Menu, MoreDelegate, OverlayButtonWrap.Callback, TdlibOptionListener, AppUpdater.Listener, ChatFoldersListener, GlobalCountersListener, Settings.ChatFolderSettingsListener, MoexConfig.SettingsChangeListener, DateChangeListener, DownloadsListUpdateListener {
+public class MainController extends ViewPagerController<Void> implements Menu, MoreDelegate, OverlayButtonWrap.Callback, TdlibOptionListener, AppUpdater.Listener, ChatFoldersListener, GlobalCountersListener, Settings.ChatFolderSettingsListener, OgxConfig.SettingsChangeListener, DateChangeListener, DownloadsListUpdateListener {
   private static final long MAIN_PAGER_ITEM_ID = Long.MIN_VALUE;
   private static final long ARCHIVE_PAGER_ITEM_ID = Long.MIN_VALUE + 1;
   private static final long INVALID_PAGER_ITEM_ID = Long.MAX_VALUE;
@@ -198,7 +198,7 @@ public class MainController extends ViewPagerController<Void> implements Menu, M
 
   @Override
   public void onSettingsChanged (String key, Object newSettings, Object oldSettings) {
-    if (key.equals(MoexConfig.KEY_CHANGE_HEADER_TEXT) && toggleHeaderView != null) {
+    if (key.equals(OgxConfig.KEY_CHANGE_HEADER_TEXT) && toggleHeaderView != null) {
       toggleHeaderView.setTitle(getCustomTitleName(), false);
     }
   }
@@ -292,7 +292,7 @@ public class MainController extends ViewPagerController<Void> implements Menu, M
     tdlib.listeners().subscribeToDownloadsListUpdates(this);
     tdlib.context().global().addCountersListener(this);
     Settings.instance().addChatFolderSettingsListener(this);
-    MoexConfig.instance().addSettingsListener(this);
+    OgxConfig.instance().addSettingsListener(this);
     if (Settings.instance().chatFoldersEnabled()) {
       if (this.chatFolderInfos != tdlib.chatFolders()) {
         updatePagerSections(true);
@@ -1156,7 +1156,7 @@ public class MainController extends ViewPagerController<Void> implements Menu, M
     Settings.instance().removeChatFolderSettingsListener(this);
     tdlib.listeners().unsubscribeFromChatFoldersUpdates(this);
     tdlib.listeners().unsubscribeFromDownloadsListUpdates(this);
-    MoexConfig.instance().removeSettingsListener(this);
+    OgxConfig.instance().removeSettingsListener(this);
     if (chatListUnreadCountListener != null) {
       tdlib.listeners().removeTotalChatCounterListener(chatListUnreadCountListener);
       chatListUnreadCountListener = null;
@@ -1815,13 +1815,13 @@ public class MainController extends ViewPagerController<Void> implements Menu, M
 
   private String getCustomTitleName () {
     String title;
-    switch (MoexConfig.instance().getHeaderText()) {
+    switch (OgxConfig.instance().getHeaderText()) {
       case 0:
         title = Lang.getString(R.string.Chats);
         break;
       default:
       case 1:
-        title = Lang.getString(R.string.moexHeaderClient);
+        title = Lang.getString(R.string.ogxHeaderClient);
         break;
       case 2:
         String username = tdlib.account().getUsername();

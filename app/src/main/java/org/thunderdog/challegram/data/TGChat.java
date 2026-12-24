@@ -67,7 +67,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
 
-import moe.kirao.mgx.MoexConfig;
+import org.oldgramx.ogx.OgxConfig;
 
 import me.vkryl.android.AnimatorUtils;
 import me.vkryl.android.animator.BounceAnimator;
@@ -912,7 +912,7 @@ public class TGChat implements TdlibStatusManager.HelperTarget, ContentPreview.R
   }
 
   private void setCounter (boolean allowAnimation) {
-    boolean hasReactions = hasUnreadReactions() && !MoexConfig.disableReactions;
+    boolean hasReactions = hasUnreadReactions() && !OgxConfig.disableReactions;
     boolean hasMentions = hasUnreadMentions();
     int unreadCount = getUnreadCount();
 
@@ -1078,7 +1078,7 @@ public class TGChat implements TdlibStatusManager.HelperTarget, ContentPreview.R
   }
 
   public boolean needDrawReactionsPreview () {
-    return isPrivate() && !isSelfChat() && !showDraft() && !MoexConfig.disableReactions;
+    return isPrivate() && !isSelfChat() && !showDraft() && !OgxConfig.disableReactions;
   }
 
   public @Nullable EmojiStatusHelper.EmojiStatusDrawable getEmojiStatus () {

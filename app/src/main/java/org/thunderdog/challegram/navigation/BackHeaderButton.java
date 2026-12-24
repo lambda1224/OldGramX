@@ -44,9 +44,9 @@ import me.vkryl.android.util.SingleViewProvider;
 import me.vkryl.core.ColorUtils;
 import me.vkryl.core.MathUtils;
 import me.vkryl.core.lambda.Destroyable;
-import moe.kirao.mgx.MoexConfig;
+import org.oldgramx.ogx.OgxConfig;
 
-public class BackHeaderButton extends HeaderButton implements View.OnClickListener, GlobalAccountListener, MoexConfig.SettingsChangeListener, Destroyable {
+public class BackHeaderButton extends HeaderButton implements View.OnClickListener, GlobalAccountListener, OgxConfig.SettingsChangeListener, Destroyable {
   public static final int TYPE_NONE = 1;
   public static final int TYPE_MENU = 2;
   public static final int TYPE_BACK = 3;
@@ -73,7 +73,7 @@ public class BackHeaderButton extends HeaderButton implements View.OnClickListen
   }
 
   private void updateAvatar () {
-    if (!MoexConfig.headerAvatar) {
+    if (!OgxConfig.headerAvatar) {
       if (avatarReceiver != null) {
         avatarReceiver.clear();
         invalidate();
@@ -113,7 +113,7 @@ public class BackHeaderButton extends HeaderButton implements View.OnClickListen
         avatarReceiver.attach();
       }
       TdlibManager.instance().global().addAccountListener(this);
-      MoexConfig.instance().addSettingsListener(this);
+      OgxConfig.instance().addSettingsListener(this);
       updateAvatar();
     }
   }
@@ -126,7 +126,7 @@ public class BackHeaderButton extends HeaderButton implements View.OnClickListen
         avatarReceiver.detach();
       }
       TdlibManager.instance().global().removeAccountListener(this);
-      MoexConfig.instance().removeSettingsListener(this);
+      OgxConfig.instance().removeSettingsListener(this);
     }
   }
 
@@ -139,7 +139,7 @@ public class BackHeaderButton extends HeaderButton implements View.OnClickListen
 
   @Override
   public void onSettingsChanged (String key, Object newSettings, Object oldSettings) {
-    if (key.equals(MoexConfig.KEY_HEADER_AVATAR)) {
+    if (key.equals(OgxConfig.KEY_HEADER_AVATAR)) {
       updateAvatar();
     }
   }
@@ -271,7 +271,7 @@ public class BackHeaderButton extends HeaderButton implements View.OnClickListen
     float scale = 1f - Math.min(factor, 1f) * .12f;
     float badgeVisibility = MathUtils.clamp(1f - factor) * menuHintBadgeVisible.getFloatValue();
 
-    float avatarFactor = MoexConfig.headerAvatar && avatarReceiver != null && !avatarReceiver.isEmpty() ? 1f - MathUtils.clamp(factor) : 0f;
+    float avatarFactor = OgxConfig.headerAvatar && avatarReceiver != null && !avatarReceiver.isEmpty() ? 1f - MathUtils.clamp(factor) : 0f;
     if (avatarFactor > 0f) {
       c.save();
       c.scale(scale, scale, centerX, centerY);

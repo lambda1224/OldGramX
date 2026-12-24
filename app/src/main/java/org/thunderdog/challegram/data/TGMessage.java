@@ -174,7 +174,7 @@ import tgx.td.MessageId;
 import tgx.td.Td;
 import tgx.td.TdExt;
 import tgx.td.data.MessageWithProperties;
-import moe.kirao.mgx.MoexConfig;
+import org.oldgramx.ogx.OgxConfig;
 
 public abstract class TGMessage implements InvalidateContentProvider, TdlibDelegate, FactorAnimator.Target, Comparable<TGMessage>, Counter.Callback, TGAvatars.Callback, TranslationsManager.Translatable, TdlibForumTopicManager.Observer {
   private static final int MAXIMUM_CHANNEL_MERGE_TIME_DIFF = 150;
@@ -4084,7 +4084,7 @@ public abstract class TGMessage implements InvalidateContentProvider, TdlibDeleg
     final boolean isFailed = isFailed();
 
     final boolean isMsgSticker = msg.content.getConstructor() == TdApi.MessageSticker.CONSTRUCTOR;
-    final boolean hideStickerTimestamp = MoexConfig.hideStickerTimestamp;
+    final boolean hideStickerTimestamp = OgxConfig.hideStickerTimestamp;
 
     int startX = getBubbleTimePartStartX(view, innerWidth);
     int startY = bottomContentEdge - getBubbleTimePartHeight() - getBubbleTimePartOffsetY();
@@ -4096,7 +4096,7 @@ public abstract class TGMessage implements InvalidateContentProvider, TdlibDeleg
       startY -= Screen.dp(isMsgSticker ? 6f : 4f);
       RectF rectF = Paints.getRectF();
       int padding = Screen.dp(6f);
-      int rad = Screen.dp(MoexConfig.stickerShape != MoexConfig.STICKER_SHAPE_DEFAULT ? Theme.getBubbleMergeRadius() - 2 : 12f);
+      int rad = Screen.dp(OgxConfig.stickerShape != OgxConfig.STICKER_SHAPE_DEFAULT ? Theme.getBubbleMergeRadius() - 2 : 12f);
       rectF.set(startX - padding, startY, startX + innerWidth + padding, startY + Screen.dp(21f));
       c.drawRoundRect(rectF, rad, rad, Paints.fillingPaint(backgroundColor));
       startY -= Screen.dp(1f);
@@ -5595,7 +5595,7 @@ public abstract class TGMessage implements InvalidateContentProvider, TdlibDeleg
   }
 
   public boolean canBeReacted () {
-    return !isSponsoredMessage() && !isEventLog() && !Td.isEmpty(messageAvailableReactions) && !MoexConfig.disableReactions && (tdlib.hasPremium() || Td.hasNonPremiumReactions(messageAvailableReactions));
+    return !isSponsoredMessage() && !isEventLog() && !Td.isEmpty(messageAvailableReactions) && !OgxConfig.disableReactions && (tdlib.hasPremium() || Td.hasNonPremiumReactions(messageAvailableReactions));
   }
 
   public boolean canBeSaved () {
@@ -5665,7 +5665,7 @@ public abstract class TGMessage implements InvalidateContentProvider, TdlibDeleg
       }
       result = true;
     }
-    if (containsUnreadReactions() && !BitwiseUtils.hasFlag(flags, FLAG_IGNORE_REACTIONS_VIEW) && !MoexConfig.disableReactions) {
+    if (containsUnreadReactions() && !BitwiseUtils.hasFlag(flags, FLAG_IGNORE_REACTIONS_VIEW) && !OgxConfig.disableReactions) {
       flags |= FLAG_IGNORE_REACTIONS_VIEW;
 
       highlightUnreadReactions();
@@ -9024,7 +9024,7 @@ public abstract class TGMessage implements InvalidateContentProvider, TdlibDeleg
   }
 
   public final boolean useReactionBubbles () {
-    return (manager().useReactionBubbles() || forceReactionBubbles()) && !MoexConfig.disableReactions;
+    return (manager().useReactionBubbles() || forceReactionBubbles()) && !OgxConfig.disableReactions;
   }
 
   protected final boolean forceReactionBubbles () {
@@ -9347,8 +9347,8 @@ public abstract class TGMessage implements InvalidateContentProvider, TdlibDeleg
 
     final boolean canReply = Settings.instance().needChatQuickReply() && messagesController().canWriteMessagesOrWaitingForReply() && !messagesController().needTabs() && canReplyTo();
     final boolean canShare = Settings.instance().needChatQuickShare() && !messagesController().isSecretChat() && canBeForwarded();
-    final boolean canFeatured = MoexConfig.quickFeatured && !messagesController().isSecretChat() && canBeForwarded();
-    final boolean canEdit = MoexConfig.quickEdit && canEditText();
+    final boolean canFeatured = OgxConfig.quickFeatured && !messagesController().isSecretChat() && canBeForwarded();
+    final boolean canEdit = OgxConfig.quickEdit && canEditText();
 
     leftActions.clear();
     rightActions.clear();
@@ -9494,7 +9494,7 @@ public abstract class TGMessage implements InvalidateContentProvider, TdlibDeleg
   }
 
   private int getReactionsDrawMode () {
-    if (MoexConfig.disableReactions) {
+    if (OgxConfig.disableReactions) {
       return REACTIONS_DRAW_MODE_NONE;
     }
 

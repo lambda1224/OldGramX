@@ -728,9 +728,9 @@ public class HeaderFilling extends Drawable implements TGLegacyAudioManager.Play
     String title, subtitle;
     if (count == 1) {
       title = birthdayTdlib.cache().userName(birthdayUsers[0].userId);
-      subtitle = Lang.getString(R.string.moex_birthdayBarSubtitle);
+      subtitle = Lang.getString(R.string.ogx_birthdayBarSubtitle);
     } else {
-      title = Lang.getString(R.string.moex_birthdaysTodayTitle, count);
+      title = Lang.getString(R.string.ogx_birthdaysTodayTitle, count);
       String[] names = new String[count];
       for (int i = 0; i < count; i++) {
         names[i] = birthdayTdlib.cache().userFirstName(birthdayUsers[i].userId);

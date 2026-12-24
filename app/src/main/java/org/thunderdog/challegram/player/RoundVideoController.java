@@ -78,8 +78,8 @@ import me.vkryl.android.animator.BoolAnimator;
 import me.vkryl.android.animator.FactorAnimator;
 import me.vkryl.android.widget.FrameLayoutFix;
 import me.vkryl.core.MathUtils;
-import moe.kirao.mgx.MoexConfig;
-import moe.kirao.mgx.utils.AudioFocusHelper;
+import org.oldgramx.ogx.OgxConfig;
+import org.oldgramx.ogx.utils.AudioFocusHelper;
 import tgx.td.Td;
 
 @RequiresApi(Build.VERSION_CODES.JELLY_BEAN)
@@ -92,7 +92,7 @@ public class RoundVideoController extends BasePlaybackController implements
   private final VideoHandler handler;
 
   private final AudioFocusHelper roundFocus = new AudioFocusHelper(
-    MoexConfig.AUTO_PAUSE_MEDIA_ROUND,
+    OgxConfig.AUTO_PAUSE_MEDIA_ROUND,
     () -> TdlibManager.instance().player().playPauseCurrent(false));
 
   public RoundVideoController (BaseActivity context) {

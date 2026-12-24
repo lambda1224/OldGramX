@@ -62,9 +62,9 @@ import me.vkryl.android.util.ClickHelper;
 import me.vkryl.core.ColorUtils;
 import me.vkryl.core.StringUtils;
 import me.vkryl.core.lambda.Destroyable;
-import moe.kirao.mgx.MoexConfig;
+import org.oldgramx.ogx.OgxConfig;
 
-public class DrawerHeaderView extends View implements Destroyable, GlobalAccountListener, GlobalCountersListener, FactorAnimator.Target, ClickHelper.Delegate, TGLegacyManager.EmojiLoadListener, MoexConfig.SettingsChangeListener {
+public class DrawerHeaderView extends View implements Destroyable, GlobalAccountListener, GlobalCountersListener, FactorAnimator.Target, ClickHelper.Delegate, TGLegacyManager.EmojiLoadListener, OgxConfig.SettingsChangeListener {
   private static final int DRAWER_ALPHA = 90;
 
   // private final TextPaint namePaint, phonePaint;
@@ -105,7 +105,7 @@ public class DrawerHeaderView extends View implements Destroyable, GlobalAccount
     setUser(account);
 
     TGLegacyManager.instance().addEmojiListener(this);
-    MoexConfig.instance().addSettingsListener(this);
+    OgxConfig.instance().addSettingsListener(this);
 
     ViewUtils.setBackground(this, new FillingDrawable(ColorId.headerBackground) {
       @Override
@@ -195,7 +195,7 @@ public class DrawerHeaderView extends View implements Destroyable, GlobalAccount
 
   @Override
   public void onSettingsChanged (String key, Object newSettings, Object oldSettings) {
-    if (key.equals(MoexConfig.KEY_BLUR_DRAWER) || key.equals(MoexConfig.KEY_HIDE_PHONE_NUMBER)) {
+    if (key.equals(OgxConfig.KEY_BLUR_DRAWER) || key.equals(OgxConfig.KEY_HIDE_PHONE_NUMBER)) {
       setUser(currentAccount);
     }
   }
@@ -207,7 +207,7 @@ public class DrawerHeaderView extends View implements Destroyable, GlobalAccount
     TdlibManager.instance().global().removeAccountListener(this);
     TdlibManager.instance().global().removeCountersListener(this);
     TGLegacyManager.instance().removeEmojiListener(this);
-    MoexConfig.instance().removeSettingsListener(this);
+    OgxConfig.instance().removeSettingsListener(this);
     if (displayInfoFuture != null) {
       displayInfoFuture.performDestroy();
       displayInfoFuture = null;
@@ -311,7 +311,7 @@ public class DrawerHeaderView extends View implements Destroyable, GlobalAccount
         avatarFull = bigFile;
         avatarFull.setScaleType(ImageFile.CENTER_CROP);
         int drawerWidth = context.parent.getWidth();
-        if (MoexConfig.blurDrawer) {
+        if (OgxConfig.blurDrawer) {
           avatarFull.setSize(160);
           avatarFull.setNeedBlur();
         } else if (drawerWidth < 512) {
@@ -337,9 +337,9 @@ public class DrawerHeaderView extends View implements Destroyable, GlobalAccount
         username = account.getUsername();
         if (account.isBot()) {
           phone = !StringUtils.isEmpty(username) ? "@" + username : Lang.getString(R.string.Bot);
-        } else if (MoexConfig.hidePhoneNumber && !StringUtils.isEmpty(username)) {
+        } else if (OgxConfig.hidePhoneNumber && !StringUtils.isEmpty(username)) {
           phone = "@" + username;
-        } else if (MoexConfig.hidePhoneNumber) {
+        } else if (OgxConfig.hidePhoneNumber) {
           phone = String.valueOf(userId);
         } else if (Settings.instance().needHidePhoneNumber()) {
           phone = Strings.replaceNumbers(Strings.formatPhone(account.getPhoneNumber()));
@@ -438,7 +438,7 @@ public class DrawerHeaderView extends View implements Destroyable, GlobalAccount
             receiver.setRadius(cornerRadius);
             receiver.draw(c);
             receiver.restorePaintAlpha();
-            if (MoexConfig.darkenDrawer) {
+            if (OgxConfig.darkenDrawer) {
               RectF rectF = Paints.getRectF();
               rectF.set(left, top, right, bottom);
               c.drawRoundRect(rectF, cornerRadius, cornerRadius, Paints.fillingPaint(ColorUtils.alphaColor(45, 0x1a000000)));

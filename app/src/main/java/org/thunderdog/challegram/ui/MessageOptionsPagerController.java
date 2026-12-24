@@ -80,7 +80,7 @@ import me.vkryl.android.animator.FactorAnimator;
 import me.vkryl.android.widget.FrameLayoutFix;
 import me.vkryl.core.MathUtils;
 import me.vkryl.core.StringUtils;
-import moe.kirao.mgx.utils.MediaPlatformUtils;
+import org.oldgramx.ogx.utils.MediaPlatformUtils;
 import tgx.td.Td;
 
 public class MessageOptionsPagerController extends BottomSheetViewController<OptionDelegate> implements

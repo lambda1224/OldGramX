@@ -70,8 +70,8 @@ import me.vkryl.core.collection.LongList;
 import me.vkryl.core.lambda.CancellableRunnable;
 import me.vkryl.core.lambda.RunnableData;
 import tgx.td.Td;
-import moe.kirao.mgx.utils.ChatUtils;
-import moe.kirao.mgx.utils.SystemUtils;
+import org.oldgramx.ogx.utils.ChatUtils;
+import org.oldgramx.ogx.utils.SystemUtils;
 
 public class StickersListController extends ViewController<StickersListController.StickerSetProvider> implements
   Menu, StickerSmallView.StickerMovementCallback, Client.ResultHandler,

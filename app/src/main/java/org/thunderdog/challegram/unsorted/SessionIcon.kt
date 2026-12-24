@@ -20,7 +20,7 @@ import org.thunderdog.challegram.R
 fun Session.asIcon(): Int {
   return when (apiId) {
     21724 -> R.drawable.baseline_device_android_x_24
-    5587357, 28331054 -> R.drawable.moe_device_android_x_24
+    5587357, 28331054 -> R.drawable.ogx_device_android_x_24
     else -> when (deviceType.constructor) {
       SessionDeviceTypeFirefox.CONSTRUCTOR -> R.drawable.templarian_device_web_firefox_24
       SessionDeviceTypeOpera.CONSTRUCTOR -> R.drawable.baseline_device_web_opera_24

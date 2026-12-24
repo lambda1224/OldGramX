@@ -54,7 +54,7 @@ import me.vkryl.core.StringUtils;
 import me.vkryl.core.collection.IntList;
 import me.vkryl.core.lambda.CancellableRunnable;
 
-import moe.kirao.mgx.MoexConfig;
+import org.oldgramx.ogx.OgxConfig;
 
 public class SettingsProxyController extends RecyclerViewController<Void> implements View.OnLongClickListener, View.OnClickListener, Settings.ProxyChangeListener, ConnectionListener, MoreDelegate, GlobalProxyPingListener {
   public SettingsProxyController (Context context, Tdlib tdlib) {
@@ -477,7 +477,7 @@ public class SettingsProxyController extends RecyclerViewController<Void> implem
         if (itemId == R.id.btn_proxyAutoSwitch) {
           view.getToggler().setRadioEnabled(Settings.instance().checkProxySetting(Settings.PROXY_FLAG_SWITCH_AUTOMATICALLY), isUpdate);
         } else if (itemId == R.id.btn_proxyDisableOnVpn) {
-          view.getToggler().setRadioEnabled(MoexConfig.disableProxyOnVpn, isUpdate);
+          view.getToggler().setRadioEnabled(OgxConfig.disableProxyOnVpn, isUpdate);
         } else if (itemId == R.id.btn_noProxy || itemId == R.id.btn_proxy) {
           Settings.Proxy proxy = (Settings.Proxy) item.getData();
           if (proxy != null) {
@@ -622,7 +622,7 @@ public class SettingsProxyController extends RecyclerViewController<Void> implem
         Settings.instance().setProxySetting(Settings.PROXY_FLAG_SWITCH_AUTOMATICALLY, false);
       }
     } else if (viewId == R.id.btn_proxyDisableOnVpn) {
-      MoexConfig.instance().toggleDisableProxyOnVpn();
+      OgxConfig.instance().toggleDisableProxyOnVpn();
       adapter.updateValuedSettingById(R.id.btn_proxyDisableOnVpn);
     } else if (viewId == R.id.btn_addProxy) {
       tdlib.ui().addNewProxy(this, false);

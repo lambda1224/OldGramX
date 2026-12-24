@@ -57,13 +57,13 @@ abstract class GenerateLangFunctions : DefaultTask() {
     val kotlin = validateDir(kotlinOutputDir.get().asFile)
     val res = validateDir(resOutputDir.get().asFile)
 
-    // Script qualifiers are unavailable on API <= 20. Keep local moe strings
+    // Script qualifiers are unavailable on API <= 20. Keep local OldGramX strings
     // available through the regional locales selected by Lang on those devices.
     for ((source, region) in listOf(
       simplifiedChineseStrings to "CN",
       traditionalChineseStrings to "TW"
     )) {
-      writeToFile(res.resolve("values-zh-r$region/moex_strings.xml")) { xml ->
+      writeToFile(res.resolve("values-zh-r$region/ogx_strings.xml")) { xml ->
         xml.append(source.get().asFile.readText())
       }
     }

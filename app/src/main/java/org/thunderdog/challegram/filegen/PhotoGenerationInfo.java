@@ -38,7 +38,7 @@ import java.io.InputStream;
 
 import me.vkryl.core.MathUtils;
 import me.vkryl.core.StringUtils;
-import moe.kirao.mgx.MoexConfig;
+import org.oldgramx.ogx.OgxConfig;
 
 public class PhotoGenerationInfo extends GenerationInfo {
   public static int SIZE_LIMIT = setSizeLimit();
@@ -464,7 +464,7 @@ public class PhotoGenerationInfo extends GenerationInfo {
   }
 
   public static int setSizeLimit () {
-    int size = MoexConfig.instance().getSizeLimit();
+    int size = OgxConfig.instance().getSizeLimit();
     switch (size) {
       case 0:
         return 800;

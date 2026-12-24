@@ -157,9 +157,9 @@ import tgx.td.ChatId;
 import tgx.td.Td;
 import tgx.td.TdConstants;
 
-import moe.kirao.mgx.MoexConfig;
-import moe.kirao.mgx.utils.SystemUtils;
-import moe.kirao.mgx.utils.ChatUtils;
+import org.oldgramx.ogx.OgxConfig;
+import org.oldgramx.ogx.utils.SystemUtils;
+import org.oldgramx.ogx.utils.ChatUtils;
 
 public class ProfileController extends ViewController<ProfileController.Args> implements
   Menu,
@@ -1804,7 +1804,7 @@ public class ProfileController extends ViewController<ProfileController.Args> im
           view.setName(getUsernameName());
           view.setData(getUsernameData());
         } else if (itemId == R.id.btn_phone) {
-          if (tdlib.isSelfUserId(user.id) && MoexConfig.hidePhoneNumber) {
+          if (tdlib.isSelfUserId(user.id) && OgxConfig.hidePhoneNumber) {
             view.setData(R.string.PhoneHidden);
           } else if (tdlib.isSelfUserId(user.id) && Settings.instance().needHidePhoneNumber()) {
             view.setData(Strings.replaceNumbers(Strings.formatPhone(user.phoneNumber)));

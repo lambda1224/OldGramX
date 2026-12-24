@@ -22,6 +22,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 
+import me.vkryl.core.StringUtils;
 import me.vkryl.core.lambda.Filter;
 import me.vkryl.core.lambda.RunnableData;
 import me.vkryl.core.lambda.RunnableLong;
@@ -42,6 +43,10 @@ public class TdlibResourceManager {
   }
 
   private void withChat (RunnableLong callback)  {
+    if (StringUtils.isEmpty(channelUsername)) {
+      callback.runWithLong(0);
+      return;
+    }
     tdlib.awaitInitialization(() -> {
       tdlib.incrementJobReferenceCount(JOB_ID_CHAT);
       if (chatId != 0) {

@@ -18,7 +18,7 @@ import org.thunderdog.challegram.tool.Screen;
 import org.thunderdog.challegram.util.AppUpdater;
 
 import me.vkryl.core.StringUtils;
-import moe.kirao.mgx.utils.SystemUtils;
+import org.oldgramx.ogx.utils.SystemUtils;
 import tgx.td.ChatId;
 import tgx.td.MessageId;
 

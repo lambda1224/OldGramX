@@ -4,7 +4,7 @@ import android.content.Context
 import android.content.Intent
 import androidx.annotation.DrawableRes
 import me.vkryl.core.lambda.RunnableBool
-import moe.kirao.mgx.KeepAliveHelper
+import org.oldgramx.ogx.KeepAliveHelper
 import org.thunderdog.challegram.telegram.TdlibNotificationManager
 
 inline fun <reified T : BaseForegroundService> start(

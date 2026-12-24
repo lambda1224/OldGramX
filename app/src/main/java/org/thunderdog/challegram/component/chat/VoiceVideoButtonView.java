@@ -46,7 +46,7 @@ import me.vkryl.android.animator.FactorAnimator;
 import me.vkryl.core.ColorUtils;
 import me.vkryl.core.lambda.CancellableRunnable;
 import me.vkryl.core.lambda.Destroyable;
-import moe.kirao.mgx.MoexConfig;
+import org.oldgramx.ogx.OgxConfig;
 
 public class VoiceVideoButtonView extends View implements FactorAnimator.Target, Settings.VideoModePreferenceListener, Destroyable, TooltipOverlayView.LocationProvider, HapticMenuHelper.Provider, HapticMenuHelper.OnItemClickListener, HapticMenuHelper.OnItemMenuListener {
   private boolean hasTouchControls;
@@ -121,7 +121,7 @@ public class VoiceVideoButtonView extends View implements FactorAnimator.Target,
 
   @Override
   public List<HapticMenuHelper.MenuItem> onCreateHapticMenu (View view) {
-    if (!inVideoMode.getValue() || MoexConfig.instance().getRoundVideos() != MoexConfig.START_WITH_ASK) {
+    if (!inVideoMode.getValue() || OgxConfig.instance().getRoundVideos() != OgxConfig.START_WITH_ASK) {
       return null;
     }
     return List.of(
@@ -298,11 +298,11 @@ public class VoiceVideoButtonView extends View implements FactorAnimator.Target,
     if (this.inLongTap != inLongTap) {
       boolean success;
       if (inLongTap) {
-        if (inVideoMode.getValue() && MoexConfig.instance().getRoundVideos() == MoexConfig.START_WITH_ASK) {
+        if (inVideoMode.getValue() && OgxConfig.instance().getRoundVideos() == OgxConfig.START_WITH_ASK) {
           hapticMenuHelper.openMenu(this);
           success = true;
         } else {
-          success = UI.getContext(getContext()).getRecordAudioVideoController().startRecording(this, false, MoexConfig.instance().getRoundVideos() == MoexConfig.START_WITH_FRONT);
+          success = UI.getContext(getContext()).getRecordAudioVideoController().startRecording(this, false, OgxConfig.instance().getRoundVideos() == OgxConfig.START_WITH_FRONT);
         }
       } else {
         if (!cancelLongTap) {

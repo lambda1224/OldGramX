@@ -99,14 +99,14 @@ import me.vkryl.core.collection.IntList;
 import me.vkryl.core.lambda.CancellableRunnable;
 import tgx.td.ChatId;
 import tgx.td.ChatPosition;
-import moe.kirao.mgx.MoexConfig;
-import moe.kirao.mgx.ui.SettingsMoexController;
+import org.oldgramx.ogx.OgxConfig;
+import org.oldgramx.ogx.ui.SettingsOgxController;
 
 public class DrawerController extends ViewController<Void> implements
   View.OnClickListener, Settings.ProxyChangeListener, GlobalAccountListener, GlobalCountersListener,
   BaseView.CustomControllerProvider, BaseView.ActionListProvider, View.OnLongClickListener,
   TdlibSettingsManager.NotificationProblemListener, TdlibOptionListener, SessionListener,
-  GlobalTokenStateListener, SystemBackEventListener, MoexConfig.SettingsChangeListener,
+  GlobalTokenStateListener, SystemBackEventListener, OgxConfig.SettingsChangeListener,
   GlobalCallProblemsListener {
   private int currentWidth, shadowWidth;
 
@@ -558,7 +558,7 @@ public class DrawerController extends ViewController<Void> implements
     touchHelper.attachToRecyclerView(recyclerView);
 
     Settings.instance().addProxyListener(this);
-    MoexConfig.instance().addSettingsListener(this);
+    OgxConfig.instance().addSettingsListener(this);
     TdlibManager.instance().global().addAccountListener(this);
     TdlibManager.instance().global().addCountersListener(this);
     TdlibManager.instance().global().addTokenStateListener(this);
@@ -568,47 +568,47 @@ public class DrawerController extends ViewController<Void> implements
   }
 
   private void fillMenuItems (List<ListItem> items) {
-    for (int drawerItem : MoexConfig.instance().getDrawerOrder()) {
-      if (!MoexConfig.isDrawerItemVisible(drawerItem)) {
+    for (int drawerItem : OgxConfig.instance().getDrawerOrder()) {
+      if (!OgxConfig.isDrawerItemVisible(drawerItem)) {
         continue;
       }
       ListItem item;
       switch (drawerItem) {
-        case MoexConfig.DRAWER_ITEM_PROFILE:
+        case OgxConfig.DRAWER_ITEM_PROFILE:
           item = new ListItem(ListItem.TYPE_DRAWER_ITEM, R.id.btn_openProfile, R.drawable.baseline_account_circle_24, R.string.ProfileOptions);
           break;
-        case MoexConfig.DRAWER_ITEM_CONTACTS:
+        case OgxConfig.DRAWER_ITEM_CONTACTS:
           item = new ListItem(ListItem.TYPE_DRAWER_ITEM, R.id.btn_contacts, R.drawable.baseline_perm_contact_calendar_24, R.string.Contacts);
           break;
-        case MoexConfig.DRAWER_ITEM_ARCHIVE:
+        case OgxConfig.DRAWER_ITEM_ARCHIVE:
           item = new ListItem(ListItem.TYPE_DRAWER_ITEM, R.id.btn_archive, R.drawable.baseline_archive_24, R.string.OpenArchive);
           break;
-        case MoexConfig.DRAWER_ITEM_CALLS:
+        case OgxConfig.DRAWER_ITEM_CALLS:
           if (!Settings.instance().chatFoldersEnabled()) {
             continue;
           }
           item = new ListItem(ListItem.TYPE_DRAWER_ITEM, R.id.btn_calls, R.drawable.baseline_call_24, R.string.Calls);
           break;
-        case MoexConfig.DRAWER_ITEM_SAVED_MESSAGES:
+        case OgxConfig.DRAWER_ITEM_SAVED_MESSAGES:
           item = new ListItem(ListItem.TYPE_DRAWER_ITEM, R.id.btn_savedMessages, R.drawable.baseline_bookmark_24, R.string.SavedMessages);
           break;
-        case MoexConfig.DRAWER_ITEM_QR_LOGIN:
+        case OgxConfig.DRAWER_ITEM_QR_LOGIN:
           item = new ListItem(ListItem.TYPE_DRAWER_ITEM, R.id.btn_qrLogin, R.drawable.xt3000_baseline_qrcode_scan_24, R.string.ScanQR);
           break;
-        case MoexConfig.DRAWER_ITEM_SETTINGS:
+        case OgxConfig.DRAWER_ITEM_SETTINGS:
           item = new ListItem(ListItem.TYPE_DRAWER_ITEM, R.id.btn_settings, R.drawable.baseline_settings_24, R.string.Settings);
           break;
-        case MoexConfig.DRAWER_ITEM_MOEX_SETTINGS:
-          item = new ListItem(ListItem.TYPE_DRAWER_ITEM, R.id.btn_moexSettings, R.drawable.templarian_baseline_flask_24, R.string.MoexSettings);
+        case OgxConfig.DRAWER_ITEM_OGX_SETTINGS:
+          item = new ListItem(ListItem.TYPE_DRAWER_ITEM, R.id.btn_ogxSettings, R.drawable.templarian_baseline_flask_24, R.string.OgxSettings);
           break;
-        case MoexConfig.DRAWER_ITEM_PROXY:
+        case OgxConfig.DRAWER_ITEM_PROXY:
           if (!proxyAvailable) {
             continue;
           }
           proxyItem.setSelected(Settings.instance().getEffectiveProxyId() != Settings.PROXY_ID_NONE);
           item = proxyItem;
           break;
-        case MoexConfig.DRAWER_ITEM_HELP:
+        case OgxConfig.DRAWER_ITEM_HELP:
           item = new ListItem(ListItem.TYPE_DRAWER_ITEM, R.id.btn_help, R.drawable.baseline_help_24, R.string.Help);
           break;
         default:
@@ -645,14 +645,14 @@ public class DrawerController extends ViewController<Void> implements
 
   @Override
   public void onSettingsChanged (String key, Object newSettings, Object oldSettings) {
-    if ((MoexConfig.KEY_DRAWER_ITEMS.equals(key) || MoexConfig.KEY_DRAWER_ORDER.equals(key)) && adapter != null) {
+    if ((OgxConfig.KEY_DRAWER_ITEMS.equals(key) || OgxConfig.KEY_DRAWER_ORDER.equals(key)) && adapter != null) {
       rebuildMenuItems();
       updateNightModeBar();
     }
   }
 
   private void updateNightModeBar () {
-    boolean isVisible = MoexConfig.isDrawerItemVisible(MoexConfig.DRAWER_ITEM_NIGHT_MODE);
+    boolean isVisible = OgxConfig.isDrawerItemVisible(OgxConfig.DRAWER_ITEM_NIGHT_MODE);
     nightModeBar.setVisibility(isVisible ? View.VISIBLE : View.GONE);
     Views.setBottomMargin(recyclerView, isVisible ? Screen.dp(9f) + Screen.dp(52f) : 0);
   }
@@ -665,7 +665,7 @@ public class DrawerController extends ViewController<Void> implements
   public void destroy () {
     super.destroy();
     Settings.instance().removeProxyListener(this);
-    MoexConfig.instance().removeSettingsListener(this);
+    OgxConfig.instance().removeSettingsListener(this);
     TdlibManager.instance().global().removeAccountListener(this);
     TdlibManager.instance().global().removeCountersListener(this);
     TdlibManager.instance().global().removeTokenStateListener(this);
@@ -938,7 +938,7 @@ public class DrawerController extends ViewController<Void> implements
     final int itemId = item.getId();
     if (itemId != R.id.account) {
       if (itemId == R.id.btn_addAccount) {
-        if (Config.ALLOW_DEBUG_DC || MoexConfig.allowTestDcLogin) {
+        if (Config.ALLOW_DEBUG_DC || OgxConfig.allowTestDcLogin) {
           context.currentTdlib().ui().addAccount(context, true, true);
         } else {
           context.currentTdlib().getTesterLevel(level -> {
@@ -1003,8 +1003,8 @@ public class DrawerController extends ViewController<Void> implements
       tdlib.ui().openPrivateProfile(context.navigation().getCurrentStackItem(), tdlib.myUserId(), null);
     } else if (viewId == R.id.btn_qrLogin) {
       openQrLoginScanner();
-    } else if (viewId == R.id.btn_moexSettings) {
-      openController(new SettingsMoexController(context, context.currentTdlib()));
+    } else if (viewId == R.id.btn_ogxSettings) {
+      openController(new SettingsOgxController(context, context.currentTdlib()));
     } else if (viewId == R.id.btn_proxy) {
       if (v instanceof TogglerView) {
         boolean value = Settings.instance().toggleProxySetting(Settings.PROXY_FLAG_ENABLED);
@@ -1080,7 +1080,7 @@ public class DrawerController extends ViewController<Void> implements
   public void onProxyAvailabilityChanged (boolean isAvailable) {
     if (this.proxyAvailable != isAvailable) {
       this.proxyAvailable = isAvailable;
-      if (MoexConfig.isDrawerItemVisible(MoexConfig.DRAWER_ITEM_PROXY)) {
+      if (OgxConfig.isDrawerItemVisible(OgxConfig.DRAWER_ITEM_PROXY)) {
         rebuildMenuItems();
       }
     }
@@ -1093,7 +1093,7 @@ public class DrawerController extends ViewController<Void> implements
     if (proxyItem.isSelected() == value) {
       return;
     }
-    if (proxyAvailable && MoexConfig.isDrawerItemVisible(MoexConfig.DRAWER_ITEM_PROXY)) {
+    if (proxyAvailable && OgxConfig.isDrawerItemVisible(OgxConfig.DRAWER_ITEM_PROXY)) {
       if (factor > 0f) {
         adapter.setToggled(proxyItem, value);
       } else {

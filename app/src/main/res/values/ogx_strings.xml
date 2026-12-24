@@ -1,0 +1,157 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="OgxSettings">OldGramX options</string>
+  <string name="GeneralOgxSettings">General</string>
+  <string name="InterfaceOgxSettings">Interface</string>
+  <string name="ChatsOgxSettings">Chats</string>
+  <string name="OgxLinks">Links</string>
+  <string name="OgxSourceText">Source</string>
+  <string name="OgxCategories">Categories</string>
+  <string name="OgxSourceLink" translatable="false">https://github.com/lambda1224/OldGramX</string>
+  <string name="OgxHideButtons">Message panel</string>
+  <string name="DisableCommandsButton">Commands</string>
+  <string name="DisableCameraButton">Camera</string>
+  <string name="DisableRecordButton">Media</string>
+  <string name="OgxStickersCount">Stickers</string>
+  <string name="DisableStickerTimestamp">Hide time on stickers</string>
+  <string name="DrawerOptions">Drawer appearance</string>
+  <string name="hidePhoneNumber">Hide phone number</string>
+  <string name="ExperimentalOptions">Experimental options</string>
+  <string name="PhoneHidden">Phone hidden</string>
+  <string name="showIdProfile">Show User ID in profiles</string>
+  <string name="DisableSendAsButton">Channels</string>
+  <string name="OgxAbout">About</string>
+  <string name="OgxAboutText" formatted="true">**OldGramX** is a feature-rich Telegram client forked from moeGramX, based on the official Telegram X sources and TDLib. Feel free to suggest features or report issues on GitHub!</string>
+  <string name="HideCameraButtonInfo">Hide camera button option also adds a camera button to the buttom of the attach menu</string>
+  <string name="hideMessagesBadge">Hide unread messages badge</string>
+  <string name="ogxGithub" translatable="false">GitHub</string>
+  <string name="OgxSettingsSubtitle">Extra client customization</string>
+  <string name="px800" translatable="false">800px</string>
+  <string name="px1280" translatable="false">1280px</string>
+  <string name="px2560" translatable="false">2560px</string>
+  <string name="changeSizeLimit">Photo resolution</string>
+  <string name="changeSizeLimitInfo">Change the resolution of sent photos</string>
+  <string name="SizeLimitDesc">This feature is unstable and can cause a bit of minor interface bugs. Change to **1280px** and clear cache via storage settings if you see any visual bugs with sent photos.</string>
+  <string name="CopiedPhoto">Photo has been copied to the clipboard</string>
+  <string name="CopyPhoto">Copy photo</string>
+  <string name="Repeat">Repeat</string>
+  <string name="ogxHeaderClient" translatable="false">OldGramX</string>
+  <string name="changeHeaderText">Header text</string>
+  <string name="RememberOptions">Remember send options</string>
+  <string name="RememberOptionsInfo">Remember previously selected send option and set it by default</string>
+  <string name="SquareAvatar">Square avatar corners</string>
+  <string name="OgxBlurDrawer">Blur avatar</string>
+  <string name="OgxChatsHeader">Chats list</string>
+  <string name="AppNameAndVersionOverride" translatable="false">OldGramX %1$s</string>
+  <string name="AppSignatureOverride" translatable="false">**OldGramX** `%1$s`</string>
+  <string name="TypingInstead">Send choosing sticker status</string>
+  <string name="TypingInsteadInfo" formatted="true">This will send **typing** status instead of **choosing** sticker</string>
+  <string name="buildToast" translatable="false">OldGramX</string>
+  <string name="DisableReactions">Hide reactions</string>
+  <string name="HideMessagePanelButtons">Hide message panel buttons</string>
+  <string name="ProfileOptions">Profile</string>
+  <string name="ActivityOptions">Activity</string>
+  <string name="HideBottomBar">Hide bottom bar</string>
+  <string name="MsgDetails">Details</string>
+  <string name="Date">Date</string>
+  <string name="SetId">Author</string>
+  <string name="FilePath">Path</string>
+  <string name="FileSize">Size</string>
+  <string name="SenderId">Sender</string>
+  <string name="MimeType">Mime</string>
+  <string name="FileRes">Resolution</string>
+  <string name="FilePerformer">Performer</string>
+  <string name="FileSongName">Song Name</string>
+  <string name="Document">Document</string>
+  <string name="Chat">Chat</string>
+  <string name="Bitrate">Bitrate</string>
+  <string name="StoryId">Count</string>
+  <string name="Edited">Edited</string>
+  <string name="OgxDarkenDrawer">Darken avatar</string>
+  <string name="SilentMessage">Send silent messsages</string>
+  <string name="ProfileNote">Note</string>
+  <string name="Edit">Edit</string>
+  <string name="ProfileNoteHint">Notes are only visible for you.</string>
+  <string name="SelectRoundVideos">Camera in round videos</string>
+  <string name="frontCamera">Frontal</string>
+  <string name="RearCamera">Rear</string>
+  <string name="Ask">Ask</string>
+  <string name="Platform">Platform</string>
+  <string name="DcID" translatable="false">DC</string>
+  <string name="DcInfo" translatable="false">DC%1$d, %2$s</string>
+  <string name="AddToProfile">Add to Profile</string>
+  <string name="AudioPinned">Audio added to Profile</string>
+  <string name="AudioAlreadyPinned">Audio is already pinned to Profile</string>
+  <string name="RemoveFromProfile">Remove from Profile</string>
+  <string name="RemoveProfileAudioConfirm">Remove %1$s from your profile audio?</string>
+  <string name="AudioUnpinned">Audio removed from Profile</string>
+  <string name="ProxyDisableOnVpn">Disable while system VPN is active</string>
+  <string name="ProxyDisableOnVpnHint">When a system VPN is connected, route Telegram traffic through it instead of the proxy. The proxy is restored automatically once the VPN is disconnected.</string>
+  <string name="AutoPauseMedia">Pause system media</string>
+  <string name="AutoPauseMediaHint">Briefly pause music or other audio from other apps while a voice message, round video, or video plays in OldGramX.</string>
+  <string name="AutoPauseMediaResume">Resume after playback</string>
+  <string name="ProxyAlertType">Proxy type</string>
+  <string name="ProxyAlertStatus">Status</string>
+  <string name="ProxyAlertCheck">check</string>
+  <string name="ProxyMtprotoFakeTls" translatable="false">(FakeTLS)</string>
+  <string name="ProxyMtprotoSecure" translatable="false">(secure)</string>
+  <string name="ProxyMtprotoPlain" translatable="false">(plain)</string>
+  <string name="ogx_birthdayBarSubtitle">Birthday today</string>
+  <string name="ogx_birthdaysTodayTitle">%1$d birthdays today</string>
+  <string name="ProfileChannel">Profile Channel</string>
+  <string name="HeaderAvatar">Show account avatar instead of menu button</string>
+  <string name="BotTokenLogin">Log in with bot token</string>
+  <string name="BotToken">Bot token</string>
+  <string name="BotTokenLoginHint">Enter the token you got from @BotFather.</string>
+  <string name="BotNoChats">No chat list for bots\n\nTelegram doesn\'t let bots keep message history. Search by username to open a chat; new messages stay until the app restarts.</string>
+  <string name="BotSharedMediaUnavailable">Shared media browsing is not available for bot accounts.</string>
+  <string name="KeepAliveService">Background connection</string>
+  <string name="KeepAliveServiceTitle">OldGramX background connection</string>
+  <string name="KeepAliveServiceText">Waiting for new messages</string>
+  <string name="KeepAliveServiceInfo">Keep a connection to Telegram while the app is closed, so new messages arrive even when push notifications are delayed or blocked. Android shows an ongoing notification while it\'s on, and battery usage may increase.</string>
+  <string name="KeepAliveServiceTurnOn">Turn on background connection</string>
+  <string name="NotificationsGuideKeepAlive">This version of OldGramX can\'t get push notifications on this device, so new messages only arrive while the app is open. Turn on **Background connection** to stay connected to Telegram while the app is closed.</string>
+  <string name="Passkeys">Passkeys</string>
+  <string name="PasskeysRetry">Couldn\'t load. Tap to retry</string>
+  <string name="PasskeyInfo">Your passkey is stored securely in your password manager, and lets you log in with your face, fingerprint or screen lock.</string>
+  <string name="PasskeyUnknown">Passkey</string>
+  <string name="PasskeyLimitReached">You\'ve added the maximum number of passkeys. Delete one to add another.</string>
+  <string name="PasskeyCreatedOn">Created %s</string>
+  <string name="PasskeyLastUsedOn">Last used %s</string>
+  <string name="PasskeyDeleteTitle">Delete Passkey</string>
+  <string name="PasskeyDeleteText">Once deleted, this passkey can\'t be used to log in.\n\nDon\'t forget to remove it from your password manager too.</string>
+  <string name="PasskeyAdded">Passkey added</string>
+  <string name="PasskeyExists">Your password manager already has a passkey for this account</string>
+  <string name="PasskeyInvalidResponse">Couldn\'t read the passkey data</string>
+  <string name="login_PasskeyHint">Please enter your phone number or [log in using passkey](%1$s)</string>
+  <string name="PasskeyUnsupportedTitle">No supported password manager</string>
+  <string name="PasskeyUnsupportedInfo">Some password managers, such as Google Password Manager, only trust the official Telegram app. Install one without this restriction, such as [Bitwarden](https://github.com/bitwarden/android), and turn it on in your device\'s password settings.</string>
+  <string name="StickerSizeDp" translatable="false">%1$d dp</string>
+  <string name="StickerShape">Shape</string>
+  <string name="StickerShapeRounded">Rounded</string>
+  <string name="StickerShapeBubble">Message bubble</string>
+  <string name="StickerTimePosition">Time position</string>
+  <string name="StickerTimeBelow">Below sticker</string>
+  <string name="StickerTimeBeside">Beside sticker</string>
+  <string name="StickerTimeBubblesOnly">Time position and hiding apply only to the bubble chat style.</string>
+  <string name="StickerPreviewMessage">I can eat glass and it doesn\'t hurt me.</string>
+  <string name="SendCrashReports">Send crash reports</string>
+  <string name="SendCrashReportsInfo">Send an anonymous report when OldGramX crashes, so issues get fixed sooner and the app becomes more stable. Reports contain only technical details such as the error, app version and device model. They never include your messages, contacts or account data, and contain no analytics.</string>
+  <string name="AllowTestDcLogin">Allow test DC login</string>
+  <string name="AllowTestDcLoginInfo" formatted="true">Long press **Add Account** in the side menu to sign in on the Telegram test server.</string>
+  <string name="ChannelBottomBar">Channel bottom bar</string>
+  <string name="ChannelBottomBarInfo">Choose the action shown at the bottom of channels. If it isn\'t available, Discuss, Direct Messages or Mute is shown instead.</string>
+  <string name="CollapseBottomBarOnScroll">Collapse on scroll</string>
+  <string name="StaticBottomBar">Static bar</string>
+  <string name="NoOtherTelegramApp">No other Telegram app is installed</string>
+  <string name="DownloadsActive">Downloading</string>
+  <string name="RecentlyDownloaded">Recently downloaded</string>
+  <string name="PauseAll">Pause all</string>
+  <string name="ResumeAll">Resume all</string>
+  <string name="RemoveFromDownloads">Remove from downloads</string>
+  <string name="ClearDownloadsList">Clear download list</string>
+  <string name="PhotoSentFrom">Photo sent from %1$s</string>
+  <string name="DrawerItems">Side menu items</string>
+  <string name="DrawerSettingsLocked">Settings always stays in the side menu</string>
+  <string name="ScanQRFullSubtitleLink">Scan the QR code to log in or open a link.</string>
+</resources>

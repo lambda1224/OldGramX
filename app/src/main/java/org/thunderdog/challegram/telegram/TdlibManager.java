@@ -88,8 +88,8 @@ import me.vkryl.core.lambda.Filter;
 import me.vkryl.core.lambda.RunnableBool;
 import me.vkryl.core.lambda.RunnableData;
 import me.vkryl.core.util.FilteredIterator;
-import moe.kirao.mgx.MoexConfig;
-import moe.kirao.mgx.utils.SystemUtils;
+import org.oldgramx.ogx.OgxConfig;
+import org.oldgramx.ogx.utils.SystemUtils;
 import tgx.bridge.TokenRetrieverListener;
 import tgx.td.JSON;
 import tgx.td.Td;
@@ -333,8 +333,8 @@ public class TdlibManager implements Iterable<TdlibAccount>, UI.StateListener {
     public void onProxyAdded (Settings.Proxy proxy, boolean isCurrent) { }
   };
 
-  private final MoexConfig.SettingsChangeListener moexProxyListener = (key, newValue, oldValue) -> {
-    if (MoexConfig.KEY_DISABLE_PROXY_ON_VPN.equals(key)) {
+  private final OgxConfig.SettingsChangeListener ogxProxyListener = (key, newValue, oldValue) -> {
+    if (OgxConfig.KEY_DISABLE_PROXY_ON_VPN.equals(key)) {
       applyCurrentProxyState();
     }
   };
@@ -346,7 +346,7 @@ public class TdlibManager implements Iterable<TdlibAccount>, UI.StateListener {
   }
 
   private void applyProxyToAllAccounts (int proxyId, @Nullable TdApi.Proxy proxy) {
-    boolean bypassForVpn = MoexConfig.shouldBypassProxyForVpn();
+    boolean bypassForVpn = OgxConfig.shouldBypassProxyForVpn();
     int effectiveProxyId = bypassForVpn ? Settings.PROXY_ID_NONE : proxyId;
     TdApi.Proxy effectiveProxy = bypassForVpn ? null : proxy;
     for (TdlibAccount account : TdlibManager.this) {
@@ -389,9 +389,9 @@ public class TdlibManager implements Iterable<TdlibAccount>, UI.StateListener {
     this.crashInfo = Settings.instance().findRecoveryCrash();
     load(firstInstanceId, forceService);
     Settings.instance().addProxyListener(proxyChangeListener);
-    MoexConfig.instance().addSettingsListener(moexProxyListener);
+    OgxConfig.instance().addSettingsListener(ogxProxyListener);
     SystemUtils.registerVpnStateListener(() -> {
-      if (MoexConfig.disableProxyOnVpn) {
+      if (OgxConfig.disableProxyOnVpn) {
         applyCurrentProxyState();
       }
     });
