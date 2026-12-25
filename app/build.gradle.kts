@@ -763,7 +763,7 @@ android {
 
   androidComponents {
     onVariants(selector().withBuildType("release")) { variant ->
-      if (!config.isExperimentalBuild) {
+      if (!config.isExperimentalBuild && hasFirebaseMessaging) {
         variant.lifecycleTasks.registerPreBuild(validateApiTokens)
       }
       variant.sources.res?.addGeneratedSourceDirectory(
