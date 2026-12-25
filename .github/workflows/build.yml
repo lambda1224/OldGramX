@@ -1,0 +1,237 @@
+name: Build OldGramX APK
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      flavors:
+        description: 'SDK flavors (comma-separated: latest, nop, qrs, marshmallow, lollipop)'
+        required: false
+        default: 'latest,nop'
+        type: string
+      abi:
+        description: 'Target ABIs (arm64, arm32, x64, x86, or all)'
+        required: false
+        default: 'arm64'
+        type: choice
+        options:
+          - arm64
+          - arm64,arm32
+          - all
+      build_type:
+        description: 'Build type (auto = release if signing secrets are set, otherwise debug)'
+        required: false
+        default: 'auto'
+        type: choice
+        options:
+          - auto
+          - debug
+          - release
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  TERM: xterm-256color
+  GRADLE_OPTS: -Dorg.gradle.jvmargs=-Xmx4g -Dorg.gradle.daemon=false
+
+jobs:
+  build:
+    name: Build Android APKs
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+
+    steps:
+      - name: Free disk space on runner
+        run: |
+          df -h
+          sudo rm -rf \
+            /usr/share/dotnet \
+            /opt/ghc \
+            /usr/local/lib/android/sdk/ndk \
+            /usr/local/share/boost \
+            /opt/hostedtoolcache/CodeQL \
+            /usr/share/swift || true
+          df -h
+
+      - name: Checkout repository with submodules and LFS
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          submodules: recursive
+          lfs: true
+
+      - name: Ensure submodule LFS objects are fetched
+        run: |
+          git lfs install
+          git submodule foreach --recursive 'git lfs pull || true'
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Set up Android SDK and NDK
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          if [ -z "$SDK_ROOT" ] || [ ! -d "$SDK_ROOT" ]; then
+            SDK_ROOT="$HOME/Android/Sdk"
+            mkdir -p "$SDK_ROOT"
+          fi
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+
+          CMDLINE_VERSION=$(scripts/read-property.sh version.properties version.cmdline_tools)
+          if [ ! -x "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" ]; then
+            mkdir -p "$SDK_ROOT/cmdline-tools"
+            wget -q -O /tmp/cmdline-tools.zip "https://dl.google.com/android/repository/commandlinetools-linux-${CMDLINE_VERSION}_latest.zip"
+            rm -rf "$SDK_ROOT/cmdline-tools/latest" "$SDK_ROOT/cmdline-tools/cmdline-tools"
+            unzip -q /tmp/cmdline-tools.zip -d "$SDK_ROOT/cmdline-tools"
+            mv "$SDK_ROOT/cmdline-tools/cmdline-tools" "$SDK_ROOT/cmdline-tools/latest"
+            rm -f /tmp/cmdline-tools.zip
+          fi
+
+          SDK_PACKAGE=$(scripts/read-property.sh version.properties version.sdk_package)
+          BUILD_TOOLS=$(scripts/read-property.sh version.properties version.build_tools)
+          NDK_PRIMARY=$(scripts/read-property.sh version.properties version.ndk_primary)
+          CMAKE_VERSION=$(scripts/read-property.sh version.properties version.cmake)
+
+          SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses > /dev/null || true
+          "$SDKMANAGER" --sdk_root="$SDK_ROOT" --install \
+            "platforms;${SDK_PACKAGE}" \
+            "build-tools;${BUILD_TOOLS}" \
+            "ndk;${NDK_PRIMARY}" \
+            "cmake;${CMAKE_VERSION}"
+
+      - name: Set up Rust toolchain for tlottie
+        run: |
+          scripts/setup-rust.sh
+          RUST_DIR=$(rustup show home)
+          echo "RUST_HOME_DIR=$RUST_DIR" >> "$GITHUB_ENV"
+
+      - name: Set up Gradle cache
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-home-cache-cleanup: true
+
+      - name: Configure local.properties and signing
+        id: config
+        env:
+          TELEGRAM_API_ID: ${{ secrets.TELEGRAM_API_ID }}
+          TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
+          INPUT_BUILD_TYPE: ${{ inputs.build_type || 'auto' }}
+        run: |
+          HAS_SIGNING=false
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
+            HAS_SIGNING=true
+          fi
+
+          if [ "$INPUT_BUILD_TYPE" = "release" ]; then
+            BUILD_TYPE="Release"
+          elif [ "$INPUT_BUILD_TYPE" = "debug" ]; then
+            BUILD_TYPE="Debug"
+          else
+            if [ "$HAS_SIGNING" = "true" ]; then
+              BUILD_TYPE="Release"
+            else
+              BUILD_TYPE="Debug"
+            fi
+          fi
+          echo "build_type=$BUILD_TYPE" >> "$GITHUB_OUTPUT"
+
+          {
+            echo "sdk.dir=$ANDROID_SDK_ROOT"
+            echo "rust.dir=$RUST_HOME_DIR"
+            echo "app.id=org.oldgramx.ogx"
+            echo "app.name=OldGramX"
+            echo "app.download_url=https://github.com/${GITHUB_REPOSITORY}/releases"
+            echo "app.sources_url=https://github.com/${GITHUB_REPOSITORY}"
+            echo "tgx.extension=none"
+            if [ -n "$TELEGRAM_API_ID" ] && [ -n "$TELEGRAM_API_HASH" ]; then
+              echo "telegram.api_id=$TELEGRAM_API_ID"
+              echo "telegram.api_hash=$TELEGRAM_API_HASH"
+            fi
+          } > local.properties
+
+          if [ -z "$TELEGRAM_API_ID" ] || [ -z "$TELEGRAM_API_HASH" ]; then
+            echo "::warning::TELEGRAM_API_ID / TELEGRAM_API_HASH secrets are not set. Using sample API credentials from local.properties.sample."
+          fi
+
+          if [ "$HAS_SIGNING" = "true" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+            printf 'keystore.file=%s\nkeystore.password=%s\nkey.alias=%s\nkey.password=%s\n' \
+              "$RUNNER_TEMP/release.keystore" \
+              "$KEYSTORE_PASSWORD" \
+              "$KEY_ALIAS" \
+              "$KEY_PASSWORD" > "$RUNNER_TEMP/signing.properties"
+            echo "keystore.file=$RUNNER_TEMP/signing.properties" >> local.properties
+          else
+            echo "::notice::Signing secrets not configured; building $BUILD_TYPE APK."
+          fi
+
+          if [ -n "$GOOGLE_SERVICES_JSON_BASE64" ]; then
+            echo "$GOOGLE_SERVICES_JSON_BASE64" | base64 -d > "$RUNNER_TEMP/google-services.json"
+            echo "google_services.file=$RUNNER_TEMP/google-services.json" >> local.properties
+          fi
+
+      - name: Validate git and LFS setup
+        run: ./gradlew :app:validateGitSetup
+
+      - name: Build APKs
+        env:
+          INPUT_FLAVORS: ${{ inputs.flavors || 'latest,nop' }}
+          INPUT_ABI: ${{ inputs.abi || 'arm64' }}
+          BUILD_TYPE: ${{ steps.config.outputs.build_type }}
+        run: |
+          TASKS=""
+          IFS=',' read -ra FLAVOR_ARRAY <<< "$INPUT_FLAVORS"
+          for raw in "${FLAVOR_ARRAY[@]}"; do
+            flavor=$(echo "$raw" | xargs)
+            [ -z "$flavor" ] && continue
+            cap="$(tr '[:lower:]' '[:upper:]' <<< "${flavor:0:1}")${flavor:1}"
+            TASKS="$TASKS :app:assemble${cap}${BUILD_TYPE}"
+          done
+          echo "Running Gradle tasks:$TASKS (-Pabi=$INPUT_ABI)"
+          ./gradlew $TASKS -Pabi="$INPUT_ABI" --no-daemon
+
+      - name: Collect APKs and SHA-256 checksums
+        run: |
+          mkdir -p "$RUNNER_TEMP/apks"
+          find app/build/outputs/apk -type f -name '*.apk' -exec cp -v {} "$RUNNER_TEMP/apks/" \;
+          ls -lh "$RUNNER_TEMP/apks"
+          (cd "$RUNNER_TEMP/apks" && sha256sum *.apk > SHA256SUMS.txt)
+          cat "$RUNNER_TEMP/apks/SHA256SUMS.txt"
+
+      - name: Upload APK build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: OldGramX-${{ steps.config.outputs.build_type }}-${{ inputs.abi || 'arm64' }}-${{ github.run_number }}
+          path: ${{ runner.temp }}/apks/*
+          retention-days: 30
+
+      - name: Publish GitHub Release on tag push
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$RUNNER_TEMP/apks/"* --clobber
+          else
+            gh release create "$TAG" "$RUNNER_TEMP/apks/"* \
+              --title "OldGramX $TAG" \
+              --generate-notes
+          fi
