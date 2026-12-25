@@ -513,10 +513,11 @@ public class SettingsProxyController extends RecyclerViewController<Void> implem
           view.setDataColorId(displayInfo.colorId);
           view.setData(displayInfo.value);
           RadioView radioView = view.findRadioView();
-          if (!isUpdate || proxy.id == effectiveProxyId) {
-            radioView.setActive(proxy.id == effectiveProxyId && displayInfo.connected, isUpdate);
+          boolean isSelected = !OgxConfig.tgWsProxyEnabled && proxy.id == effectiveProxyId;
+          if (!isUpdate || proxy.id == effectiveProxyId || OgxConfig.tgWsProxyEnabled) {
+            radioView.setActive(isSelected && displayInfo.connected, isUpdate);
           }
-          radioView.setChecked(proxy.id == effectiveProxyId, isUpdate);
+          radioView.setChecked(isSelected, isUpdate);
         } else if (itemId == R.id.btn_useProxyForCalls) {
           view.getToggler().setRadioEnabled(Settings.instance().checkProxySetting(Settings.PROXY_FLAG_USE_FOR_CALLS), isUpdate);
         }
@@ -632,6 +633,10 @@ public class SettingsProxyController extends RecyclerViewController<Void> implem
       if (adapter != null) {
         adapter.updateValuedSettingById(R.id.btn_tgWsProxyToggle);
         adapter.updateValuedSettingById(R.id.btn_tgWsProxySettings);
+        int activeIdx = indexOfProxy(effectiveProxyId);
+        if (activeIdx != -1) {
+          adapter.updateValuedSettingByPosition(activeIdx);
+        }
       }
     });
   }
@@ -649,6 +654,10 @@ public class SettingsProxyController extends RecyclerViewController<Void> implem
       OgxConfig.instance().toggleTgWsProxyEnabled();
       adapter.updateValuedSettingById(R.id.btn_tgWsProxyToggle);
       adapter.updateValuedSettingById(R.id.btn_tgWsProxySettings);
+      int activeIdx = indexOfProxy(effectiveProxyId);
+      if (activeIdx != -1) {
+        adapter.updateValuedSettingByPosition(activeIdx);
+      }
     } else if (viewId == R.id.btn_tgWsProxySettings) {
       navigateTo(new SettingsTgWsProxyController(context, tdlib));
     } else if (viewId == R.id.btn_proxyAutoSwitch) {

@@ -4686,16 +4686,10 @@ public class TdlibUi extends Handler {
   // Proxy
 
   /**
-   * Opens available proxy list.
-   *
-   * If no proxies available, opens proxy add screen.
+   * Opens proxy settings (including built-in TG WS Proxy and user proxies).
    */
   public void openProxySettings (TdlibDelegate context, boolean needProxyHint) {
-    if (Settings.instance().getAvailableProxyCount() == 0) {
-      addNewProxy(context, needProxyHint);
-    } else {
-      context.context().navigation().navigateTo(new SettingsProxyController(context.context(), context.tdlib()));
-    }
+    context.context().navigation().navigateTo(new SettingsProxyController(context.context(), context.tdlib()));
   }
 
   /**
