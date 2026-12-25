@@ -4718,6 +4718,7 @@ public class Settings {
 
   public static final int PROXY_ID_UNKNOWN = -1;
   public static final int PROXY_ID_NONE = 0;
+  public static final int PROXY_ID_TG_WS = Integer.MAX_VALUE;
 
   public static final int PROXY_TIME_UNSET = -1;
   public static final int PROXY_TIME_LOADING = -2;

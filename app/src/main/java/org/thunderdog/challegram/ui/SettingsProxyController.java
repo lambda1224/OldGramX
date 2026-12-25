@@ -55,8 +55,10 @@ import me.vkryl.core.collection.IntList;
 import me.vkryl.core.lambda.CancellableRunnable;
 
 import org.oldgramx.ogx.OgxConfig;
+import org.oldgramx.ogx.ui.SettingsTgWsProxyController;
+import org.oldgramx.ogx.wsproxy.TgWsProxyManager;
 
-public class SettingsProxyController extends RecyclerViewController<Void> implements View.OnLongClickListener, View.OnClickListener, Settings.ProxyChangeListener, ConnectionListener, MoreDelegate, GlobalProxyPingListener {
+public class SettingsProxyController extends RecyclerViewController<Void> implements View.OnLongClickListener, View.OnClickListener, Settings.ProxyChangeListener, ConnectionListener, MoreDelegate, GlobalProxyPingListener, TgWsProxyManager.StateListener {
   public SettingsProxyController (Context context, Tdlib tdlib) {
     super(context, tdlib);
   }
@@ -454,6 +456,14 @@ public class SettingsProxyController extends RecyclerViewController<Void> implem
       Collections.addAll(items, newProxyOptionItems());
     }
 
+    items.add(new ListItem(ListItem.TYPE_HEADER, 0, 0, R.string.TgWsProxy));
+    items.add(new ListItem(ListItem.TYPE_SHADOW_TOP));
+    items.add(new ListItem(ListItem.TYPE_RADIO_SETTING, R.id.btn_tgWsProxyToggle, 0, R.string.TgWsProxyEnable));
+    items.add(new ListItem(ListItem.TYPE_SEPARATOR_FULL));
+    items.add(new ListItem(ListItem.TYPE_VALUED_SETTING_COMPACT, R.id.btn_tgWsProxySettings, 0, R.string.TgWsProxySettings));
+    items.add(new ListItem(ListItem.TYPE_SHADOW_BOTTOM));
+    items.add(new ListItem(ListItem.TYPE_DESCRIPTION, 0, 0, R.string.TgWsProxyShortHint));
+
     items.add(new ListItem(ListItem.TYPE_HEADER, 0, 0, R.string.ProxyConnections));
     items.add(new ListItem(ListItem.TYPE_SHADOW_TOP));
 
@@ -478,6 +488,19 @@ public class SettingsProxyController extends RecyclerViewController<Void> implem
           view.getToggler().setRadioEnabled(Settings.instance().checkProxySetting(Settings.PROXY_FLAG_SWITCH_AUTOMATICALLY), isUpdate);
         } else if (itemId == R.id.btn_proxyDisableOnVpn) {
           view.getToggler().setRadioEnabled(OgxConfig.disableProxyOnVpn, isUpdate);
+        } else if (itemId == R.id.btn_tgWsProxyToggle) {
+          view.getToggler().setRadioEnabled(OgxConfig.tgWsProxyEnabled, isUpdate);
+        } else if (itemId == R.id.btn_tgWsProxySettings) {
+          if (OgxConfig.tgWsProxyEnabled && OgxConfig.shouldBypassProxyForVpn()) {
+            view.setDataColorId(ColorId.textNeutral);
+            view.setData(R.string.TgWsProxyStatusVpnBypass);
+          } else if (TgWsProxyManager.instance().isRunning()) {
+            view.setDataColorId(ColorId.textSecure);
+            view.setData(Lang.getString(R.string.TgWsProxyStatusRunning, TgWsProxyManager.instance().getBoundPort()));
+          } else {
+            view.setDataColorId(ColorId.NONE);
+            view.setData(OgxConfig.tgWsProxyEnabled ? R.string.TgWsProxyStatusStarting : R.string.Off);
+          }
         } else if (itemId == R.id.btn_noProxy || itemId == R.id.btn_proxy) {
           Settings.Proxy proxy = (Settings.Proxy) item.getData();
           if (proxy != null) {
@@ -558,6 +581,7 @@ public class SettingsProxyController extends RecyclerViewController<Void> implem
     Settings.instance().addProxyListener(this);
     tdlib.listeners().subscribeToConnectivityUpdates(this);
     tdlib.context().global().addProxyListener(this);
+    TgWsProxyManager.instance().addListener(this);
   }
 
   private void removeProxy (Settings.Proxy proxy) {
@@ -599,6 +623,17 @@ public class SettingsProxyController extends RecyclerViewController<Void> implem
     Settings.instance().removeProxyListener(this);
     tdlib.listeners().unsubscribeFromConnectivityUpdates(this);
     tdlib.context().global().removeProxyListener(this);
+    TgWsProxyManager.instance().removeListener(this);
+  }
+
+  @Override
+  public void onTgWsProxyStateChanged () {
+    runOnUiThreadOptional(() -> {
+      if (adapter != null) {
+        adapter.updateValuedSettingById(R.id.btn_tgWsProxyToggle);
+        adapter.updateValuedSettingById(R.id.btn_tgWsProxySettings);
+      }
+    });
   }
 
   @Override
@@ -606,7 +641,16 @@ public class SettingsProxyController extends RecyclerViewController<Void> implem
     ListItem item = (ListItem) v.getTag();
     final int viewId = v.getId();
     if (viewId == R.id.btn_noProxy) {
+      if (OgxConfig.tgWsProxyEnabled) {
+        OgxConfig.instance().setTgWsProxyEnabled(false);
+      }
       Settings.instance().disableProxy();
+    } else if (viewId == R.id.btn_tgWsProxyToggle) {
+      OgxConfig.instance().toggleTgWsProxyEnabled();
+      adapter.updateValuedSettingById(R.id.btn_tgWsProxyToggle);
+      adapter.updateValuedSettingById(R.id.btn_tgWsProxySettings);
+    } else if (viewId == R.id.btn_tgWsProxySettings) {
+      navigateTo(new SettingsTgWsProxyController(context, tdlib));
     } else if (viewId == R.id.btn_proxyAutoSwitch) {
       boolean res = adapter.toggleView(v);
       if (res) {
@@ -628,7 +672,12 @@ public class SettingsProxyController extends RecyclerViewController<Void> implem
       tdlib.ui().addNewProxy(this, false);
     } else if (viewId == R.id.btn_proxy) {
       Settings.Proxy proxy = (Settings.Proxy) item.getData();
-      if (proxy.id == effectiveProxyId) {
+      if (OgxConfig.tgWsProxyEnabled) {
+        OgxConfig.instance().setTgWsProxyEnabled(false);
+        if (proxy.proxy != null) {
+          Settings.instance().addOrUpdateProxy(proxy.proxy, null, true);
+        }
+      } else if (proxy.id == effectiveProxyId) {
         showProxyOptions(proxy);
       } else if (proxy.proxy != null) {
         Settings.instance().addOrUpdateProxy(proxy.proxy, null, true);

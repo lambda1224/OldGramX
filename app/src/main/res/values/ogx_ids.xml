@@ -113,4 +113,18 @@
   <item name="btn_removeFromDownloads" type="id" />
   <item name="btn_drawerItems" type="id" />
   <item name="btn_drawerItem" type="id" />
+  <item name="controller_tgWsProxy" type="id" />
+  <item name="btn_tgWsProxyToggle" type="id" />
+  <item name="btn_tgWsProxySettings" type="id" />
+  <item name="btn_tgWsProxyStatus" type="id" />
+  <item name="btn_tgWsProxyStats" type="id" />
+  <item name="btn_tgWsProxyTraffic" type="id" />
+  <item name="btn_tgWsProxyDcIps" type="id" />
+  <item name="btn_tgWsProxyCfFallback" type="id" />
+  <item name="btn_tgWsProxyCfDomains" type="id" />
+  <item name="btn_tgWsProxyCfWorkers" type="id" />
+  <item name="btn_tgWsProxyCfTls" type="id" />
+  <item name="btn_tgWsProxyTcpFallback" type="id" />
+  <item name="btn_tgWsProxyRestart" type="id" />
+  <item name="btn_tgWsProxyReset" type="id" />
 </resources>

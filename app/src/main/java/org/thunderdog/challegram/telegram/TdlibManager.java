@@ -89,6 +89,7 @@ import me.vkryl.core.lambda.RunnableBool;
 import me.vkryl.core.lambda.RunnableData;
 import me.vkryl.core.util.FilteredIterator;
 import org.oldgramx.ogx.OgxConfig;
+import org.oldgramx.ogx.wsproxy.TgWsProxyManager;
 import org.oldgramx.ogx.utils.SystemUtils;
 import tgx.bridge.TokenRetrieverListener;
 import tgx.td.JSON;
@@ -334,7 +335,12 @@ public class TdlibManager implements Iterable<TdlibAccount>, UI.StateListener {
   };
 
   private final OgxConfig.SettingsChangeListener ogxProxyListener = (key, newValue, oldValue) -> {
-    if (OgxConfig.KEY_DISABLE_PROXY_ON_VPN.equals(key)) {
+    if (OgxConfig.KEY_TG_WS_PROXY_CONFIG_CHANGED.equals(key)) {
+      if (OgxConfig.tgWsProxyEnabled) {
+        TgWsProxyManager.instance().restart();
+        applyCurrentProxyState();
+      }
+    } else if (OgxConfig.KEY_TG_WS_PROXY_ENABLED.equals(key) || OgxConfig.KEY_DISABLE_PROXY_ON_VPN.equals(key)) {
       applyCurrentProxyState();
     }
   };
@@ -346,9 +352,17 @@ public class TdlibManager implements Iterable<TdlibAccount>, UI.StateListener {
   }
 
   private void applyProxyToAllAccounts (int proxyId, @Nullable TdApi.Proxy proxy) {
-    boolean bypassForVpn = OgxConfig.shouldBypassProxyForVpn();
-    int effectiveProxyId = bypassForVpn ? Settings.PROXY_ID_NONE : proxyId;
-    TdApi.Proxy effectiveProxy = bypassForVpn ? null : proxy;
+    TdApi.Proxy wsProxy = TgWsProxyManager.instance().getActiveTdApiProxy();
+    final int effectiveProxyId;
+    final TdApi.Proxy effectiveProxy;
+    if (wsProxy != null) {
+      effectiveProxyId = Settings.PROXY_ID_TG_WS;
+      effectiveProxy = wsProxy;
+    } else {
+      boolean bypassForVpn = OgxConfig.shouldBypassProxyForVpn();
+      effectiveProxyId = bypassForVpn ? Settings.PROXY_ID_NONE : proxyId;
+      effectiveProxy = bypassForVpn ? null : proxy;
+    }
     for (TdlibAccount account : TdlibManager.this) {
       if (account.tdlib != null) {
         account.tdlib.setProxy(effectiveProxyId, effectiveProxy);

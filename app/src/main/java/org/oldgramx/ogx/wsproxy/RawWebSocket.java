@@ -1,0 +1,388 @@
+/*
+ * This file is part of OldGramX, licensed under GPLv3.
+ * Protocol based on Flowseal/tg-ws-proxy.
+ */
+package org.oldgramx.ogx.wsproxy;
+
+import android.os.Build;
+import android.util.Base64;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+
+import java.io.BufferedInputStream;
+import java.io.BufferedOutputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.Closeable;
+import java.io.EOFException;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.lang.reflect.Method;
+import java.net.InetSocketAddress;
+import java.net.Socket;
+import java.nio.charset.StandardCharsets;
+import java.security.SecureRandom;
+import java.util.Collections;
+import java.util.List;
+
+import javax.net.ssl.HostnameVerifier;
+import javax.net.ssl.HttpsURLConnection;
+import javax.net.ssl.SNIHostName;
+import javax.net.ssl.SSLParameters;
+import javax.net.ssl.SSLPeerUnverifiedException;
+import javax.net.ssl.SSLSocket;
+import javax.net.ssl.SSLSocketFactory;
+
+/**
+ * Lightweight RFC 6455 binary WebSocket client over raw TCP/TLS sockets with custom SNI support
+ * (for direct-IP Telegram WS endpoints and domain fronting).
+ */
+public final class RawWebSocket implements Closeable {
+  private static final int OP_CONT = 0x0;
+  private static final int OP_TEXT = 0x1;
+  private static final int OP_BINARY = 0x2;
+  private static final int OP_CLOSE = 0x8;
+  private static final int OP_PING = 0x9;
+  private static final int OP_PONG = 0xA;
+
+  private static final int MAX_MESSAGE_LEN = 16 * 1024 * 1024;
+  private static final int SOCKET_BUFFER_SIZE = 256 * 1024;
+  private static final SecureRandom RANDOM = new SecureRandom();
+
+  public static final class HandshakeException extends IOException {
+    public final int statusCode;
+
+    public HandshakeException (int statusCode, String statusLine) {
+      super("HTTP " + statusCode + ": " + statusLine);
+      this.statusCode = statusCode;
+    }
+  }
+
+  private final Socket socket;
+  private final InputStream in;
+  private final OutputStream out;
+  private final Object writeLock = new Object();
+  private final ByteArrayOutputStream fragBuf = new ByteArrayOutputStream();
+  private volatile boolean closed;
+
+  private RawWebSocket (Socket socket, InputStream in, OutputStream out) {
+    this.socket = socket;
+    this.in = in;
+    this.out = out;
+  }
+
+  @NonNull
+  public static RawWebSocket connect (
+    @NonNull String host,
+    @NonNull String domain,
+    @NonNull String path,
+    @Nullable String sni,
+    boolean secure,
+    int timeoutMs
+  ) throws IOException {
+    int port = secure ? 443 : 80;
+    boolean fronting = sni != null && !sni.isEmpty();
+    String effectiveSni = fronting ? sni : domain;
+
+    Socket rawSocket = new Socket();
+    Socket activeSocket = rawSocket;
+    try {
+      rawSocket.connect(new InetSocketAddress(host, port), timeoutMs);
+      configureSocket(rawSocket);
+      rawSocket.setSoTimeout(timeoutMs);
+
+      if (secure) {
+        SSLSocketFactory factory = (SSLSocketFactory) SSLSocketFactory.getDefault();
+        SSLSocket sslSocket = (SSLSocket) factory.createSocket(rawSocket, effectiveSni, port, true);
+        activeSocket = sslSocket;
+        configureSni(sslSocket, effectiveSni);
+        sslSocket.setSoTimeout(timeoutMs);
+        sslSocket.startHandshake();
+        if (!fronting) {
+          HostnameVerifier verifier = HttpsURLConnection.getDefaultHostnameVerifier();
+          if (!verifier.verify(domain, sslSocket.getSession())) {
+            throw new SSLPeerUnverifiedException("Hostname verification failed for " + domain);
+          }
+        }
+      }
+
+      InputStream in = new BufferedInputStream(activeSocket.getInputStream(), 65536);
+      OutputStream out = new BufferedOutputStream(activeSocket.getOutputStream(), 65536);
+
+      byte[] keyBytes = new byte[16];
+      RANDOM.nextBytes(keyBytes);
+      String wsKey = Base64.encodeToString(keyBytes, Base64.NO_WRAP);
+
+      String req = "GET " + path + " HTTP/1.1\r\n"
+        + "Host: " + domain + "\r\n"
+        + "Upgrade: websocket\r\n"
+        + "Connection: Upgrade\r\n"
+        + "Sec-WebSocket-Key: " + wsKey + "\r\n"
+        + "Sec-WebSocket-Version: 13\r\n"
+        + "Sec-WebSocket-Protocol: binary\r\n"
+        + "\r\n";
+
+      out.write(req.getBytes(StandardCharsets.US_ASCII));
+      out.flush();
+
+      String statusLine = readAsciiLine(in);
+      if (statusLine == null || statusLine.isEmpty()) {
+        throw new EOFException("Empty HTTP response during WS handshake");
+      }
+      int statusCode = parseStatusCode(statusLine);
+      while (true) {
+        String headerLine = readAsciiLine(in);
+        if (headerLine == null || headerLine.isEmpty()) {
+          break;
+        }
+      }
+      if (statusCode != 101) {
+        throw new HandshakeException(statusCode, statusLine);
+      }
+
+      // Remove handshake read timeout for long-lived streaming sessions
+      activeSocket.setSoTimeout(0);
+      return new RawWebSocket(activeSocket, in, out);
+    } catch (Throwable t) {
+      try {
+        activeSocket.close();
+      } catch (IOException ignored) { }
+      if (t instanceof IOException) {
+        throw (IOException) t;
+      }
+      throw new IOException(t);
+    }
+  }
+
+  private static void configureSocket (Socket socket) {
+    try {
+      socket.setTcpNoDelay(true);
+    } catch (IOException ignored) { }
+    try {
+      socket.setReceiveBufferSize(SOCKET_BUFFER_SIZE);
+      socket.setSendBufferSize(SOCKET_BUFFER_SIZE);
+    } catch (IOException ignored) { }
+  }
+
+  private static void configureSni (SSLSocket sslSocket, String hostname) {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+      try {
+        SSLParameters params = sslSocket.getSSLParameters();
+        params.setServerNames(Collections.singletonList(new SNIHostName(hostname)));
+        sslSocket.setSSLParameters(params);
+        return;
+      } catch (Throwable ignored) { }
+    }
+    try {
+      Method setHostname = sslSocket.getClass().getMethod("setHostname", String.class);
+      setHostname.invoke(sslSocket, hostname);
+    } catch (Throwable ignored) { }
+  }
+
+  private static int parseStatusCode (String statusLine) {
+    String[] parts = statusLine.split(" ");
+    if (parts.length < 2) {
+      return -1;
+    }
+    try {
+      return Integer.parseInt(parts[1]);
+    } catch (NumberFormatException e) {
+      return -1;
+    }
+  }
+
+  @Nullable
+  private static String readAsciiLine (InputStream in) throws IOException {
+    ByteArrayOutputStream buf = new ByteArrayOutputStream(128);
+    int prev = -1;
+    while (true) {
+      int b = in.read();
+      if (b == -1) {
+        return buf.size() == 0 ? null : buf.toString("ISO-8859-1");
+      }
+      if (b == '\n') {
+        byte[] bytes = buf.toByteArray();
+        int len = (prev == '\r' && bytes.length > 0) ? bytes.length - 1 : bytes.length;
+        return new String(bytes, 0, len, StandardCharsets.ISO_8859_1);
+      }
+      buf.write(b);
+      prev = b;
+      if (buf.size() > 16384) {
+        throw new IOException("HTTP header line too long");
+      }
+    }
+  }
+
+  public boolean isClosed () {
+    return closed || socket.isClosed() || socket.isInputShutdown() || socket.isOutputShutdown();
+  }
+
+  public void sendBinary (@NonNull byte[] data) throws IOException {
+    synchronized (writeLock) {
+      if (closed) {
+        throw new IOException("WebSocket is closed");
+      }
+      writeFrame(OP_BINARY, data, 0, data.length);
+      out.flush();
+    }
+  }
+
+  public void sendBatch (@NonNull List<byte[]> parts) throws IOException {
+    synchronized (writeLock) {
+      if (closed) {
+        throw new IOException("WebSocket is closed");
+      }
+      for (byte[] part : parts) {
+        writeFrame(OP_BINARY, part, 0, part.length);
+      }
+      out.flush();
+    }
+  }
+
+  @Nullable
+  public byte[] recv () throws IOException {
+    while (!closed) {
+      int b0 = in.read();
+      if (b0 == -1) {
+        return null;
+      }
+      int b1 = in.read();
+      if (b1 == -1) {
+        return null;
+      }
+
+      boolean fin = (b0 & 0x80) != 0;
+      int opcode = b0 & 0x0F;
+      boolean masked = (b1 & 0x80) != 0;
+      long length = b1 & 0x7F;
+      if (length == 126) {
+        byte[] ext = readExact(2);
+        length = ((ext[0] & 0xFF) << 8) | (ext[1] & 0xFF);
+      } else if (length == 127) {
+        byte[] ext = readExact(8);
+        length = 0;
+        for (int i = 0; i < 8; i++) {
+          length = (length << 8) | (ext[i] & 0xFFL);
+        }
+      }
+      if (length < 0 || length > MAX_MESSAGE_LEN) {
+        throw new IOException("WS frame too large: " + length);
+      }
+
+      byte[] maskKey = masked ? readExact(4) : null;
+      byte[] payload = length == 0 ? new byte[0] : readExact((int) length);
+      if (maskKey != null) {
+        xorMaskInPlace(payload, maskKey);
+      }
+
+      if (opcode == OP_CLOSE) {
+        closed = true;
+        try {
+          synchronized (writeLock) {
+            byte[] reply = payload.length >= 2 ? new byte[] {payload[0], payload[1]} : new byte[0];
+            writeFrame(OP_CLOSE, reply, 0, reply.length);
+            out.flush();
+          }
+        } catch (IOException ignored) { }
+        return null;
+      }
+
+      if (opcode == OP_PING) {
+        try {
+          synchronized (writeLock) {
+            if (!closed) {
+              writeFrame(OP_PONG, payload, 0, payload.length);
+              out.flush();
+            }
+          }
+        } catch (IOException ignored) { }
+        continue;
+      }
+
+      if (opcode == OP_PONG) {
+        continue;
+      }
+
+      if (opcode == OP_BINARY || opcode == OP_TEXT || opcode == OP_CONT) {
+        if (fin && fragBuf.size() == 0) {
+          return payload;
+        }
+        fragBuf.write(payload, 0, payload.length);
+        if (fragBuf.size() > MAX_MESSAGE_LEN) {
+          throw new IOException("WS fragmented message too large: " + fragBuf.size());
+        }
+        if (fin) {
+          byte[] result = fragBuf.toByteArray();
+          fragBuf.reset();
+          return result;
+        }
+      }
+    }
+    return null;
+  }
+
+  private byte[] readExact (int len) throws IOException {
+    byte[] buf = new byte[len];
+    int offset = 0;
+    while (offset < len) {
+      int read = in.read(buf, offset, len - offset);
+      if (read == -1) {
+        throw new EOFException("Unexpected EOF while reading WS frame");
+      }
+      offset += read;
+    }
+    return buf;
+  }
+
+  private void writeFrame (int opcode, byte[] data, int offset, int length) throws IOException {
+    out.write(0x80 | opcode);
+    if (length < 126) {
+      out.write(0x80 | length);
+    } else if (length < 65536) {
+      out.write(0x80 | 126);
+      out.write((length >>> 8) & 0xFF);
+      out.write(length & 0xFF);
+    } else {
+      out.write(0x80 | 127);
+      long len64 = length;
+      for (int shift = 56; shift >= 0; shift -= 8) {
+        out.write((int) ((len64 >>> shift) & 0xFF));
+      }
+    }
+
+    byte[] mask = new byte[4];
+    RANDOM.nextBytes(mask);
+    out.write(mask);
+
+    if (length > 0) {
+      byte[] masked = new byte[length];
+      for (int i = 0; i < length; i++) {
+        masked[i] = (byte) (data[offset + i] ^ mask[i & 3]);
+      }
+      out.write(masked);
+    }
+  }
+
+  private static void xorMaskInPlace (byte[] data, byte[] mask) {
+    for (int i = 0; i < data.length; i++) {
+      data[i] ^= mask[i & 3];
+    }
+  }
+
+  @Override
+  public void close () {
+    if (!closed) {
+      closed = true;
+      try {
+        synchronized (writeLock) {
+          writeFrame(OP_CLOSE, new byte[0], 0, 0);
+          out.flush();
+        }
+      } catch (IOException ignored) { }
+    }
+    try {
+      socket.close();
+    } catch (IOException ignored) { }
+  }
+}

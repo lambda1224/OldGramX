@@ -147,6 +147,7 @@ import tgx.td.client.TdlibOptions;
 import tgx.td.data.MessageWithProperties;
 
 import org.oldgramx.ogx.OgxConfig;
+import org.oldgramx.ogx.wsproxy.TgWsProxyManager;
 
 public class Tdlib implements TdlibProvider, Settings.SettingsChangeListener, DateChangeListener {
   @Override
@@ -341,6 +342,7 @@ public class Tdlib implements TdlibProvider, Settings.SettingsChangeListener, Da
       }
       client.send(startup, (result) -> {
         boolean bypassForVpn = OgxConfig.shouldBypassProxyForVpn();
+        TdApi.Proxy wsProxy = TgWsProxyManager.instance().getActiveTdApiProxy();
         if (result.getConstructor() == TdApi.AddedProxies.CONSTRUCTOR) {
           TdApi.AddedProxy[] proxies = ((TdApi.AddedProxies) result).proxies;
           boolean foundEnabledProxy = false;
@@ -348,17 +350,21 @@ public class Tdlib implements TdlibProvider, Settings.SettingsChangeListener, Da
             int proxyId = Settings.instance().addOrUpdateProxy(addedProxy.proxy, null, addedProxy.isEnabled);
             if (addedProxy.isEnabled) {
               tdlib.setEffectiveProxyId(proxyId);
-              if (!bypassForVpn) {
+              if (wsProxy == null && !bypassForVpn) {
                 tdlib.setProxy(client, proxyId, addedProxy.proxy);
               }
               foundEnabledProxy = true;
             }
           }
-          if (!foundEnabledProxy) {
+          if (wsProxy != null) {
+            tdlib.setProxy(client, Settings.PROXY_ID_TG_WS, wsProxy);
+          } else if (!foundEnabledProxy) {
             tdlib.setEffectiveProxyId(Settings.PROXY_ID_NONE);
           } else if (bypassForVpn) {
             tdlib.setProxy(client, Settings.PROXY_ID_NONE, null);
           }
+        } else if (wsProxy != null) {
+          tdlib.setProxy(client, Settings.PROXY_ID_TG_WS, wsProxy);
         } else {
           int proxyId = Settings.instance().getEffectiveProxyId();
           Settings.Proxy proxy = Settings.instance().getProxyConfig(proxyId);

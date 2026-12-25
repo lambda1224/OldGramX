@@ -95,6 +95,8 @@ public class SettingsOgxController extends RecyclerViewController<SettingsOgxCon
     } else if (viewId == R.id.btn_MiscOgxSettings) {
       c.setArguments(new SettingsOgxController.Args(SettingsOgxController.CATEGORY_MISC));
       navigateTo(c);
+    } else if (viewId == R.id.btn_tgWsProxySettings) {
+      navigateTo(new SettingsTgWsProxyController(context, tdlib));
     } else if (viewId == R.id.btn_ogxSourceLink) {
       tdlib.ui().openUrl(this, Lang.getString(R.string.OgxSourceLink), new TdlibUi.UrlOpenParameters());
     } else if (viewId == R.id.btn_build) {
@@ -749,6 +751,8 @@ public class SettingsOgxController extends RecyclerViewController<SettingsOgxCon
         items.add(new ListItem(ListItem.TYPE_SETTING, R.id.btn_ChatsOgxSettings, R.drawable.baseline_chat_bubble_24, R.string.ChatsOgxSettings));
         items.add(new ListItem(ListItem.TYPE_SEPARATOR));
         items.add(new ListItem(ListItem.TYPE_SETTING, R.id.btn_MiscOgxSettings, R.drawable.baseline_layers_24, R.string.Other));
+        items.add(new ListItem(ListItem.TYPE_SEPARATOR));
+        items.add(new ListItem(ListItem.TYPE_SETTING, R.id.btn_tgWsProxySettings, R.drawable.baseline_security_24, R.string.TgWsProxy));
         items.add(new ListItem(ListItem.TYPE_SHADOW_BOTTOM));
 
         items.add(new ListItem(ListItem.TYPE_HEADER, 0, 0, R.string.OgxLinks));

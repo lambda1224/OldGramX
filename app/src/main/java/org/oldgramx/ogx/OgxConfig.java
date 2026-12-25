@@ -65,6 +65,17 @@ public class OgxConfig {
 
   public static final String KEY_ROUND_VIDEOS = "round_videos";
   public static final String KEY_DISABLE_PROXY_ON_VPN = "disable_proxy_on_vpn";
+  public static final String KEY_TG_WS_PROXY_ENABLED = "tg_ws_proxy_enabled";
+  public static final String KEY_TG_WS_PROXY_SECRET = "tg_ws_proxy_secret";
+  public static final String KEY_TG_WS_PROXY_DC_IPS = "tg_ws_proxy_dc_ips";
+  public static final String KEY_TG_WS_PROXY_CF_FALLBACK = "tg_ws_proxy_cf_fallback";
+  public static final String KEY_TG_WS_PROXY_CF_DOMAINS = "tg_ws_proxy_cf_domains";
+  public static final String KEY_TG_WS_PROXY_CF_WORKERS = "tg_ws_proxy_cf_workers";
+  public static final String KEY_TG_WS_PROXY_CF_TLS = "tg_ws_proxy_cf_tls";
+  public static final String KEY_TG_WS_PROXY_TCP_FALLBACK = "tg_ws_proxy_tcp_fallback";
+  public static final String KEY_TG_WS_PROXY_CONFIG_CHANGED = "tg_ws_proxy_config_changed";
+
+  public static final String DEFAULT_TG_WS_PROXY_DC_IPS = "2:149.154.167.220, 4:149.154.167.220";
   public static final String KEY_AUTO_PAUSE_MEDIA_TYPES = "auto_pause_media_types";
   public static final String KEY_AUTO_PAUSE_RESUME = "auto_pause_resume_system_playback";
   public static final String KEY_HEADER_AVATAR = "header_avatar";
@@ -155,6 +166,10 @@ public class OgxConfig {
   public static boolean quickEdit = instance().getBoolean(KEY_CHAT_QUICK_EDIT, false);
   public static boolean quickFeatured = instance().getBoolean(KEY_CHAT_QUICK_FEATURED, false);
   public static boolean disableProxyOnVpn = instance().getBoolean(KEY_DISABLE_PROXY_ON_VPN, false);
+  public static boolean tgWsProxyEnabled = instance().getBoolean(KEY_TG_WS_PROXY_ENABLED, false);
+  public static boolean tgWsProxyCfFallback = instance().getBoolean(KEY_TG_WS_PROXY_CF_FALLBACK, true);
+  public static boolean tgWsProxyCfTls = instance().getBoolean(KEY_TG_WS_PROXY_CF_TLS, true);
+  public static boolean tgWsProxyTcpFallback = instance().getBoolean(KEY_TG_WS_PROXY_TCP_FALLBACK, true);
   public static boolean autoPauseResumeSystemPlayback = instance().getBoolean(KEY_AUTO_PAUSE_RESUME, false);
   public static boolean headerAvatar = instance().getBoolean(KEY_HEADER_AVATAR, false);
   public static boolean crashReports = instance().getBoolean(KEY_CRASH_REPORTS, true);
@@ -494,6 +509,72 @@ public class OgxConfig {
 
   public static boolean shouldBypassProxyForVpn () {
     return disableProxyOnVpn && SystemUtils.isVpnActive();
+  }
+
+  public void setTgWsProxyEnabled (boolean enabled) {
+    if (tgWsProxyEnabled != enabled) {
+      tgWsProxyEnabled = enabled;
+      putBoolean(KEY_TG_WS_PROXY_ENABLED, enabled);
+      notifyClientListeners(KEY_TG_WS_PROXY_ENABLED, enabled, !enabled);
+    }
+  }
+
+  public void toggleTgWsProxyEnabled () {
+    setTgWsProxyEnabled(!tgWsProxyEnabled);
+  }
+
+  public String getTgWsProxySecret () {
+    return getString(KEY_TG_WS_PROXY_SECRET, "");
+  }
+
+  public void setTgWsProxySecret (@NonNull String secret) {
+    putString(KEY_TG_WS_PROXY_SECRET, secret);
+  }
+
+  public String getTgWsProxyDcIps () {
+    return getString(KEY_TG_WS_PROXY_DC_IPS, DEFAULT_TG_WS_PROXY_DC_IPS);
+  }
+
+  public void setTgWsProxyDcIps (@NonNull String dcIps) {
+    putString(KEY_TG_WS_PROXY_DC_IPS, dcIps);
+    notifyClientListeners(KEY_TG_WS_PROXY_CONFIG_CHANGED, dcIps, null);
+  }
+
+  public void toggleTgWsProxyCfFallback () {
+    putBoolean(KEY_TG_WS_PROXY_CF_FALLBACK, tgWsProxyCfFallback ^= true);
+    notifyClientListeners(KEY_TG_WS_PROXY_CONFIG_CHANGED, tgWsProxyCfFallback, !tgWsProxyCfFallback);
+  }
+
+  public String getTgWsProxyCfDomains () {
+    return getString(KEY_TG_WS_PROXY_CF_DOMAINS, "");
+  }
+
+  public void setTgWsProxyCfDomains (@NonNull String domains) {
+    putString(KEY_TG_WS_PROXY_CF_DOMAINS, domains);
+    notifyClientListeners(KEY_TG_WS_PROXY_CONFIG_CHANGED, domains, null);
+  }
+
+  public String getTgWsProxyCfWorkers () {
+    return getString(KEY_TG_WS_PROXY_CF_WORKERS, "");
+  }
+
+  public void setTgWsProxyCfWorkers (@NonNull String domains) {
+    putString(KEY_TG_WS_PROXY_CF_WORKERS, domains);
+    notifyClientListeners(KEY_TG_WS_PROXY_CONFIG_CHANGED, domains, null);
+  }
+
+  public void toggleTgWsProxyCfTls () {
+    putBoolean(KEY_TG_WS_PROXY_CF_TLS, tgWsProxyCfTls ^= true);
+    notifyClientListeners(KEY_TG_WS_PROXY_CONFIG_CHANGED, tgWsProxyCfTls, !tgWsProxyCfTls);
+  }
+
+  public void toggleTgWsProxyTcpFallback () {
+    putBoolean(KEY_TG_WS_PROXY_TCP_FALLBACK, tgWsProxyTcpFallback ^= true);
+    notifyClientListeners(KEY_TG_WS_PROXY_CONFIG_CHANGED, tgWsProxyTcpFallback, !tgWsProxyTcpFallback);
+  }
+
+  public void notifyTgWsProxyRestart () {
+    notifyClientListeners(KEY_TG_WS_PROXY_CONFIG_CHANGED, Boolean.TRUE, null);
   }
 
   /**

@@ -154,4 +154,35 @@
   <string name="DrawerItems">Side menu items</string>
   <string name="DrawerSettingsLocked">Settings always stays in the side menu</string>
   <string name="ScanQRFullSubtitleLink">Scan the QR code to log in or open a link.</string>
+  <string name="TgWsProxy" translatable="false">TG WS Proxy</string>
+  <string name="TgWsProxyEnable">Use built-in TG WS Proxy</string>
+  <string name="TgWsProxySettings">TG WS Proxy settings</string>
+  <string name="TgWsProxyShortHint">Runs a local MTProto-to-WebSocket bridge inside OldGramX (based on Flowseal/tg-ws-proxy) to route Telegram traffic over HTTPS/WSS without external servers.</string>
+  <string name="TgWsProxyHint">Starts a local MTProto proxy on 127.0.0.1 and tunnels Telegram connections over encrypted WebSocket (WSS) with automatic Cloudflare and TCP fallback. No external app or server required.</string>
+  <string name="TgWsProxyStatusHeader">Status</string>
+  <string name="TgWsProxyStatusRunning">Running on 127.0.0.1:%1$d</string>
+  <string name="TgWsProxyStatusStarting">Starting…</string>
+  <string name="TgWsProxyStatusStopped">Stopped</string>
+  <string name="TgWsProxyStatusVpnBypass">Paused (system VPN active)</string>
+  <string name="TgWsProxyConnections">Connections</string>
+  <string name="TgWsProxyStatsEmpty">No active sessions</string>
+  <string name="TgWsProxyStatsSummary">Active: %1$d • WS: %2$d, CF: %3$d, TCP: %4$d</string>
+  <string name="TgWsProxyTraffic">Traffic</string>
+  <string name="TgWsProxyRoutingHeader">Routing &amp; Fallback</string>
+  <string name="TgWsProxyDcIps">DC IP redirects</string>
+  <string name="TgWsProxyDcIpsPlaceholder">2:149.154.167.220, 4:149.154.167.220</string>
+  <string name="TgWsProxyDcIpsInvalid">Invalid format. Use DC:IP pairs, e.g. 2:149.154.167.220</string>
+  <string name="TgWsProxyCfFallback">Cloudflare proxy fallback</string>
+  <string name="TgWsProxyCfDomains">Custom CF proxy domains</string>
+  <string name="TgWsProxyDomainsAuto">Auto (built-in pool)</string>
+  <string name="TgWsProxyDomainsPlaceholder">example.com, proxy.example.org</string>
+  <string name="TgWsProxyCfWorkers">Cloudflare Worker domains</string>
+  <string name="TgWsProxyWorkersPlaceholder">worker.example.workers.dev</string>
+  <string name="TgWsProxyCfTls">Use TLS for CF fallback</string>
+  <string name="TgWsProxyTcpFallback">Direct TCP fallback</string>
+  <string name="TgWsProxyRoutingHint">Order: Direct Telegram WebSocket (for redirected DCs) → Cloudflare Workers → Cloudflare Proxy → Direct TCP. Leave custom domains empty to use the built-in pool.</string>
+  <string name="TgWsProxyRestart">Restart proxy</string>
+  <string name="TgWsProxyRestarted">TG WS Proxy restarted</string>
+  <string name="TgWsProxyResetDefaults">Reset settings to defaults</string>
+  <string name="TgWsProxyResetDone">TG WS Proxy settings reset</string>
 </resources>
