@@ -39,16 +39,67 @@ concurrency:
 
 env:
   TERM: xterm-256color
-  GRADLE_OPTS: -Dorg.gradle.jvmargs=-Xmx4g -Dorg.gradle.daemon=false
+  GRADLE_OPTS: -Dorg.gradle.jvmargs=-Xmx5g -Dorg.gradle.daemon=false
 
 jobs:
+  prepare:
+    name: Prepare build matrix
+    runs-on: ubuntu-latest
+    outputs:
+      flavors: ${{ steps.matrix.outputs.flavors }}
+      abi: ${{ steps.matrix.outputs.abi }}
+      build_type: ${{ steps.matrix.outputs.build_type }}
+    steps:
+      - name: Compute matrix and build type
+        id: matrix
+        env:
+          INPUT_FLAVORS: ${{ inputs.flavors || 'latest,nop' }}
+          INPUT_ABI: ${{ inputs.abi || 'arm64' }}
+          INPUT_BUILD_TYPE: ${{ inputs.build_type || 'auto' }}
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          JSON_FLAVORS=$(python3 -c '
+          import json, os
+          items = [x.strip() for x in os.environ["INPUT_FLAVORS"].split(",") if x.strip()]
+          print(json.dumps(items or ["latest"]))
+          ')
+          echo "flavors=$JSON_FLAVORS" >> "$GITHUB_OUTPUT"
+          echo "abi=$INPUT_ABI" >> "$GITHUB_OUTPUT"
+
+          HAS_SIGNING=false
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
+            HAS_SIGNING=true
+          fi
+
+          if [ "$INPUT_BUILD_TYPE" = "release" ]; then
+            BUILD_TYPE="Release"
+          elif [ "$INPUT_BUILD_TYPE" = "debug" ]; then
+            BUILD_TYPE="Debug"
+          else
+            if [ "$HAS_SIGNING" = "true" ]; then
+              BUILD_TYPE="Release"
+            else
+              BUILD_TYPE="Debug"
+            fi
+          fi
+          echo "build_type=$BUILD_TYPE" >> "$GITHUB_OUTPUT"
+          echo "Matrix flavors=$JSON_FLAVORS abi=$INPUT_ABI build_type=$BUILD_TYPE"
+
   build:
-    name: Build Android APKs
+    name: Build APK (${{ matrix.flavor }})
+    needs: prepare
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        flavor: ${{ fromJson(needs.prepare.outputs.flavors) }}
 
     steps:
-      - name: Free disk space on runner
+      - name: Free disk space and add swap
         run: |
           df -h
           sudo rm -rf \
@@ -58,6 +109,11 @@ jobs:
             /usr/local/share/boost \
             /opt/hostedtoolcache/CodeQL \
             /usr/share/swift || true
+          sudo fallocate -l 4G /swapfile
+          sudo chmod 600 /swapfile
+          sudo mkswap /swapfile
+          sudo swapon /swapfile
+          free -h
           df -h
 
       - name: Checkout repository
@@ -124,7 +180,6 @@ jobs:
           gradle-home-cache-cleanup: true
 
       - name: Configure local.properties and signing
-        id: config
         env:
           TELEGRAM_API_ID: ${{ secrets.TELEGRAM_API_ID }}
           TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
@@ -133,26 +188,8 @@ jobs:
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
           GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
-          INPUT_BUILD_TYPE: ${{ inputs.build_type || 'auto' }}
+          BUILD_TYPE: ${{ needs.prepare.outputs.build_type }}
         run: |
-          HAS_SIGNING=false
-          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
-            HAS_SIGNING=true
-          fi
-
-          if [ "$INPUT_BUILD_TYPE" = "release" ]; then
-            BUILD_TYPE="Release"
-          elif [ "$INPUT_BUILD_TYPE" = "debug" ]; then
-            BUILD_TYPE="Debug"
-          else
-            if [ "$HAS_SIGNING" = "true" ]; then
-              BUILD_TYPE="Release"
-            else
-              BUILD_TYPE="Debug"
-            fi
-          fi
-          echo "build_type=$BUILD_TYPE" >> "$GITHUB_OUTPUT"
-
           {
             echo "sdk.dir=$ANDROID_SDK_ROOT"
             echo "rust.dir=$RUST_HOME_DIR"
@@ -171,7 +208,7 @@ jobs:
             echo "::warning::TELEGRAM_API_ID / TELEGRAM_API_HASH secrets are not set. Using sample API credentials from local.properties.sample."
           fi
 
-          if [ "$HAS_SIGNING" = "true" ]; then
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
             echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
             printf 'keystore.file=%s\nkeystore.password=%s\nkey.alias=%s\nkey.password=%s\n' \
               "$RUNNER_TEMP/release.keystore" \
@@ -189,37 +226,54 @@ jobs:
           fi
 
       - name: Validate git and LFS setup
-        run: ./gradlew :app:validateGitSetup
+        run: ./gradlew :app:validateGitSetup --no-daemon
 
-      - name: Build APKs
+      - name: Build APK
         env:
-          INPUT_FLAVORS: ${{ inputs.flavors || 'latest,nop' }}
-          INPUT_ABI: ${{ inputs.abi || 'arm64' }}
-          BUILD_TYPE: ${{ steps.config.outputs.build_type }}
+          FLAVOR: ${{ matrix.flavor }}
+          ABI: ${{ needs.prepare.outputs.abi }}
+          BUILD_TYPE: ${{ needs.prepare.outputs.build_type }}
         run: |
-          TASKS=""
-          IFS=',' read -ra FLAVOR_ARRAY <<< "$INPUT_FLAVORS"
-          for raw in "${FLAVOR_ARRAY[@]}"; do
-            flavor=$(echo "$raw" | xargs)
-            [ -z "$flavor" ] && continue
-            cap="$(tr '[:lower:]' '[:upper:]' <<< "${flavor:0:1}")${flavor:1}"
-            TASKS="$TASKS :app:assemble${cap}${BUILD_TYPE}"
-          done
-          echo "Running Gradle tasks:$TASKS (-Pabi=$INPUT_ABI)"
-          ./gradlew $TASKS -Pabi="$INPUT_ABI" --no-daemon
+          cap="$(tr '[:lower:]' '[:upper:]' <<< "${FLAVOR:0:1}")${FLAVOR:1}"
+          TASK=":app:assemble${cap}${BUILD_TYPE}"
+          echo "Running Gradle task: $TASK (-Pabi=$ABI)"
+          ./gradlew "$TASK" -Pabi="$ABI" --no-daemon --max-workers=2
 
-      - name: Collect APKs and SHA-256 checksums
+      - name: Collect flavor APKs
         run: |
           mkdir -p "$RUNNER_TEMP/apks"
           find app/build/outputs/apk -type f -name '*.apk' -exec cp -v {} "$RUNNER_TEMP/apks/" \;
           ls -lh "$RUNNER_TEMP/apks"
+
+      - name: Upload flavor APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: apk-${{ matrix.flavor }}
+          path: ${{ runner.temp }}/apks/*.apk
+          retention-days: 7
+
+  publish:
+    name: Package & Publish Release
+    needs: [prepare, build]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all built APKs
+        uses: actions/download-artifact@v4
+        with:
+          pattern: apk-*
+          path: ${{ runner.temp }}/apks
+          merge-multiple: true
+
+      - name: Generate SHA-256 checksums
+        run: |
+          ls -lh "$RUNNER_TEMP/apks"
           (cd "$RUNNER_TEMP/apks" && sha256sum *.apk > SHA256SUMS.txt)
           cat "$RUNNER_TEMP/apks/SHA256SUMS.txt"
 
-      - name: Upload APK build artifacts
+      - name: Upload combined APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: OldGramX-${{ steps.config.outputs.build_type }}-${{ inputs.abi || 'arm64' }}-${{ github.run_number }}
+          name: OldGramX-${{ needs.prepare.outputs.build_type }}-${{ needs.prepare.outputs.abi }}-${{ github.run_number }}
           path: ${{ runner.temp }}/apks/*
           retention-days: 30
 
@@ -229,10 +283,11 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           TAG="${GITHUB_REF_NAME}"
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" "$RUNNER_TEMP/apks/"* --clobber
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$RUNNER_TEMP/apks/"* --clobber --repo "$GITHUB_REPOSITORY"
           else
             gh release create "$TAG" "$RUNNER_TEMP/apks/"* \
+              --repo "$GITHUB_REPOSITORY" \
               --title "OldGramX $TAG" \
               --generate-notes
           fi
