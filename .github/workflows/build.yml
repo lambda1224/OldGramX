@@ -60,20 +60,21 @@ jobs:
             /usr/share/swift || true
           df -h
 
-      - name: Checkout repository with submodules and LFS
+      - name: Checkout repository
         uses: actions/checkout@v4
         with:
-          fetch-depth: 0
-          submodules: recursive
+          fetch-depth: 20
           lfs: true
 
-      - name: Ensure submodule LFS objects are fetched
+      - name: Fetch submodules (shallow) and LFS objects
         run: |
           git lfs install
+          git submodule sync --recursive
+          git submodule update --init --recursive --depth=1
           git submodule foreach --recursive 'git lfs pull || true'
 
       - name: Set up JDK 25
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '25'

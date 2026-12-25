@@ -1311,10 +1311,12 @@ dependencies {
 }
 
 if (!config.isExperimentalBuild) {
-  if (customGoogleServices == null) {
+  if (customGoogleServices == null && hasFirebaseMessaging) {
     apply(plugin = libs.plugins.google.services.get().pluginId)
   }
-  apply(plugin = libs.plugins.firebase.crashlytics.get().pluginId)
+  if (hasFirebaseMessaging) {
+    apply(plugin = libs.plugins.firebase.crashlytics.get().pluginId)
+  }
   if (config.isHuaweiBuild) {
     apply(plugin = libs.huawei.agconnect.get().group)
   }

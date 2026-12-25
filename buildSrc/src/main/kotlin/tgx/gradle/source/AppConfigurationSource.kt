@@ -33,7 +33,7 @@ abstract class AppConfigurationSource : ValueSource<ApplicationConfig, AppConfig
     val defaults = loadProperties(parameters.defaults.get().asFile)
 
     val keystoreFilePath = properties.getProperty("keystore.file", "").takeIf {
-      !(properties.getProperty("app.disable_signing")?.toBoolean() ?: false)
+      it.isNotEmpty() && !(properties.getProperty("app.disable_signing")?.toBoolean() ?: false)
     }
 
     val applicationName = getOrDefault(properties, "app.name", defaults)
