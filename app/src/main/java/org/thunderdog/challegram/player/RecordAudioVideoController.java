@@ -754,6 +754,9 @@ public class RecordAudioVideoController implements
   public void setReleased (boolean isReleased, boolean animated) {
     if (this.isReleased != isReleased) {
       this.isReleased = isReleased;
+      if (isReleased) {
+        lockView.setCollapseFactor(1f);
+      }
       releaseAnimator.setValue(isReleased, animated);
     }
   }
@@ -1166,9 +1169,6 @@ public class RecordAudioVideoController implements
     resetViews();
     this.inRaiseMode = inRaiseMode;
     setReleased(inRaiseMode, false);
-    if (inRaiseMode) {
-      lockView.setCollapseFactor(1f);
-    }
     lockView.setMode(needVideo ? RecordLockView.MODE_VIDEO : RecordLockView.MODE_AUDIO);
     setRecordMode(needVideo ? RECORD_MODE_VIDEO : RECORD_MODE_AUDIO, !inRaiseMode);
 
