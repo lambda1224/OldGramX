@@ -429,6 +429,7 @@ public class TGInlineKeyboard {
     private final Rect dirtyRect;
     private EmojiString wrapper;
     private @Nullable TdApi.InlineKeyboardButtonType type;
+    private @Nullable TdApi.ButtonStyle style;
     private TGInlineKeyboard context;
     private boolean needFakeBold;
 
@@ -449,6 +450,7 @@ public class TGInlineKeyboard {
       TextPaint textPaint = Paints.getBoldPaint14(needFakeBold);
       this.wrapper = new EmojiString(text, maxWidth, textPaint);
       this.type = button.type;
+      this.style = button.style;
       if (type.getConstructor() == TdApi.InlineKeyboardButtonTypeBuy.CONSTRUCTOR) {
         currencyChar = CurrencyUtils.getCurrencyChar(((TdApi.MessageInvoice) parent.getMessage().content).currency);
         currencyCharWidth = U.measureText(currencyChar, Paints.getBoldTextPaint(CURRENCY_TEXT_SIZE_DP));
@@ -477,6 +479,7 @@ public class TGInlineKeyboard {
 
     public void set (TdApi.InlineKeyboardButton button, int maxWidth) {
       this.type = button.type;
+      this.style = button.style;
       String text = uppercase(cleanButtonText(button.text));
       final boolean reset = !wrapper.getText().equals(text);
       if (reset || wrapper.getMaxWidth() != maxWidth) {
@@ -513,6 +516,22 @@ public class TGInlineKeyboard {
 
     private int row = -1, column = -1;
 
+    private int getStyledBgColor () {
+      if (style == null) {
+        return 0;
+      }
+      switch (style.getConstructor()) {
+        case TdApi.ButtonStylePrimary.CONSTRUCTOR:
+          return Theme.getColor(ColorId.fillingPositive);
+        case TdApi.ButtonStyleDanger.CONSTRUCTOR:
+          return Theme.getColor(ColorId.textNegative);
+        case TdApi.ButtonStyleSuccess.CONSTRUCTOR:
+          return Theme.getColor(ColorId.textSecure);
+        default:
+          return 0;
+      }
+    }
+
     private boolean useWhiteMode () {
       return context.context.useBubbles() && !isCustom;
     }
@@ -547,11 +566,15 @@ public class TGInlineKeyboard {
       }
 
       final boolean useBubbleMode = useWhiteMode();
+      final int styledBgColor = getStyledBgColor();
+      final boolean hasStyledBg = styledBgColor != 0;
       // float darkFactor = Theme.getDarkFactor();
       int inlineOutlineColor = customColorId != ColorId.NONE ? Theme.getColor(customColorId) : Theme.inlineOutlineColor(isOutBubble);
       int fillingColor = 0;
 
-      if (useBubbleMode) {
+      if (hasStyledBg) {
+        c.drawRoundRect(rounder, radius, radius, Paints.fillingPaint(fillingColor = styledBgColor));
+      } else if (useBubbleMode) {
         c.drawRoundRect(rounder, radius, radius, Paints.fillingPaint(fillingColor = context.context.getBubbleButtonBackgroundColor()));
       } else {
         Paint paint = Paints.getInlineButtonOuterPaint();
@@ -561,7 +584,7 @@ public class TGInlineKeyboard {
 
       //noinspection ConstantConditions
       float selectionColorFactor = ALLOW_INVERSE ? (ALLOW_ALWAYS_ACTIVE && isAlwaysActive() ? selectionFactor : activeFactor) : (ALLOW_ALWAYS_ACTIVE ? selectionFactor : 0f); // : Utils.color((int) (255f * (1f - fadeFactor)), selectionChanger.getColor(inverseFactor));
-      int selectionColor = useBubbleMode ? context.context.getBubbleButtonRippleColor() : ColorUtils.fromToArgb(ColorUtils.color(0x1a, inlineOutlineColor), inlineOutlineColor, selectionColorFactor);
+      int selectionColor = hasStyledBg ? 0x28000000 : useBubbleMode ? context.context.getBubbleButtonRippleColor() : ColorUtils.fromToArgb(ColorUtils.color(0x1a, inlineOutlineColor), inlineOutlineColor, selectionColorFactor);
       if (fadeFactor != 0f) {
         selectionColor = ColorUtils.color((int) ((float) Color.alpha(selectionColor) * (1f - fadeFactor)), selectionColor);
       }
@@ -592,7 +615,7 @@ public class TGInlineKeyboard {
 
       //noinspection ConstantConditions
       final float textColorFactor = ALLOW_INVERSE ? (selectionFactor * activeFactor * (1f - fadeFactor)) : ALLOW_ALWAYS_ACTIVE ? selectionFactor * (1f - fadeFactor) : 0f;
-      final int textColor = useBubbleMode ? context.context.getBubbleButtonTextColor() : ColorUtils.fromToArgb(customColorId != ColorId.NONE ? Theme.getColor(customColorId) :Theme.inlineTextColor(isOutBubble), Theme.inlineTextActiveColor(), textColorFactor);
+      final int textColor = hasStyledBg ? Color.WHITE : useBubbleMode ? context.context.getBubbleButtonTextColor() : ColorUtils.fromToArgb(customColorId != ColorId.NONE ? Theme.getColor(customColorId) :Theme.inlineTextColor(isOutBubble), Theme.inlineTextActiveColor(), textColorFactor);
 
       int textX = cx + getButtonPadding();
       if (customIconRes != 0) {
@@ -648,7 +671,7 @@ public class TGInlineKeyboard {
             Drawable icon = getSparseDrawable(iconRes, ColorId.NONE);
             int padding = Screen.dp(paddingDp);
             final Paint paint;
-            if (useBubbleMode) {
+            if (hasStyledBg || useBubbleMode) {
               paint = progressFactor == 0f ?
                 Paints.getInlineBubbleIconPaint(textColor) :
                 Paints.getPorterDuffPaint(ColorUtils.alphaColor(1f - progressFactor, textColor));
@@ -676,7 +699,7 @@ public class TGInlineKeyboard {
               R.drawable.deproko_baseline_link_arrow_20,
               dirtyRect.right - icon.getMinimumWidth(),
               dirtyRect.top,
-              useBubbleMode ? Paints.getInlineBubbleIconPaint(textColor) :
+              (hasStyledBg || useBubbleMode) ? Paints.getInlineBubbleIconPaint(textColor) :
                 textColorFactor == 0f ? Paints.getInlineIconPorterDuffPaint(isOutBubble) :
                 Paints.getPorterDuffPaint(
                   ColorUtils.fromToArgb(iconColor, Theme.inlineTextActiveColor(), textColorFactor)
@@ -693,7 +716,7 @@ public class TGInlineKeyboard {
               R.drawable.deproko_baseline_link_arrow_20,
               dirtyRect.right - icon.getMinimumWidth(),
               dirtyRect.top,
-              useBubbleMode ?
+              (hasStyledBg || useBubbleMode) ?
                 Paints.getInlineBubbleIconPaint(
                   ColorUtils.alphaColor(1f - progressFactor, textColor)
                 ) :

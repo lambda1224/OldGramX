@@ -17,13 +17,68 @@ import me.vkryl.core.StringUtils;
 /**
  * Converts Telegram {@link TdApi.RichMessage} ({@link TdApi.PageBlock} / {@link TdApi.RichText})
  * into either structured visual blocks ({@link RichBlock}) for rich native rendering
- * (photos, videos, animations, scaled headings, dividers, colored interactive button rows,
- * formatted text/quotes/code/lists/tables) or a flat {@link TdApi.FormattedText} for copy/preview.
+ * (collages, photos, videos, animations, 6-level headings, checklists, collapsible details,
+ * pull quotes, bordered tables, maps, math formulas, dividers, colored full & inline pill buttons,
+ * footers, formatted text/quotes/code/lists) or a flat {@link TdApi.FormattedText} for copy/preview.
  */
 public final class RichMessageConverter {
   private static final String DIVIDER_LINE = "──────────";
 
   private RichMessageConverter () { }
+
+  public static final class ChecklistItem {
+    public final boolean isChecked;
+    public final @NonNull TdApi.FormattedText text;
+
+    public ChecklistItem (boolean isChecked, @NonNull TdApi.FormattedText text) {
+      this.isChecked = isChecked;
+      this.text = text;
+    }
+  }
+
+  public static final class TableCell {
+    public final @NonNull TdApi.FormattedText text;
+    public final boolean isHeader;
+    public final int colspan;
+    public final int rowspan;
+    public final @Nullable TdApi.PageBlockHorizontalAlignment align;
+
+    public TableCell (
+      @NonNull TdApi.FormattedText text,
+      boolean isHeader,
+      int colspan,
+      int rowspan,
+      @Nullable TdApi.PageBlockHorizontalAlignment align
+    ) {
+      this.text = text;
+      this.isHeader = isHeader;
+      this.colspan = Math.max(1, colspan);
+      this.rowspan = Math.max(1, rowspan);
+      this.align = align;
+    }
+  }
+
+  public static final class TableData {
+    public final @Nullable TdApi.FormattedText caption;
+    public final boolean isBordered;
+    public final boolean isStriped;
+    public final boolean isCompact;
+    public final @NonNull List<List<TableCell>> rows;
+
+    public TableData (
+      @Nullable TdApi.FormattedText caption,
+      boolean isBordered,
+      boolean isStriped,
+      boolean isCompact,
+      @NonNull List<List<TableCell>> rows
+    ) {
+      this.caption = caption;
+      this.isBordered = isBordered;
+      this.isStriped = isStriped;
+      this.isCompact = isCompact;
+      this.rows = rows;
+    }
+  }
 
   public static final class RichBlock {
     public static final int TYPE_TEXT = 0;
@@ -33,10 +88,19 @@ public final class RichMessageConverter {
     public static final int TYPE_ANIMATION = 4;
     public static final int TYPE_DIVIDER = 5;
     public static final int TYPE_BUTTON_ROW = 6;
+    public static final int TYPE_COLLAGE = 7;
+    public static final int TYPE_CHECKLIST = 8;
+    public static final int TYPE_DETAILS = 9;
+    public static final int TYPE_PULL_QUOTE = 10;
+    public static final int TYPE_TABLE = 11;
+    public static final int TYPE_MAP = 12;
+    public static final int TYPE_MATH = 13;
+    public static final int TYPE_FOOTER = 14;
 
     public final int type;
     public @Nullable TdApi.FormattedText text;
-    public int headingLevel; // 1 = largest, 2 = medium, 3 = small
+    public @Nullable TdApi.FormattedText credit;
+    public int headingLevel; // 1..6 (1 = largest)
     public @Nullable TdApi.Photo photo;
     public @Nullable TdApi.Video video;
     public @Nullable TdApi.Animation animation;
@@ -44,6 +108,15 @@ public final class RichMessageConverter {
     public boolean hasSpoiler;
     public @Nullable TdApi.InlineButton[] buttons;
     public @Nullable TdApi.PageBlockHorizontalAlignment align;
+    public boolean compactButtons;
+    public @Nullable List<RichBlock> children;
+    public @Nullable List<ChecklistItem> checklistItems;
+    public boolean isOpen;
+    public @Nullable TableData table;
+    public @Nullable TdApi.Location location;
+    public int mapZoom;
+    public int mapWidth;
+    public int mapHeight;
 
     private RichBlock (int type) {
       this.type = type;
@@ -58,7 +131,7 @@ public final class RichMessageConverter {
     static RichBlock heading (@NonNull TdApi.FormattedText text, int level) {
       RichBlock b = new RichBlock(TYPE_HEADING);
       b.text = text;
-      b.headingLevel = level;
+      b.headingLevel = Math.max(1, Math.min(6, level));
       return b;
     }
 
@@ -87,14 +160,71 @@ public final class RichMessageConverter {
       return b;
     }
 
+    static RichBlock collage (@NonNull List<RichBlock> items, @Nullable TdApi.FormattedText caption) {
+      RichBlock b = new RichBlock(TYPE_COLLAGE);
+      b.children = items;
+      b.text = caption;
+      return b;
+    }
+
     static RichBlock divider () {
       return new RichBlock(TYPE_DIVIDER);
     }
 
-    static RichBlock buttonRow (@NonNull TdApi.InlineButton[] buttons, @Nullable TdApi.PageBlockHorizontalAlignment align) {
+    static RichBlock buttonRow (@NonNull TdApi.InlineButton[] buttons, @Nullable TdApi.PageBlockHorizontalAlignment align, boolean compact) {
       RichBlock b = new RichBlock(TYPE_BUTTON_ROW);
       b.buttons = buttons;
       b.align = align;
+      b.compactButtons = compact;
+      return b;
+    }
+
+    static RichBlock checklist (@NonNull List<ChecklistItem> items) {
+      RichBlock b = new RichBlock(TYPE_CHECKLIST);
+      b.checklistItems = items;
+      return b;
+    }
+
+    static RichBlock details (@NonNull TdApi.FormattedText header, @NonNull List<RichBlock> children, boolean isOpen) {
+      RichBlock b = new RichBlock(TYPE_DETAILS);
+      b.text = header;
+      b.children = children;
+      b.isOpen = isOpen;
+      return b;
+    }
+
+    static RichBlock pullQuote (@Nullable TdApi.FormattedText text, @Nullable TdApi.FormattedText credit) {
+      RichBlock b = new RichBlock(TYPE_PULL_QUOTE);
+      b.text = text;
+      b.credit = credit;
+      return b;
+    }
+
+    static RichBlock table (@NonNull TableData table) {
+      RichBlock b = new RichBlock(TYPE_TABLE);
+      b.table = table;
+      return b;
+    }
+
+    static RichBlock map (@NonNull TdApi.Location location, int zoom, int width, int height, @Nullable TdApi.FormattedText caption) {
+      RichBlock b = new RichBlock(TYPE_MAP);
+      b.location = location;
+      b.mapZoom = zoom;
+      b.mapWidth = width;
+      b.mapHeight = height;
+      b.text = caption;
+      return b;
+    }
+
+    static RichBlock math (@NonNull TdApi.FormattedText formattedExpression) {
+      RichBlock b = new RichBlock(TYPE_MATH);
+      b.text = formattedExpression;
+      return b;
+    }
+
+    static RichBlock footer (@NonNull TdApi.FormattedText text) {
+      RichBlock b = new RichBlock(TYPE_FOOTER);
+      b.text = text;
       return b;
     }
   }
@@ -131,6 +261,117 @@ public final class RichMessageConverter {
       out.add(RichBlock.text(text));
     }
     pendingText.reset();
+  }
+
+  private static boolean containsRichTextButton (@Nullable TdApi.RichText richText) {
+    if (richText == null) {
+      return false;
+    }
+    switch (richText.getConstructor()) {
+      case TdApi.RichTextButton.CONSTRUCTOR:
+        return ((TdApi.RichTextButton) richText).button != null;
+      case TdApi.RichTexts.CONSTRUCTOR: {
+        TdApi.RichText[] texts = ((TdApi.RichTexts) richText).texts;
+        if (texts != null) {
+          for (TdApi.RichText child : texts) {
+            if (containsRichTextButton(child)) {
+              return true;
+            }
+          }
+        }
+        return false;
+      }
+      case TdApi.RichTextBold.CONSTRUCTOR:
+        return containsRichTextButton(((TdApi.RichTextBold) richText).text);
+      case TdApi.RichTextItalic.CONSTRUCTOR:
+        return containsRichTextButton(((TdApi.RichTextItalic) richText).text);
+      case TdApi.RichTextUnderline.CONSTRUCTOR:
+        return containsRichTextButton(((TdApi.RichTextUnderline) richText).text);
+      case TdApi.RichTextStrikethrough.CONSTRUCTOR:
+        return containsRichTextButton(((TdApi.RichTextStrikethrough) richText).text);
+      case TdApi.RichTextSpoiler.CONSTRUCTOR:
+        return containsRichTextButton(((TdApi.RichTextSpoiler) richText).text);
+      default:
+        return false;
+    }
+  }
+
+  private static void collectParagraphWithInlineButtons (
+    @Nullable TdApi.RichText richText,
+    List<RichBlock> out,
+    Builder pendingText,
+    List<TdApi.InlineButton> pendingButtons
+  ) {
+    if (richText == null) {
+      return;
+    }
+    if (richText.getConstructor() == TdApi.RichTextButton.CONSTRUCTOR) {
+      TdApi.InlineButton btn = ((TdApi.RichTextButton) richText).button;
+      if (btn != null) {
+        flushPendingText(out, pendingText);
+        pendingButtons.add(btn);
+      }
+      return;
+    }
+    if (richText.getConstructor() == TdApi.RichTexts.CONSTRUCTOR) {
+      TdApi.RichText[] texts = ((TdApi.RichTexts) richText).texts;
+      if (texts != null) {
+        for (TdApi.RichText child : texts) {
+          collectParagraphWithInlineButtons(child, out, pendingText, pendingButtons);
+        }
+      }
+      return;
+    }
+    if (!Builder.isRichTextEmpty(richText)) {
+      if (!pendingButtons.isEmpty()) {
+        out.add(RichBlock.buttonRow(pendingButtons.toArray(new TdApi.InlineButton[0]), null, true));
+        pendingButtons.clear();
+      }
+      pendingText.appendRichText(richText, false);
+    }
+  }
+
+  private static void collectMediaChildren (@Nullable TdApi.PageBlock[] blocks, List<RichBlock> mediaOut) {
+    if (blocks == null) {
+      return;
+    }
+    for (TdApi.PageBlock b : blocks) {
+      if (b == null) {
+        continue;
+      }
+      switch (b.getConstructor()) {
+        case TdApi.PageBlockPhoto.CONSTRUCTOR: {
+          TdApi.PageBlockPhoto p = (TdApi.PageBlockPhoto) b;
+          if (p.photo != null) {
+            mediaOut.add(RichBlock.photo(p.photo, buildCaptionFormattedText(p.caption, p.url), p.url, p.hasSpoiler));
+          }
+          break;
+        }
+        case TdApi.PageBlockVideo.CONSTRUCTOR: {
+          TdApi.PageBlockVideo v = (TdApi.PageBlockVideo) b;
+          if (v.video != null) {
+            mediaOut.add(RichBlock.video(v.video, buildCaptionFormattedText(v.caption, null), v.hasSpoiler));
+          }
+          break;
+        }
+        case TdApi.PageBlockAnimation.CONSTRUCTOR: {
+          TdApi.PageBlockAnimation a = (TdApi.PageBlockAnimation) b;
+          if (a.animation != null) {
+            mediaOut.add(RichBlock.animation(a.animation, buildCaptionFormattedText(a.caption, null), a.hasSpoiler));
+          }
+          break;
+        }
+        case TdApi.PageBlockCover.CONSTRUCTOR: {
+          TdApi.PageBlock cover = ((TdApi.PageBlockCover) b).cover;
+          if (cover != null) {
+            collectMediaChildren(new TdApi.PageBlock[] {cover}, mediaOut);
+          }
+          break;
+        }
+        default:
+          break;
+      }
+    }
   }
 
   private static void collectVisualBlocks (
@@ -188,21 +429,49 @@ public final class RichMessageConverter {
         }
         case TdApi.PageBlockCollage.CONSTRUCTOR: {
           TdApi.PageBlockCollage collage = (TdApi.PageBlockCollage) block;
-          collectVisualBlocks(collage.blocks, out, pendingText);
+          List<RichBlock> items = new ArrayList<>();
+          collectMediaChildren(collage.blocks, items);
           TdApi.FormattedText cap = buildCaptionFormattedText(collage.caption, null);
-          if (cap != null && !StringUtils.isEmpty(cap.text)) {
+          if (items.size() > 1) {
             flushPendingText(out, pendingText);
-            out.add(RichBlock.text(cap));
+            out.add(RichBlock.collage(items, cap));
+          } else if (items.size() == 1) {
+            flushPendingText(out, pendingText);
+            RichBlock single = items.get(0);
+            if (single.text == null && cap != null) {
+              single.text = cap;
+            }
+            out.add(single);
+          } else {
+            collectVisualBlocks(collage.blocks, out, pendingText);
+            if (cap != null && !StringUtils.isEmpty(cap.text)) {
+              flushPendingText(out, pendingText);
+              out.add(RichBlock.footer(cap));
+            }
           }
           break;
         }
         case TdApi.PageBlockSlideshow.CONSTRUCTOR: {
           TdApi.PageBlockSlideshow slideshow = (TdApi.PageBlockSlideshow) block;
-          collectVisualBlocks(slideshow.blocks, out, pendingText);
+          List<RichBlock> items = new ArrayList<>();
+          collectMediaChildren(slideshow.blocks, items);
           TdApi.FormattedText cap = buildCaptionFormattedText(slideshow.caption, null);
-          if (cap != null && !StringUtils.isEmpty(cap.text)) {
+          if (items.size() > 1) {
             flushPendingText(out, pendingText);
-            out.add(RichBlock.text(cap));
+            out.add(RichBlock.collage(items, cap));
+          } else if (items.size() == 1) {
+            flushPendingText(out, pendingText);
+            RichBlock single = items.get(0);
+            if (single.text == null && cap != null) {
+              single.text = cap;
+            }
+            out.add(single);
+          } else {
+            collectVisualBlocks(slideshow.blocks, out, pendingText);
+            if (cap != null && !StringUtils.isEmpty(cap.text)) {
+              flushPendingText(out, pendingText);
+              out.add(RichBlock.footer(cap));
+            }
           }
           break;
         }
@@ -243,7 +512,7 @@ public final class RichMessageConverter {
           TdApi.FormattedText t = richTextToFormattedText(sh.text, true);
           if (!StringUtils.isEmpty(t.text)) {
             flushPendingText(out, pendingText);
-            int level = sh.size <= 1 ? 1 : (sh.size == 2 ? 2 : 3);
+            int level = Math.max(1, Math.min(6, sh.size));
             out.add(RichBlock.heading(t, level));
           }
           break;
@@ -257,7 +526,142 @@ public final class RichMessageConverter {
           TdApi.PageBlockButtonRow row = (TdApi.PageBlockButtonRow) block;
           if (row.buttons != null && row.buttons.length > 0) {
             flushPendingText(out, pendingText);
-            out.add(RichBlock.buttonRow(row.buttons, row.align));
+            out.add(RichBlock.buttonRow(row.buttons, row.align, false));
+          }
+          break;
+        }
+        case TdApi.PageBlockParagraph.CONSTRUCTOR: {
+          TdApi.RichText text = ((TdApi.PageBlockParagraph) block).text;
+          if (containsRichTextButton(text)) {
+            flushPendingText(out, pendingText);
+            List<TdApi.InlineButton> inlineButtons = new ArrayList<>();
+            collectParagraphWithInlineButtons(text, out, pendingText, inlineButtons);
+            if (!inlineButtons.isEmpty()) {
+              out.add(RichBlock.buttonRow(inlineButtons.toArray(new TdApi.InlineButton[0]), null, true));
+            }
+            flushPendingText(out, pendingText);
+          } else {
+            pendingText.appendBlock(block, 0, false);
+          }
+          break;
+        }
+        case TdApi.PageBlockList.CONSTRUCTOR: {
+          TdApi.PageBlockList list = (TdApi.PageBlockList) block;
+          if (list.items != null && list.items.length > 0) {
+            boolean hasAnyCheckbox = false;
+            for (TdApi.PageBlockListItem item : list.items) {
+              if (item != null && item.hasCheckbox) {
+                hasAnyCheckbox = true;
+                break;
+              }
+            }
+            if (hasAnyCheckbox) {
+              flushPendingText(out, pendingText);
+              List<ChecklistItem> checklistItems = new ArrayList<>();
+              for (TdApi.PageBlockListItem item : list.items) {
+                if (item == null) {
+                  continue;
+                }
+                Builder ib = new Builder();
+                ib.appendListItemBlocks(item.blocks, 0, false);
+                TdApi.FormattedText ft = ib.build();
+                if (item.hasCheckbox) {
+                  checklistItems.add(new ChecklistItem(item.isChecked, ft));
+                } else if (!StringUtils.isEmpty(ft.text)) {
+                  if (!checklistItems.isEmpty()) {
+                    out.add(RichBlock.checklist(checklistItems));
+                    checklistItems = new ArrayList<>();
+                  }
+                  out.add(RichBlock.text(ft));
+                }
+              }
+              if (!checklistItems.isEmpty()) {
+                out.add(RichBlock.checklist(checklistItems));
+              }
+              break;
+            }
+          }
+          pendingText.appendBlock(block, 0, false);
+          break;
+        }
+        case TdApi.PageBlockDetails.CONSTRUCTOR: {
+          TdApi.PageBlockDetails details = (TdApi.PageBlockDetails) block;
+          TdApi.FormattedText header = richTextToFormattedText(details.header, false);
+          List<RichBlock> childBlocks = new ArrayList<>();
+          Builder childPending = new Builder();
+          collectVisualBlocks(details.blocks, childBlocks, childPending);
+          flushPendingText(childBlocks, childPending);
+          if (!StringUtils.isEmpty(header.text) || !childBlocks.isEmpty()) {
+            flushPendingText(out, pendingText);
+            out.add(RichBlock.details(header, childBlocks, details.isOpen));
+          }
+          break;
+        }
+        case TdApi.PageBlockPullQuote.CONSTRUCTOR: {
+          TdApi.PageBlockPullQuote pq = (TdApi.PageBlockPullQuote) block;
+          TdApi.FormattedText quoteText = richTextToFormattedText(pq.text, false);
+          TdApi.FormattedText creditText = richTextToFormattedText(pq.credit, false);
+          if (!StringUtils.isEmpty(quoteText.text) || !StringUtils.isEmpty(creditText.text)) {
+            flushPendingText(out, pendingText);
+            out.add(RichBlock.pullQuote(
+              StringUtils.isEmpty(quoteText.text) ? null : quoteText,
+              StringUtils.isEmpty(creditText.text) ? null : creditText
+            ));
+          }
+          break;
+        }
+        case TdApi.PageBlockTable.CONSTRUCTOR: {
+          TdApi.PageBlockTable t = (TdApi.PageBlockTable) block;
+          if (t.cells != null && t.cells.length > 0) {
+            List<List<TableCell>> rows = new ArrayList<>(t.cells.length);
+            for (TdApi.PageBlockTableCell[] rawRow : t.cells) {
+              if (rawRow == null || rawRow.length == 0) {
+                continue;
+              }
+              List<TableCell> cells = new ArrayList<>(rawRow.length);
+              for (TdApi.PageBlockTableCell rawCell : rawRow) {
+                if (rawCell == null) {
+                  cells.add(new TableCell(new TdApi.FormattedText("", new TdApi.TextEntity[0]), false, 1, 1, null));
+                } else {
+                  TdApi.FormattedText ft = richTextToFormattedText(rawCell.text, rawCell.isHeader);
+                  cells.add(new TableCell(ft, rawCell.isHeader, rawCell.colspan, rawCell.rowspan, rawCell.align));
+                }
+              }
+              rows.add(cells);
+            }
+            if (!rows.isEmpty()) {
+              flushPendingText(out, pendingText);
+              TdApi.FormattedText caption = !Builder.isRichTextEmpty(t.caption) ? richTextToFormattedText(t.caption, true) : null;
+              out.add(RichBlock.table(new TableData(caption, t.isBordered, t.isStriped, t.isCompact, rows)));
+            }
+          }
+          break;
+        }
+        case TdApi.PageBlockMap.CONSTRUCTOR: {
+          TdApi.PageBlockMap map = (TdApi.PageBlockMap) block;
+          if (map.location != null) {
+            flushPendingText(out, pendingText);
+            TdApi.FormattedText cap = buildCaptionFormattedText(map.caption, null);
+            out.add(RichBlock.map(map.location, map.zoom, map.width, map.height, cap));
+          } else {
+            pendingText.appendBlock(block, 0, false);
+          }
+          break;
+        }
+        case TdApi.PageBlockMathematicalExpression.CONSTRUCTOR: {
+          String expr = ((TdApi.PageBlockMathematicalExpression) block).expression;
+          if (!StringUtils.isEmpty(expr)) {
+            flushPendingText(out, pendingText);
+            String pretty = prettifyMath(expr);
+            out.add(RichBlock.math(new TdApi.FormattedText(pretty, new TdApi.TextEntity[0])));
+          }
+          break;
+        }
+        case TdApi.PageBlockFooter.CONSTRUCTOR: {
+          TdApi.FormattedText footer = richTextToFormattedText(((TdApi.PageBlockFooter) block).footer, false);
+          if (!StringUtils.isEmpty(footer.text)) {
+            flushPendingText(out, pendingText);
+            out.add(RichBlock.footer(footer));
           }
           break;
         }
@@ -267,6 +671,148 @@ public final class RichMessageConverter {
         }
       }
     }
+  }
+
+  @NonNull
+  public static String prettifyMath (@NonNull String expr) {
+    String s = expr.trim();
+    if (s.startsWith("$$") && s.endsWith("$$") && s.length() > 4) {
+      s = s.substring(2, s.length() - 2).trim();
+    } else if (s.startsWith("$") && s.endsWith("$") && s.length() > 2) {
+      s = s.substring(1, s.length() - 1).trim();
+    }
+    s = s.replace("\\times", "×")
+      .replace("\\cdot", "·")
+      .replace("\\div", "÷")
+      .replace("\\pm", "±")
+      .replace("\\mp", "∓")
+      .replace("\\neq", "≠")
+      .replace("\\ne", "≠")
+      .replace("\\leq", "≤")
+      .replace("\\le", "≤")
+      .replace("\\geq", "≥")
+      .replace("\\ge", "≥")
+      .replace("\\approx", "≈")
+      .replace("\\equiv", "≡")
+      .replace("\\infty", "∞")
+      .replace("\\sqrt", "√")
+      .replace("\\sum", "∑")
+      .replace("\\prod", "∏")
+      .replace("\\int", "∫")
+      .replace("\\partial", "∂")
+      .replace("\\nabla", "∇")
+      .replace("\\rightarrow", "→")
+      .replace("\\leftarrow", "←")
+      .replace("\\Rightarrow", "⇒")
+      .replace("\\Leftrightarrow", "⇔")
+      .replace("\\alpha", "α")
+      .replace("\\beta", "β")
+      .replace("\\gamma", "γ")
+      .replace("\\delta", "δ")
+      .replace("\\Delta", "Δ")
+      .replace("\\theta", "θ")
+      .replace("\\lambda", "λ")
+      .replace("\\mu", "μ")
+      .replace("\\pi", "π")
+      .replace("\\sigma", "σ")
+      .replace("\\Sigma", "Σ")
+      .replace("\\phi", "φ")
+      .replace("\\omega", "ω")
+      .replace("\\Omega", "Ω")
+      .replace("\\,", " ")
+      .replace("\\;", " ")
+      .replace("\\ ", " ");
+
+    // Convert simple ^x / ^{xyz} superscripts and _x / _{xyz} subscripts
+    StringBuilder out = new StringBuilder(s.length());
+    for (int i = 0; i < s.length(); i++) {
+      char c = s.charAt(i);
+      if (c == '^' && i + 1 < s.length()) {
+        if (s.charAt(i + 1) == '{') {
+          int close = s.indexOf('}', i + 2);
+          if (close > i + 2) {
+            out.append(toSuperscript(s.substring(i + 2, close)));
+            i = close;
+            continue;
+          }
+        } else {
+          out.append(toSuperscript(String.valueOf(s.charAt(i + 1))));
+          i++;
+          continue;
+        }
+      } else if (c == '_' && i + 1 < s.length()) {
+        if (s.charAt(i + 1) == '{') {
+          int close = s.indexOf('}', i + 2);
+          if (close > i + 2) {
+            out.append(toSubscript(s.substring(i + 2, close)));
+            i = close;
+            continue;
+          }
+        } else {
+          out.append(toSubscript(String.valueOf(s.charAt(i + 1))));
+          i++;
+          continue;
+        }
+      } else if (c == '{' || c == '}') {
+        continue;
+      }
+      out.append(c);
+    }
+    return out.toString().replaceAll("\\s*=\\s*", " = ");
+  }
+
+  private static String toSuperscript (String in) {
+    StringBuilder sb = new StringBuilder(in.length());
+    for (int i = 0; i < in.length(); i++) {
+      char c = in.charAt(i);
+      switch (c) {
+        case '0': sb.append('⁰'); break;
+        case '1': sb.append('¹'); break;
+        case '2': sb.append('²'); break;
+        case '3': sb.append('³'); break;
+        case '4': sb.append('⁴'); break;
+        case '5': sb.append('⁵'); break;
+        case '6': sb.append('⁶'); break;
+        case '7': sb.append('⁷'); break;
+        case '8': sb.append('⁸'); break;
+        case '9': sb.append('⁹'); break;
+        case '+': sb.append('⁺'); break;
+        case '-': sb.append('⁻'); break;
+        case '=': sb.append('⁼'); break;
+        case '(': sb.append('⁽'); break;
+        case ')': sb.append('⁾'); break;
+        case 'n': sb.append('ⁿ'); break;
+        case 'i': sb.append('ⁱ'); break;
+        default: sb.append(c); break;
+      }
+    }
+    return sb.toString();
+  }
+
+  private static String toSubscript (String in) {
+    StringBuilder sb = new StringBuilder(in.length());
+    for (int i = 0; i < in.length(); i++) {
+      char c = in.charAt(i);
+      switch (c) {
+        case '0': sb.append('₀'); break;
+        case '1': sb.append('₁'); break;
+        case '2': sb.append('₂'); break;
+        case '3': sb.append('₃'); break;
+        case '4': sb.append('₄'); break;
+        case '5': sb.append('₅'); break;
+        case '6': sb.append('₆'); break;
+        case '7': sb.append('₇'); break;
+        case '8': sb.append('₈'); break;
+        case '9': sb.append('₉'); break;
+        case '+': sb.append('₊'); break;
+        case '-': sb.append('₋'); break;
+        case '=': sb.append('₌'); break;
+        case '(': sb.append('₍'); break;
+        case ')': sb.append('₎'); break;
+        default: sb.append(c); break;
+      }
+    }
+    return sb.toString();
   }
 
   @Nullable
@@ -582,9 +1128,7 @@ public final class RichMessageConverter {
           if (!StringUtils.isEmpty(expr)) {
             ensureBlockBreak(listDepth == 0 && !insideQuote);
             appendIndent(listDepth);
-            int start = sb.length();
-            sb.append(expr);
-            addEntity(start, sb.length(), new TdApi.TextEntityTypeCode());
+            sb.append(prettifyMath(expr));
           }
           break;
         }
@@ -612,7 +1156,7 @@ public final class RichMessageConverter {
             }
             appendIndent(listDepth);
             if (item.hasCheckbox) {
-              sb.append(item.isChecked ? "☑ " : "☐ ");
+              sb.append(item.isChecked ? "[x] " : "[ ] ");
             } else if (!StringUtils.isEmpty(item.label)) {
               sb.append(item.label);
               if (!item.label.endsWith(" ")) {
@@ -712,30 +1256,18 @@ public final class RichMessageConverter {
                 sb.append('\n');
               }
               appendIndent(listDepth);
-              boolean isHeaderRow = false;
-              int rowStart = sb.length();
               for (int c = 0; c < row.length; c++) {
                 if (c > 0) {
                   sb.append(" | ");
                 }
                 TdApi.PageBlockTableCell cell = row[c];
-                if (cell != null) {
+                if (cell != null && cell.text != null) {
+                  int cellStart = sb.length();
+                  appendRichText(cell.text, false);
                   if (cell.isHeader) {
-                    isHeaderRow = true;
-                  }
-                  if (cell.text != null) {
-                    int cellStart = sb.length();
-                    appendRichText(cell.text, false);
-                    if (cell.isHeader) {
-                      addEntity(cellStart, sb.length(), new TdApi.TextEntityTypeBold());
-                    }
+                    addEntity(cellStart, sb.length(), new TdApi.TextEntityTypeBold());
                   }
                 }
-              }
-              if (isHeaderRow && sb.length() > rowStart && r + 1 < table.cells.length) {
-                sb.append('\n');
-                appendIndent(listDepth);
-                sb.append(DIVIDER_LINE);
               }
             }
           }
@@ -909,7 +1441,7 @@ public final class RichMessageConverter {
       addEntity(start, sb.length(), new TdApi.TextEntityTypeBold());
     }
 
-    private void appendListItemBlocks (@Nullable TdApi.PageBlock[] blocks, int nextDepth, boolean insideQuote) {
+    void appendListItemBlocks (@Nullable TdApi.PageBlock[] blocks, int nextDepth, boolean insideQuote) {
       if (blocks == null || blocks.length == 0) {
         return;
       }
@@ -1204,11 +1736,7 @@ public final class RichMessageConverter {
         case TdApi.RichTextMathematicalExpression.CONSTRUCTOR: {
           String expr = ((TdApi.RichTextMathematicalExpression) richText).expression;
           if (!StringUtils.isEmpty(expr)) {
-            int start = sb.length();
-            sb.append(expr);
-            if (!insideCode) {
-              addEntity(start, sb.length(), new TdApi.TextEntityTypeCode());
-            }
+            sb.append(prettifyMath(expr));
           }
           break;
         }
@@ -1245,9 +1773,22 @@ public final class RichMessageConverter {
           appendWrapped(anchor.text, type, insideCode);
           break;
         }
+        case TdApi.RichTextButton.CONSTRUCTOR: {
+          TdApi.InlineButton btn = ((TdApi.RichTextButton) richText).button;
+          if (btn != null && !isRichTextEmpty(btn.text)) {
+            int start = sb.length();
+            appendRichText(btn.text, insideCode);
+            if (!insideCode && btn.type != null && btn.type.getConstructor() == TdApi.InlineKeyboardButtonTypeUrl.CONSTRUCTOR) {
+              String url = ((TdApi.InlineKeyboardButtonTypeUrl) btn.type).url;
+              if (!StringUtils.isEmpty(url)) {
+                addEntity(start, sb.length(), new TdApi.TextEntityTypeTextUrl(url));
+              }
+            }
+          }
+          break;
+        }
         case TdApi.RichTextAnchor.CONSTRUCTOR:
         case TdApi.RichTextIcon.CONSTRUCTOR:
-        case TdApi.RichTextButton.CONSTRUCTOR:
         default:
           break;
       }
@@ -1378,6 +1919,13 @@ public final class RichMessageConverter {
         case TdApi.RichTextAnchorLink.CONSTRUCTOR:
           collectPlainText(((TdApi.RichTextAnchorLink) richText).text, out);
           break;
+        case TdApi.RichTextButton.CONSTRUCTOR: {
+          TdApi.InlineButton btn = ((TdApi.RichTextButton) richText).button;
+          if (btn != null) {
+            collectPlainText(btn.text, out);
+          }
+          break;
+        }
         default:
           break;
       }
