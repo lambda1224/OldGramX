@@ -43,4 +43,5 @@
   <string name="ProfileOptions">Profil</string>
   <string name="ActivityOptions">Etkinlik</string>
   <string name="HideBottomBar">Alt barı gizle</string>
+  <string name="OgxCustomEmojiRequiresPremium">Özel emoji göndermek için **Telegram Premium** gerekir</string>
 </resources>

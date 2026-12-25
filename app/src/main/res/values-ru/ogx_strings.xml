@@ -169,4 +169,5 @@
   <string name="TgWsProxyRestarted">TG WS Proxy перезапущен</string>
   <string name="TgWsProxyResetDefaults">Сбросить настройки по умолчанию</string>
   <string name="TgWsProxyResetDone">Настройки TG WS Proxy сброшены</string>
+  <string name="OgxCustomEmojiRequiresPremium">Отправка кастомных эмодзи доступна только с подпиской **Telegram Premium**</string>
 </resources>

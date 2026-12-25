@@ -7995,7 +7995,7 @@ public class MediaViewController extends ViewController<MediaViewController.Args
       if (currentSection != SECTION_CAPTION) {
         changeSection(SECTION_CAPTION, MODE_OK);
       } else if (inputView != null && !tdlib.isSelfChat(getOutputChatId()) && !tdlib.hasPremium() && inputView.hasOnlyPremiumFeatures()) {
-        context().tooltipManager().builder(sendButton).show(tdlib, Strings.buildMarkdown(this, Lang.getString(R.string.MessageContainsPremiumFeatures), null)).hideDelayed();
+        context().tooltipManager().builder(sendButton).show(tdlib, Strings.buildMarkdown(this, Lang.getString(R.string.OgxCustomEmojiRequiresPremium), null)).hideDelayed();
       } else if (needShowCropSectionInsteadSend()) {
         changeSection(SECTION_CROP, MODE_OK);
       } else {

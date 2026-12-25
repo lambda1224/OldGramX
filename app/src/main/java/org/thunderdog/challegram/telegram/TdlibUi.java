@@ -7743,7 +7743,7 @@ public class TdlibUi extends Handler {
         stringRes = R.string.PremiumRequiredVoiceVideo;
         break;
       case PremiumFeature.CUSTOM_EMOJI:
-        stringRes = R.string.MessageContainsPremiumFeatures;
+        stringRes = R.string.OgxCustomEmojiRequiresPremium;
         break;
       case PremiumFeature.NEW_CHATS_PRIVACY:
         stringRes = R.string.PremiumRequiredNewChats;

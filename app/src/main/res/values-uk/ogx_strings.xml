@@ -82,4 +82,5 @@
   <string name="ProxyAlertCheck">перевірити</string>
   <string name="ogx_birthdayBarSubtitle">День народження сьогодні</string>
   <string name="ogx_birthdaysTodayTitle">%1$d дні народження сьогодні</string>
+  <string name="OgxCustomEmojiRequiresPremium">Надсилання кастомних емодзі доступне лише з підпискою **Telegram Premium**</string>
 </resources>

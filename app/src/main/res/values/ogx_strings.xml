@@ -185,4 +185,5 @@
   <string name="TgWsProxyRestarted">TG WS Proxy restarted</string>
   <string name="TgWsProxyResetDefaults">Reset settings to defaults</string>
   <string name="TgWsProxyResetDone">TG WS Proxy settings reset</string>
+  <string name="OgxCustomEmojiRequiresPremium">Sending custom emoji requires **Telegram Premium**</string>
 </resources>

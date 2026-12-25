@@ -31,4 +31,5 @@
   <string name="changeHeaderText">Tekst nagłówka</string>
   <string name="RememberOptions">Zapamiętaj opcje wysyłania</string>
   <string name="RememberOptionsInfo">Pamiętaj poprzednio wybrane opcje wysyłania i ustaw je jako domyślnie</string>
+  <string name="OgxCustomEmojiRequiresPremium">Wysyłanie niestandardowych emoji wymaga **Telegram Premium**</string>
 </resources>

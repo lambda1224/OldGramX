@@ -59,4 +59,5 @@
   <string name="RearCamera">Алғы камера</string>
   <string name="Ask">Сұрау</string>
   <string name="Platform">Платформа\'сы</string>
+  <string name="OgxCustomEmojiRequiresPremium">Кастомды эмодзи жіберу тек **Telegram Premium** жазылымымен қолжетімді</string>
 </resources>

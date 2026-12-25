@@ -12,6 +12,7 @@ import org.drinkless.tdlib.TdApi;
 import org.thunderdog.challegram.R;
 import org.thunderdog.challegram.core.Lang;
 import org.thunderdog.challegram.telegram.Tdlib;
+import org.oldgramx.ogx.utils.RichMessageConverter;
 import org.thunderdog.challegram.tool.Strings;
 import org.thunderdog.challegram.tool.UI;
 import org.thunderdog.challegram.unsorted.Settings;
@@ -298,7 +299,9 @@ public class ContentPreview {
       }
       case TdApi.MessageRichMessage.CONSTRUCTOR: {
         TdApi.MessageRichMessage richMessage = (TdApi.MessageRichMessage) message.content;
-        // TODO rich message text representation
+        if (allowContent) {
+          formattedText = RichMessageConverter.toPreviewText(richMessage.message);
+        }
         break;
       }
       case TdApi.MessageAnimatedEmoji.CONSTRUCTOR: {

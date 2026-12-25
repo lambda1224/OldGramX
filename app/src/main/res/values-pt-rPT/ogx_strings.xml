@@ -43,4 +43,5 @@
   <string name="ProfileOptions">Perfil</string>
   <string name="ActivityOptions">Actividad</string>
   <string name="HideBottomBar">Ocultar barra inferior</string>
+  <string name="OgxCustomEmojiRequiresPremium">Enviar emojis personalizados requer **Telegram Premium**</string>
 </resources>

@@ -139,4 +139,5 @@
   <string name="RemoveFromDownloads">從下載中移除</string>
   <string name="ClearDownloadsList">清除下載清單</string>
   <string name="ScanQRFullSubtitleLink">掃描 QR 碼以登入或開啟連結。</string>
+  <string name="OgxCustomEmojiRequiresPremium">傳送自訂表情符號需要 **Telegram Premium**</string>
 </resources>

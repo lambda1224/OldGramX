@@ -1,0 +1,1104 @@
+/*
+ * This file is part of OldGramX, licensed under GPLv3.
+ */
+package org.oldgramx.ogx.utils;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+
+import org.drinkless.tdlib.TdApi;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
+import me.vkryl.core.StringUtils;
+
+/**
+ * Converts Telegram {@link TdApi.RichMessage} ({@link TdApi.PageBlock} / {@link TdApi.RichText})
+ * into a native {@link TdApi.FormattedText} with full Telegram X entities (bold headings,
+ * syntax-highlighted code blocks, blockquotes, expandable quotes, checklists, tables, links,
+ * spoilers, custom emoji, dates, and media summaries).
+ */
+public final class RichMessageConverter {
+  private static final String DIVIDER_LINE = "──────────";
+
+  private RichMessageConverter () { }
+
+  @NonNull
+  public static TdApi.FormattedText toFormattedText (@Nullable TdApi.RichMessage richMessage) {
+    if (richMessage == null || richMessage.blocks == null || richMessage.blocks.length == 0) {
+      return new TdApi.FormattedText("", new TdApi.TextEntity[0]);
+    }
+    Builder b = new Builder();
+    b.appendBlocks(richMessage.blocks, 0, false);
+    return b.build();
+  }
+
+  @NonNull
+  public static TdApi.FormattedText toPreviewText (@Nullable TdApi.RichMessage richMessage) {
+    TdApi.FormattedText full = toFormattedText(richMessage);
+    if (StringUtils.isEmpty(full.text)) {
+      return full;
+    }
+    // Collapse newlines into spaces for single-line chat list / reply previews
+    StringBuilder sb = new StringBuilder(full.text.length());
+    int[] map = new int[full.text.length() + 1];
+    boolean lastSpace = false;
+    for (int i = 0; i < full.text.length(); i++) {
+      map[i] = sb.length();
+      char c = full.text.charAt(i);
+      if (c == '\n' || c == '\r') {
+        if (!lastSpace && sb.length() > 0) {
+          sb.append(' ');
+          lastSpace = true;
+        }
+      } else {
+        sb.append(c);
+        lastSpace = (c == ' ');
+      }
+    }
+    map[full.text.length()] = sb.length();
+    String text = sb.toString().trim();
+    if (text.length() > 200) {
+      text = text.substring(0, 200);
+    }
+    List<TdApi.TextEntity> entities = new ArrayList<>();
+    if (full.entities != null) {
+      for (TdApi.TextEntity e : full.entities) {
+        if (isBlockLevelEntity(e.type)) {
+          continue;
+        }
+        int start = Math.max(0, Math.min(e.offset, full.text.length()));
+        int end = Math.max(start, Math.min(e.offset + e.length, full.text.length()));
+        int newStart = map[start];
+        int newEnd = Math.min(map[end], text.length());
+        if (newEnd > newStart) {
+          entities.add(new TdApi.TextEntity(newStart, newEnd - newStart, e.type));
+        }
+      }
+    }
+    return new TdApi.FormattedText(text, entities.toArray(new TdApi.TextEntity[0]));
+  }
+
+  @Nullable
+  public static TdApi.Photo extractFirstPhoto (@Nullable TdApi.RichMessage richMessage) {
+    if (richMessage == null || richMessage.blocks == null) {
+      return null;
+    }
+    return extractFirstPhoto(richMessage.blocks);
+  }
+
+  @Nullable
+  private static TdApi.Photo extractFirstPhoto (@Nullable TdApi.PageBlock[] blocks) {
+    if (blocks == null) {
+      return null;
+    }
+    for (TdApi.PageBlock block : blocks) {
+      if (block == null) {
+        continue;
+      }
+      switch (block.getConstructor()) {
+        case TdApi.PageBlockPhoto.CONSTRUCTOR: {
+          TdApi.Photo p = ((TdApi.PageBlockPhoto) block).photo;
+          if (p != null) {
+            return p;
+          }
+          break;
+        }
+        case TdApi.PageBlockCover.CONSTRUCTOR: {
+          TdApi.PageBlock cover = ((TdApi.PageBlockCover) block).cover;
+          if (cover != null) {
+            TdApi.Photo p = extractFirstPhoto(new TdApi.PageBlock[] {cover});
+            if (p != null) {
+              return p;
+            }
+          }
+          break;
+        }
+        case TdApi.PageBlockCollage.CONSTRUCTOR: {
+          TdApi.Photo p = extractFirstPhoto(((TdApi.PageBlockCollage) block).blocks);
+          if (p != null) {
+            return p;
+          }
+          break;
+        }
+        case TdApi.PageBlockSlideshow.CONSTRUCTOR: {
+          TdApi.Photo p = extractFirstPhoto(((TdApi.PageBlockSlideshow) block).blocks);
+          if (p != null) {
+            return p;
+          }
+          break;
+        }
+        case TdApi.PageBlockBlockQuote.CONSTRUCTOR: {
+          TdApi.Photo p = extractFirstPhoto(((TdApi.PageBlockBlockQuote) block).blocks);
+          if (p != null) {
+            return p;
+          }
+          break;
+        }
+        case TdApi.PageBlockExpandableBlockQuote.CONSTRUCTOR: {
+          TdApi.Photo p = extractFirstPhoto(((TdApi.PageBlockExpandableBlockQuote) block).blocks);
+          if (p != null) {
+            return p;
+          }
+          break;
+        }
+        case TdApi.PageBlockDetails.CONSTRUCTOR: {
+          TdApi.Photo p = extractFirstPhoto(((TdApi.PageBlockDetails) block).blocks);
+          if (p != null) {
+            return p;
+          }
+          break;
+        }
+        case TdApi.PageBlockEmbeddedPost.CONSTRUCTOR: {
+          TdApi.Photo p = extractFirstPhoto(((TdApi.PageBlockEmbeddedPost) block).blocks);
+          if (p != null) {
+            return p;
+          }
+          break;
+        }
+        default:
+          break;
+      }
+    }
+    return null;
+  }
+
+  private static boolean isBlockLevelEntity (TdApi.TextEntityType type) {
+    if (type == null) {
+      return false;
+    }
+    int c = type.getConstructor();
+    return c == TdApi.TextEntityTypeBlockQuote.CONSTRUCTOR
+      || c == TdApi.TextEntityTypeExpandableBlockQuote.CONSTRUCTOR
+      || c == TdApi.TextEntityTypePre.CONSTRUCTOR
+      || c == TdApi.TextEntityTypePreCode.CONSTRUCTOR;
+  }
+
+  private static final class Builder {
+    private final StringBuilder sb = new StringBuilder();
+    private final List<TdApi.TextEntity> entities = new ArrayList<>();
+
+    private void ensureBlockBreak (boolean doubleBreak) {
+      int len = sb.length();
+      if (len == 0) {
+        return;
+      }
+      int trailingNewlines = 0;
+      for (int i = len - 1; i >= 0 && sb.charAt(i) == '\n'; i--) {
+        trailingNewlines++;
+      }
+      int target = doubleBreak ? 2 : 1;
+      while (trailingNewlines < target) {
+        sb.append('\n');
+        trailingNewlines++;
+      }
+    }
+
+    private void appendIndent (int listDepth) {
+      for (int i = 0; i < listDepth; i++) {
+        sb.append("  ");
+      }
+    }
+
+    private void addEntity (int start, int end, @NonNull TdApi.TextEntityType type) {
+      if (end > start && start >= 0 && end <= sb.length()) {
+        entities.add(new TdApi.TextEntity(start, end - start, type));
+      }
+    }
+
+    void appendBlocks (@Nullable TdApi.PageBlock[] blocks, int listDepth, boolean insideQuote) {
+      if (blocks == null) {
+        return;
+      }
+      for (TdApi.PageBlock block : blocks) {
+        if (block != null) {
+          appendBlock(block, listDepth, insideQuote);
+        }
+      }
+    }
+
+    private void appendBlock (@NonNull TdApi.PageBlock block, int listDepth, boolean insideQuote) {
+      switch (block.getConstructor()) {
+        case TdApi.PageBlockTitle.CONSTRUCTOR: {
+          appendHeading(((TdApi.PageBlockTitle) block).title, listDepth);
+          break;
+        }
+        case TdApi.PageBlockSubtitle.CONSTRUCTOR: {
+          appendHeading(((TdApi.PageBlockSubtitle) block).subtitle, listDepth);
+          break;
+        }
+        case TdApi.PageBlockHeader.CONSTRUCTOR: {
+          appendHeading(((TdApi.PageBlockHeader) block).header, listDepth);
+          break;
+        }
+        case TdApi.PageBlockSubheader.CONSTRUCTOR: {
+          appendHeading(((TdApi.PageBlockSubheader) block).subheader, listDepth);
+          break;
+        }
+        case TdApi.PageBlockSectionHeading.CONSTRUCTOR: {
+          appendHeading(((TdApi.PageBlockSectionHeading) block).text, listDepth);
+          break;
+        }
+        case TdApi.PageBlockKicker.CONSTRUCTOR: {
+          appendHeading(((TdApi.PageBlockKicker) block).kicker, listDepth);
+          break;
+        }
+        case TdApi.PageBlockAuthorDate.CONSTRUCTOR: {
+          TdApi.PageBlockAuthorDate ad = (TdApi.PageBlockAuthorDate) block;
+          if (!isRichTextEmpty(ad.author)) {
+            ensureBlockBreak(false);
+            appendIndent(listDepth);
+            int start = sb.length();
+            appendRichText(ad.author, false);
+            addEntity(start, sb.length(), new TdApi.TextEntityTypeItalic());
+          }
+          break;
+        }
+        case TdApi.PageBlockParagraph.CONSTRUCTOR: {
+          TdApi.RichText text = ((TdApi.PageBlockParagraph) block).text;
+          if (!isRichTextEmpty(text)) {
+            ensureBlockBreak(listDepth == 0 && !insideQuote);
+            appendIndent(listDepth);
+            appendRichText(text, false);
+          }
+          break;
+        }
+        case TdApi.PageBlockFooter.CONSTRUCTOR: {
+          TdApi.RichText footer = ((TdApi.PageBlockFooter) block).footer;
+          if (!isRichTextEmpty(footer)) {
+            ensureBlockBreak(true);
+            appendIndent(listDepth);
+            int start = sb.length();
+            appendRichText(footer, false);
+            addEntity(start, sb.length(), new TdApi.TextEntityTypeItalic());
+          }
+          break;
+        }
+        case TdApi.PageBlockPreformatted.CONSTRUCTOR: {
+          TdApi.PageBlockPreformatted pre = (TdApi.PageBlockPreformatted) block;
+          String raw = extractPlainText(pre.text);
+          if (!StringUtils.isEmpty(raw)) {
+            ensureBlockBreak(listDepth == 0 && !insideQuote);
+            int start = sb.length();
+            sb.append(raw);
+            int end = sb.length();
+            if (!insideQuote) {
+              if (!StringUtils.isEmpty(pre.language)) {
+                addEntity(start, end, new TdApi.TextEntityTypePreCode(pre.language));
+              } else {
+                addEntity(start, end, new TdApi.TextEntityTypePre());
+              }
+            } else {
+              addEntity(start, end, new TdApi.TextEntityTypeCode());
+            }
+          }
+          break;
+        }
+        case TdApi.PageBlockMathematicalExpression.CONSTRUCTOR: {
+          String expr = ((TdApi.PageBlockMathematicalExpression) block).expression;
+          if (!StringUtils.isEmpty(expr)) {
+            ensureBlockBreak(listDepth == 0 && !insideQuote);
+            appendIndent(listDepth);
+            int start = sb.length();
+            sb.append(expr);
+            addEntity(start, sb.length(), new TdApi.TextEntityTypeCode());
+          }
+          break;
+        }
+        case TdApi.PageBlockDivider.CONSTRUCTOR: {
+          ensureBlockBreak(false);
+          appendIndent(listDepth);
+          sb.append(DIVIDER_LINE);
+          break;
+        }
+        case TdApi.PageBlockList.CONSTRUCTOR: {
+          TdApi.PageBlockList list = (TdApi.PageBlockList) block;
+          if (list.items == null) {
+            break;
+          }
+          if (listDepth == 0) {
+            ensureBlockBreak(!insideQuote);
+          }
+          for (int i = 0; i < list.items.length; i++) {
+            TdApi.PageBlockListItem item = list.items[i];
+            if (item == null) {
+              continue;
+            }
+            if (sb.length() > 0 && sb.charAt(sb.length() - 1) != '\n') {
+              sb.append('\n');
+            }
+            appendIndent(listDepth);
+            if (item.hasCheckbox) {
+              sb.append(item.isChecked ? "☑ " : "☐ ");
+            } else if (!StringUtils.isEmpty(item.label)) {
+              sb.append(item.label);
+              if (!item.label.endsWith(" ")) {
+                sb.append(' ');
+              }
+            } else {
+              sb.append("• ");
+            }
+            appendListItemBlocks(item.blocks, listDepth + 1, insideQuote);
+          }
+          break;
+        }
+        case TdApi.PageBlockBlockQuote.CONSTRUCTOR: {
+          TdApi.PageBlockBlockQuote q = (TdApi.PageBlockBlockQuote) block;
+          appendQuoteBlocks(q.blocks, q.credit, false, listDepth, insideQuote);
+          break;
+        }
+        case TdApi.PageBlockExpandableBlockQuote.CONSTRUCTOR: {
+          TdApi.PageBlockExpandableBlockQuote q = (TdApi.PageBlockExpandableBlockQuote) block;
+          appendQuoteBlocks(q.blocks, q.credit, true, listDepth, insideQuote);
+          break;
+        }
+        case TdApi.PageBlockPullQuote.CONSTRUCTOR: {
+          TdApi.PageBlockPullQuote q = (TdApi.PageBlockPullQuote) block;
+          if (isRichTextEmpty(q.text) && isRichTextEmpty(q.credit)) {
+            break;
+          }
+          ensureBlockBreak(listDepth == 0 && !insideQuote);
+          int start = sb.length();
+          if (!isRichTextEmpty(q.text)) {
+            appendRichText(q.text, false);
+          }
+          if (!isRichTextEmpty(q.credit)) {
+            if (sb.length() > start) {
+              sb.append("\n— ");
+            }
+            int cStart = sb.length();
+            appendRichText(q.credit, false);
+            addEntity(cStart, sb.length(), new TdApi.TextEntityTypeItalic());
+          }
+          if (!insideQuote) {
+            addEntity(start, sb.length(), new TdApi.TextEntityTypeBlockQuote());
+          }
+          break;
+        }
+        case TdApi.PageBlockThinking.CONSTRUCTOR: {
+          TdApi.PageBlockThinking thinking = (TdApi.PageBlockThinking) block;
+          if (!isRichTextEmpty(thinking.text)) {
+            ensureBlockBreak(listDepth == 0 && !insideQuote);
+            int start = sb.length();
+            appendRichText(thinking.text, false);
+            if (!insideQuote) {
+              addEntity(start, sb.length(), new TdApi.TextEntityTypeExpandableBlockQuote());
+            }
+          }
+          break;
+        }
+        case TdApi.PageBlockDetails.CONSTRUCTOR: {
+          TdApi.PageBlockDetails details = (TdApi.PageBlockDetails) block;
+          ensureBlockBreak(listDepth == 0 && !insideQuote);
+          int start = sb.length();
+          if (!isRichTextEmpty(details.header)) {
+            int hStart = sb.length();
+            appendRichText(details.header, false);
+            addEntity(hStart, sb.length(), new TdApi.TextEntityTypeBold());
+          }
+          if (details.blocks != null && details.blocks.length > 0) {
+            if (sb.length() > start) {
+              sb.append('\n');
+            }
+            appendBlocks(details.blocks, 0, true);
+          }
+          if (!insideQuote && sb.length() > start) {
+            addEntity(
+              start,
+              sb.length(),
+              details.isOpen ? new TdApi.TextEntityTypeBlockQuote() : new TdApi.TextEntityTypeExpandableBlockQuote()
+            );
+          }
+          break;
+        }
+        case TdApi.PageBlockTable.CONSTRUCTOR: {
+          TdApi.PageBlockTable table = (TdApi.PageBlockTable) block;
+          ensureBlockBreak(listDepth == 0 && !insideQuote);
+          if (!isRichTextEmpty(table.caption)) {
+            int cStart = sb.length();
+            appendRichText(table.caption, false);
+            addEntity(cStart, sb.length(), new TdApi.TextEntityTypeBold());
+          }
+          if (table.cells != null) {
+            for (int r = 0; r < table.cells.length; r++) {
+              TdApi.PageBlockTableCell[] row = table.cells[r];
+              if (row == null || row.length == 0) {
+                continue;
+              }
+              if (sb.length() > 0 && sb.charAt(sb.length() - 1) != '\n') {
+                sb.append('\n');
+              }
+              appendIndent(listDepth);
+              boolean isHeaderRow = false;
+              int rowStart = sb.length();
+              for (int c = 0; c < row.length; c++) {
+                if (c > 0) {
+                  sb.append(" | ");
+                }
+                TdApi.PageBlockTableCell cell = row[c];
+                if (cell != null) {
+                  if (cell.isHeader) {
+                    isHeaderRow = true;
+                  }
+                  if (cell.text != null) {
+                    int cellStart = sb.length();
+                    appendRichText(cell.text, false);
+                    if (cell.isHeader) {
+                      addEntity(cellStart, sb.length(), new TdApi.TextEntityTypeBold());
+                    }
+                  }
+                }
+              }
+              if (isHeaderRow && sb.length() > rowStart && r + 1 < table.cells.length) {
+                sb.append('\n');
+                appendIndent(listDepth);
+                sb.append(DIVIDER_LINE);
+              }
+            }
+          }
+          break;
+        }
+        case TdApi.PageBlockPhoto.CONSTRUCTOR: {
+          TdApi.PageBlockPhoto photo = (TdApi.PageBlockPhoto) block;
+          appendMediaCaption("🖼", photo.caption, photo.url, listDepth, insideQuote);
+          break;
+        }
+        case TdApi.PageBlockVideo.CONSTRUCTOR: {
+          TdApi.PageBlockVideo video = (TdApi.PageBlockVideo) block;
+          appendMediaCaption("🎬", video.caption, null, listDepth, insideQuote);
+          break;
+        }
+        case TdApi.PageBlockAnimation.CONSTRUCTOR: {
+          TdApi.PageBlockAnimation anim = (TdApi.PageBlockAnimation) block;
+          appendMediaCaption("🎞", anim.caption, null, listDepth, insideQuote);
+          break;
+        }
+        case TdApi.PageBlockAudio.CONSTRUCTOR: {
+          TdApi.PageBlockAudio audio = (TdApi.PageBlockAudio) block;
+          String label = audio.audio != null && !StringUtils.isEmpty(audio.audio.title)
+            ? "🎵 " + audio.audio.title
+            : "🎵";
+          appendMediaCaption(label, audio.caption, null, listDepth, insideQuote);
+          break;
+        }
+        case TdApi.PageBlockVoiceNote.CONSTRUCTOR: {
+          TdApi.PageBlockVoiceNote voice = (TdApi.PageBlockVoiceNote) block;
+          appendMediaCaption("🎤", voice.caption, null, listDepth, insideQuote);
+          break;
+        }
+        case TdApi.PageBlockDocument.CONSTRUCTOR: {
+          TdApi.PageBlockDocument doc = (TdApi.PageBlockDocument) block;
+          String label = doc.document != null && !StringUtils.isEmpty(doc.document.fileName)
+            ? "📎 " + doc.document.fileName
+            : "📎";
+          appendMediaCaption(label, doc.caption, null, listDepth, insideQuote);
+          break;
+        }
+        case TdApi.PageBlockCover.CONSTRUCTOR: {
+          TdApi.PageBlock cover = ((TdApi.PageBlockCover) block).cover;
+          if (cover != null) {
+            appendBlock(cover, listDepth, insideQuote);
+          }
+          break;
+        }
+        case TdApi.PageBlockCollage.CONSTRUCTOR: {
+          TdApi.PageBlockCollage collage = (TdApi.PageBlockCollage) block;
+          appendBlocks(collage.blocks, listDepth, insideQuote);
+          appendCaptionOnly(collage.caption, listDepth);
+          break;
+        }
+        case TdApi.PageBlockSlideshow.CONSTRUCTOR: {
+          TdApi.PageBlockSlideshow slideshow = (TdApi.PageBlockSlideshow) block;
+          appendBlocks(slideshow.blocks, listDepth, insideQuote);
+          appendCaptionOnly(slideshow.caption, listDepth);
+          break;
+        }
+        case TdApi.PageBlockEmbedded.CONSTRUCTOR: {
+          TdApi.PageBlockEmbedded emb = (TdApi.PageBlockEmbedded) block;
+          appendMediaCaption("🔗", emb.caption, emb.url, listDepth, insideQuote);
+          break;
+        }
+        case TdApi.PageBlockEmbeddedPost.CONSTRUCTOR: {
+          TdApi.PageBlockEmbeddedPost post = (TdApi.PageBlockEmbeddedPost) block;
+          ensureBlockBreak(listDepth == 0 && !insideQuote);
+          int start = sb.length();
+          if (!StringUtils.isEmpty(post.author)) {
+            int aStart = sb.length();
+            sb.append(post.author);
+            addEntity(aStart, sb.length(), new TdApi.TextEntityTypeBold());
+          }
+          if (post.blocks != null && post.blocks.length > 0) {
+            if (sb.length() > start) {
+              sb.append('\n');
+            }
+            appendBlocks(post.blocks, 0, true);
+          }
+          if (!insideQuote && sb.length() > start) {
+            addEntity(start, sb.length(), new TdApi.TextEntityTypeBlockQuote());
+          }
+          appendCaptionOnly(post.caption, listDepth);
+          break;
+        }
+        case TdApi.PageBlockChatLink.CONSTRUCTOR: {
+          TdApi.PageBlockChatLink link = (TdApi.PageBlockChatLink) block;
+          if (!StringUtils.isEmpty(link.title) || !StringUtils.isEmpty(link.username)) {
+            ensureBlockBreak(false);
+            appendIndent(listDepth);
+            int start = sb.length();
+            String display = !StringUtils.isEmpty(link.title) ? link.title : ("@" + link.username);
+            sb.append(display);
+            if (!StringUtils.isEmpty(link.username)) {
+              addEntity(start, sb.length(), new TdApi.TextEntityTypeTextUrl("https://t.me/" + link.username));
+            }
+          }
+          break;
+        }
+        case TdApi.PageBlockRelatedArticles.CONSTRUCTOR: {
+          TdApi.PageBlockRelatedArticles rel = (TdApi.PageBlockRelatedArticles) block;
+          if (!isRichTextEmpty(rel.header)) {
+            appendHeading(rel.header, listDepth);
+          }
+          if (rel.articles != null) {
+            for (TdApi.PageBlockRelatedArticle article : rel.articles) {
+              if (article == null) {
+                continue;
+              }
+              String title = !StringUtils.isEmpty(article.title) ? article.title : article.url;
+              if (StringUtils.isEmpty(title)) {
+                continue;
+              }
+              ensureBlockBreak(false);
+              appendIndent(listDepth);
+              sb.append("• ");
+              int start = sb.length();
+              sb.append(title);
+              if (!StringUtils.isEmpty(article.url)) {
+                addEntity(start, sb.length(), new TdApi.TextEntityTypeTextUrl(article.url));
+              }
+            }
+          }
+          break;
+        }
+        case TdApi.PageBlockMap.CONSTRUCTOR: {
+          TdApi.PageBlockMap map = (TdApi.PageBlockMap) block;
+          String coords = map.location != null
+            ? ("📍 " + map.location.latitude + ", " + map.location.longitude)
+            : "📍";
+          appendMediaCaption(coords, map.caption, null, listDepth, insideQuote);
+          break;
+        }
+        case TdApi.PageBlockButtonRow.CONSTRUCTOR: {
+          // Inline button rows inside rich messages don't have plain text fallback
+          break;
+        }
+        case TdApi.PageBlockAnchor.CONSTRUCTOR:
+        case TdApi.PageBlockUnsupported.CONSTRUCTOR:
+        default:
+          break;
+      }
+    }
+
+    private void appendHeading (@Nullable TdApi.RichText richText, int listDepth) {
+      if (isRichTextEmpty(richText)) {
+        return;
+      }
+      ensureBlockBreak(listDepth == 0);
+      appendIndent(listDepth);
+      int start = sb.length();
+      appendRichText(richText, false);
+      addEntity(start, sb.length(), new TdApi.TextEntityTypeBold());
+    }
+
+    private void appendListItemBlocks (@Nullable TdApi.PageBlock[] blocks, int nextDepth, boolean insideQuote) {
+      if (blocks == null || blocks.length == 0) {
+        return;
+      }
+      for (int i = 0; i < blocks.length; i++) {
+        TdApi.PageBlock sub = blocks[i];
+        if (sub == null) {
+          continue;
+        }
+        if (i == 0 && sub.getConstructor() == TdApi.PageBlockParagraph.CONSTRUCTOR) {
+          // Render the first paragraph inline right after the bullet/checkbox
+          appendRichText(((TdApi.PageBlockParagraph) sub).text, false);
+        } else {
+          appendBlock(sub, nextDepth, insideQuote);
+        }
+      }
+    }
+
+    private void appendQuoteBlocks (
+      @Nullable TdApi.PageBlock[] blocks,
+      @Nullable TdApi.RichText credit,
+      boolean expandable,
+      int listDepth,
+      boolean insideQuote
+    ) {
+      ensureBlockBreak(listDepth == 0 && !insideQuote);
+      int start = sb.length();
+      appendBlocks(blocks, 0, true);
+      if (!isRichTextEmpty(credit)) {
+        if (sb.length() > start) {
+          sb.append("\n— ");
+        }
+        int cStart = sb.length();
+        appendRichText(credit, false);
+        addEntity(cStart, sb.length(), new TdApi.TextEntityTypeItalic());
+      }
+      if (!insideQuote && sb.length() > start) {
+        addEntity(
+          start,
+          sb.length(),
+          expandable ? new TdApi.TextEntityTypeExpandableBlockQuote() : new TdApi.TextEntityTypeBlockQuote()
+        );
+      }
+    }
+
+    private void appendMediaCaption (
+      @NonNull String prefix,
+      @Nullable TdApi.PageBlockCaption caption,
+      @Nullable String url,
+      int listDepth,
+      boolean insideQuote
+    ) {
+      boolean hasCaption = caption != null && (!isRichTextEmpty(caption.text) || !isRichTextEmpty(caption.credit));
+      if (!hasCaption && StringUtils.isEmpty(url) && prefix.isEmpty()) {
+        return;
+      }
+      ensureBlockBreak(listDepth == 0 && !insideQuote);
+      appendIndent(listDepth);
+      int linkStart = sb.length();
+      sb.append(prefix);
+      if (hasCaption) {
+        if (!isRichTextEmpty(caption.text)) {
+          sb.append(' ');
+          appendRichText(caption.text, false);
+        }
+        if (!isRichTextEmpty(caption.credit)) {
+          sb.append(" — ");
+          int cStart = sb.length();
+          appendRichText(caption.credit, false);
+          addEntity(cStart, sb.length(), new TdApi.TextEntityTypeItalic());
+        }
+      } else if (!StringUtils.isEmpty(url)) {
+        sb.append(' ').append(url);
+      }
+      if (!StringUtils.isEmpty(url)) {
+        addEntity(linkStart, sb.length(), new TdApi.TextEntityTypeTextUrl(url));
+      }
+    }
+
+    private void appendCaptionOnly (@Nullable TdApi.PageBlockCaption caption, int listDepth) {
+      if (caption == null) {
+        return;
+      }
+      if (!isRichTextEmpty(caption.text)) {
+        ensureBlockBreak(false);
+        appendIndent(listDepth);
+        int start = sb.length();
+        appendRichText(caption.text, false);
+        addEntity(start, sb.length(), new TdApi.TextEntityTypeItalic());
+      }
+      if (!isRichTextEmpty(caption.credit)) {
+        ensureBlockBreak(false);
+        appendIndent(listDepth);
+        int start = sb.length();
+        appendRichText(caption.credit, false);
+        addEntity(start, sb.length(), new TdApi.TextEntityTypeItalic());
+      }
+    }
+
+    private void appendRichText (@Nullable TdApi.RichText richText, boolean insideCode) {
+      if (richText == null) {
+        return;
+      }
+      switch (richText.getConstructor()) {
+        case TdApi.RichTextPlain.CONSTRUCTOR: {
+          String t = ((TdApi.RichTextPlain) richText).text;
+          if (t != null) {
+            sb.append(t);
+          }
+          break;
+        }
+        case TdApi.RichTexts.CONSTRUCTOR: {
+          TdApi.RichText[] texts = ((TdApi.RichTexts) richText).texts;
+          if (texts != null) {
+            for (TdApi.RichText child : texts) {
+              appendRichText(child, insideCode);
+            }
+          }
+          break;
+        }
+        case TdApi.RichTextBold.CONSTRUCTOR: {
+          appendWrapped(((TdApi.RichTextBold) richText).text, insideCode ? null : new TdApi.TextEntityTypeBold(), insideCode);
+          break;
+        }
+        case TdApi.RichTextItalic.CONSTRUCTOR: {
+          appendWrapped(((TdApi.RichTextItalic) richText).text, insideCode ? null : new TdApi.TextEntityTypeItalic(), insideCode);
+          break;
+        }
+        case TdApi.RichTextUnderline.CONSTRUCTOR: {
+          appendWrapped(((TdApi.RichTextUnderline) richText).text, insideCode ? null : new TdApi.TextEntityTypeUnderline(), insideCode);
+          break;
+        }
+        case TdApi.RichTextStrikethrough.CONSTRUCTOR: {
+          appendWrapped(((TdApi.RichTextStrikethrough) richText).text, insideCode ? null : new TdApi.TextEntityTypeStrikethrough(), insideCode);
+          break;
+        }
+        case TdApi.RichTextSpoiler.CONSTRUCTOR: {
+          appendWrapped(((TdApi.RichTextSpoiler) richText).text, insideCode ? null : new TdApi.TextEntityTypeSpoiler(), insideCode);
+          break;
+        }
+        case TdApi.RichTextFixed.CONSTRUCTOR: {
+          int start = sb.length();
+          appendRichText(((TdApi.RichTextFixed) richText).text, true);
+          if (!insideCode) {
+            addEntity(start, sb.length(), new TdApi.TextEntityTypeCode());
+          }
+          break;
+        }
+        case TdApi.RichTextMarked.CONSTRUCTOR: {
+          appendWrapped(((TdApi.RichTextMarked) richText).text, insideCode ? null : new TdApi.TextEntityTypeBold(), insideCode);
+          break;
+        }
+        case TdApi.RichTextSubscript.CONSTRUCTOR: {
+          appendRichText(((TdApi.RichTextSubscript) richText).text, insideCode);
+          break;
+        }
+        case TdApi.RichTextSuperscript.CONSTRUCTOR: {
+          appendRichText(((TdApi.RichTextSuperscript) richText).text, insideCode);
+          break;
+        }
+        case TdApi.RichTextUrl.CONSTRUCTOR: {
+          TdApi.RichTextUrl url = (TdApi.RichTextUrl) richText;
+          TdApi.TextEntityType type = (!insideCode && !StringUtils.isEmpty(url.url))
+            ? new TdApi.TextEntityTypeTextUrl(url.url)
+            : null;
+          appendWrapped(url.text, type, insideCode);
+          break;
+        }
+        case TdApi.RichTextMention.CONSTRUCTOR: {
+          TdApi.RichTextMention m = (TdApi.RichTextMention) richText;
+          int start = sb.length();
+          appendRichText(m.text, insideCode);
+          if (sb.length() == start && !StringUtils.isEmpty(m.username)) {
+            sb.append('@').append(m.username);
+          }
+          if (!insideCode) {
+            addEntity(start, sb.length(), new TdApi.TextEntityTypeMention());
+          }
+          break;
+        }
+        case TdApi.RichTextMentionName.CONSTRUCTOR: {
+          TdApi.RichTextMentionName mn = (TdApi.RichTextMentionName) richText;
+          appendWrapped(mn.text, insideCode ? null : new TdApi.TextEntityTypeMentionName(mn.userId), insideCode);
+          break;
+        }
+        case TdApi.RichTextHashtag.CONSTRUCTOR: {
+          TdApi.RichTextHashtag h = (TdApi.RichTextHashtag) richText;
+          int start = sb.length();
+          appendRichText(h.text, insideCode);
+          if (sb.length() == start && !StringUtils.isEmpty(h.hashtag)) {
+            sb.append(h.hashtag);
+          }
+          if (!insideCode) {
+            addEntity(start, sb.length(), new TdApi.TextEntityTypeHashtag());
+          }
+          break;
+        }
+        case TdApi.RichTextCashtag.CONSTRUCTOR: {
+          TdApi.RichTextCashtag c = (TdApi.RichTextCashtag) richText;
+          int start = sb.length();
+          appendRichText(c.text, insideCode);
+          if (sb.length() == start && !StringUtils.isEmpty(c.cashtag)) {
+            sb.append(c.cashtag);
+          }
+          if (!insideCode) {
+            addEntity(start, sb.length(), new TdApi.TextEntityTypeCashtag());
+          }
+          break;
+        }
+        case TdApi.RichTextBotCommand.CONSTRUCTOR: {
+          TdApi.RichTextBotCommand cmd = (TdApi.RichTextBotCommand) richText;
+          int start = sb.length();
+          appendRichText(cmd.text, insideCode);
+          if (sb.length() == start && !StringUtils.isEmpty(cmd.botCommand)) {
+            sb.append(cmd.botCommand);
+          }
+          if (!insideCode) {
+            addEntity(start, sb.length(), new TdApi.TextEntityTypeBotCommand());
+          }
+          break;
+        }
+        case TdApi.RichTextEmailAddress.CONSTRUCTOR: {
+          TdApi.RichTextEmailAddress email = (TdApi.RichTextEmailAddress) richText;
+          int start = sb.length();
+          appendRichText(email.text, insideCode);
+          if (sb.length() == start && !StringUtils.isEmpty(email.emailAddress)) {
+            sb.append(email.emailAddress);
+          }
+          if (!insideCode) {
+            addEntity(start, sb.length(), new TdApi.TextEntityTypeEmailAddress());
+          }
+          break;
+        }
+        case TdApi.RichTextPhoneNumber.CONSTRUCTOR: {
+          TdApi.RichTextPhoneNumber phone = (TdApi.RichTextPhoneNumber) richText;
+          int start = sb.length();
+          appendRichText(phone.text, insideCode);
+          if (sb.length() == start && !StringUtils.isEmpty(phone.phoneNumber)) {
+            sb.append(phone.phoneNumber);
+          }
+          if (!insideCode) {
+            addEntity(start, sb.length(), new TdApi.TextEntityTypePhoneNumber());
+          }
+          break;
+        }
+        case TdApi.RichTextBankCardNumber.CONSTRUCTOR: {
+          TdApi.RichTextBankCardNumber card = (TdApi.RichTextBankCardNumber) richText;
+          int start = sb.length();
+          appendRichText(card.text, insideCode);
+          if (sb.length() == start && !StringUtils.isEmpty(card.bankCardNumber)) {
+            sb.append(card.bankCardNumber);
+          }
+          if (!insideCode) {
+            addEntity(start, sb.length(), new TdApi.TextEntityTypeBankCardNumber());
+          }
+          break;
+        }
+        case TdApi.RichTextTonAddress.CONSTRUCTOR: {
+          TdApi.RichTextTonAddress ton = (TdApi.RichTextTonAddress) richText;
+          int start = sb.length();
+          appendRichText(ton.text, insideCode);
+          if (sb.length() == start && !StringUtils.isEmpty(ton.address)) {
+            sb.append(ton.address);
+          }
+          if (!insideCode) {
+            addEntity(start, sb.length(), new TdApi.TextEntityTypeTonAddress());
+          }
+          break;
+        }
+        case TdApi.RichTextCustomEmoji.CONSTRUCTOR: {
+          TdApi.RichTextCustomEmoji ce = (TdApi.RichTextCustomEmoji) richText;
+          String fallback = !StringUtils.isEmpty(ce.alternativeText) ? ce.alternativeText : "⬜";
+          int start = sb.length();
+          sb.append(fallback);
+          if (!insideCode && ce.customEmojiId != 0) {
+            addEntity(start, sb.length(), new TdApi.TextEntityTypeCustomEmoji(ce.customEmojiId));
+          }
+          break;
+        }
+        case TdApi.RichTextDateTime.CONSTRUCTOR: {
+          TdApi.RichTextDateTime dt = (TdApi.RichTextDateTime) richText;
+          appendWrapped(dt.text, insideCode ? null : new TdApi.TextEntityTypeDateTime(dt.unixTime, dt.formattingType), insideCode);
+          break;
+        }
+        case TdApi.RichTextMathematicalExpression.CONSTRUCTOR: {
+          String expr = ((TdApi.RichTextMathematicalExpression) richText).expression;
+          if (!StringUtils.isEmpty(expr)) {
+            int start = sb.length();
+            sb.append(expr);
+            if (!insideCode) {
+              addEntity(start, sb.length(), new TdApi.TextEntityTypeCode());
+            }
+          }
+          break;
+        }
+        case TdApi.RichTextDiff.CONSTRUCTOR: {
+          TdApi.RichTextDiff diff = (TdApi.RichTextDiff) richText;
+          if (!isRichTextEmpty(diff.oldText)) {
+            appendWrapped(diff.oldText, insideCode ? null : new TdApi.TextEntityTypeStrikethrough(), insideCode);
+            if (!isRichTextEmpty(diff.text)) {
+              sb.append(' ');
+            }
+          }
+          if (!isRichTextEmpty(diff.text)) {
+            appendRichText(diff.text, insideCode);
+          }
+          break;
+        }
+        case TdApi.RichTextReference.CONSTRUCTOR: {
+          appendRichText(((TdApi.RichTextReference) richText).text, insideCode);
+          break;
+        }
+        case TdApi.RichTextReferenceLink.CONSTRUCTOR: {
+          TdApi.RichTextReferenceLink ref = (TdApi.RichTextReferenceLink) richText;
+          TdApi.TextEntityType type = (!insideCode && !StringUtils.isEmpty(ref.url))
+            ? new TdApi.TextEntityTypeTextUrl(ref.url)
+            : null;
+          appendWrapped(ref.text, type, insideCode);
+          break;
+        }
+        case TdApi.RichTextAnchorLink.CONSTRUCTOR: {
+          TdApi.RichTextAnchorLink anchor = (TdApi.RichTextAnchorLink) richText;
+          TdApi.TextEntityType type = (!insideCode && !StringUtils.isEmpty(anchor.url))
+            ? new TdApi.TextEntityTypeTextUrl(anchor.url)
+            : null;
+          appendWrapped(anchor.text, type, insideCode);
+          break;
+        }
+        case TdApi.RichTextAnchor.CONSTRUCTOR:
+        case TdApi.RichTextIcon.CONSTRUCTOR:
+        case TdApi.RichTextButton.CONSTRUCTOR:
+        default:
+          break;
+      }
+    }
+
+    private void appendWrapped (@Nullable TdApi.RichText inner, @Nullable TdApi.TextEntityType type, boolean insideCode) {
+      int start = sb.length();
+      appendRichText(inner, insideCode);
+      if (type != null) {
+        addEntity(start, sb.length(), type);
+      }
+    }
+
+    private static boolean isRichTextEmpty (@Nullable TdApi.RichText richText) {
+      return StringUtils.isEmpty(extractPlainText(richText));
+    }
+
+    @NonNull
+    private static String extractPlainText (@Nullable TdApi.RichText richText) {
+      if (richText == null) {
+        return "";
+      }
+      StringBuilder out = new StringBuilder();
+      collectPlainText(richText, out);
+      return out.toString();
+    }
+
+    private static void collectPlainText (@Nullable TdApi.RichText richText, StringBuilder out) {
+      if (richText == null) {
+        return;
+      }
+      switch (richText.getConstructor()) {
+        case TdApi.RichTextPlain.CONSTRUCTOR:
+          if (((TdApi.RichTextPlain) richText).text != null) {
+            out.append(((TdApi.RichTextPlain) richText).text);
+          }
+          break;
+        case TdApi.RichTexts.CONSTRUCTOR:
+          TdApi.RichText[] texts = ((TdApi.RichTexts) richText).texts;
+          if (texts != null) {
+            for (TdApi.RichText child : texts) {
+              collectPlainText(child, out);
+            }
+          }
+          break;
+        case TdApi.RichTextBold.CONSTRUCTOR:
+          collectPlainText(((TdApi.RichTextBold) richText).text, out);
+          break;
+        case TdApi.RichTextItalic.CONSTRUCTOR:
+          collectPlainText(((TdApi.RichTextItalic) richText).text, out);
+          break;
+        case TdApi.RichTextUnderline.CONSTRUCTOR:
+          collectPlainText(((TdApi.RichTextUnderline) richText).text, out);
+          break;
+        case TdApi.RichTextStrikethrough.CONSTRUCTOR:
+          collectPlainText(((TdApi.RichTextStrikethrough) richText).text, out);
+          break;
+        case TdApi.RichTextSpoiler.CONSTRUCTOR:
+          collectPlainText(((TdApi.RichTextSpoiler) richText).text, out);
+          break;
+        case TdApi.RichTextFixed.CONSTRUCTOR:
+          collectPlainText(((TdApi.RichTextFixed) richText).text, out);
+          break;
+        case TdApi.RichTextMarked.CONSTRUCTOR:
+          collectPlainText(((TdApi.RichTextMarked) richText).text, out);
+          break;
+        case TdApi.RichTextSubscript.CONSTRUCTOR:
+          collectPlainText(((TdApi.RichTextSubscript) richText).text, out);
+          break;
+        case TdApi.RichTextSuperscript.CONSTRUCTOR:
+          collectPlainText(((TdApi.RichTextSuperscript) richText).text, out);
+          break;
+        case TdApi.RichTextUrl.CONSTRUCTOR:
+          collectPlainText(((TdApi.RichTextUrl) richText).text, out);
+          break;
+        case TdApi.RichTextMention.CONSTRUCTOR:
+          collectPlainText(((TdApi.RichTextMention) richText).text, out);
+          break;
+        case TdApi.RichTextMentionName.CONSTRUCTOR:
+          collectPlainText(((TdApi.RichTextMentionName) richText).text, out);
+          break;
+        case TdApi.RichTextHashtag.CONSTRUCTOR:
+          collectPlainText(((TdApi.RichTextHashtag) richText).text, out);
+          break;
+        case TdApi.RichTextCashtag.CONSTRUCTOR:
+          collectPlainText(((TdApi.RichTextCashtag) richText).text, out);
+          break;
+        case TdApi.RichTextBotCommand.CONSTRUCTOR:
+          collectPlainText(((TdApi.RichTextBotCommand) richText).text, out);
+          break;
+        case TdApi.RichTextEmailAddress.CONSTRUCTOR:
+          collectPlainText(((TdApi.RichTextEmailAddress) richText).text, out);
+          break;
+        case TdApi.RichTextPhoneNumber.CONSTRUCTOR:
+          collectPlainText(((TdApi.RichTextPhoneNumber) richText).text, out);
+          break;
+        case TdApi.RichTextBankCardNumber.CONSTRUCTOR:
+          collectPlainText(((TdApi.RichTextBankCardNumber) richText).text, out);
+          break;
+        case TdApi.RichTextTonAddress.CONSTRUCTOR:
+          collectPlainText(((TdApi.RichTextTonAddress) richText).text, out);
+          break;
+        case TdApi.RichTextDateTime.CONSTRUCTOR:
+          collectPlainText(((TdApi.RichTextDateTime) richText).text, out);
+          break;
+        case TdApi.RichTextCustomEmoji.CONSTRUCTOR:
+          String alt = ((TdApi.RichTextCustomEmoji) richText).alternativeText;
+          if (!StringUtils.isEmpty(alt)) {
+            out.append(alt);
+          }
+          break;
+        case TdApi.RichTextMathematicalExpression.CONSTRUCTOR:
+          String expr = ((TdApi.RichTextMathematicalExpression) richText).expression;
+          if (!StringUtils.isEmpty(expr)) {
+            out.append(expr);
+          }
+          break;
+        case TdApi.RichTextDiff.CONSTRUCTOR:
+          collectPlainText(((TdApi.RichTextDiff) richText).oldText, out);
+          collectPlainText(((TdApi.RichTextDiff) richText).text, out);
+          break;
+        case TdApi.RichTextReference.CONSTRUCTOR:
+          collectPlainText(((TdApi.RichTextReference) richText).text, out);
+          break;
+        case TdApi.RichTextReferenceLink.CONSTRUCTOR:
+          collectPlainText(((TdApi.RichTextReferenceLink) richText).text, out);
+          break;
+        case TdApi.RichTextAnchorLink.CONSTRUCTOR:
+          collectPlainText(((TdApi.RichTextAnchorLink) richText).text, out);
+          break;
+        default:
+          break;
+      }
+    }
+
+    @NonNull
+    TdApi.FormattedText build () {
+      int len = sb.length();
+      while (len > 0 && (sb.charAt(len - 1) == '\n' || sb.charAt(len - 1) == ' ')) {
+        len--;
+      }
+      String finalText = sb.substring(0, len);
+      List<TdApi.TextEntity> valid = new ArrayList<>(entities.size());
+      for (TdApi.TextEntity e : entities) {
+        int start = Math.max(0, Math.min(e.offset, len));
+        int end = Math.max(start, Math.min(e.offset + e.length, len));
+        if (end > start) {
+          valid.add(new TdApi.TextEntity(start, end - start, e.type));
+        }
+      }
+      Collections.sort(valid, (a, b) -> {
+        if (a.offset != b.offset) {
+          return Integer.compare(a.offset, b.offset);
+        }
+        return Integer.compare(b.length, a.length);
+      });
+      return new TdApi.FormattedText(finalText, valid.toArray(new TdApi.TextEntity[0]));
+    }
+  }
+}

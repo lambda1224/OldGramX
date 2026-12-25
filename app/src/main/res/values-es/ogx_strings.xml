@@ -139,4 +139,5 @@
   <string name="RemoveFromDownloads">Eliminar de descargas</string>
   <string name="ClearDownloadsList">Borrar lista de descargas</string>
   <string name="ScanQRFullSubtitleLink">Escanea el código QR para iniciar sesión o abrir un enlace.</string>
+  <string name="OgxCustomEmojiRequiresPremium">Enviar emojis personalizados requiere **Telegram Premium**</string>
 </resources>

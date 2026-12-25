@@ -2162,7 +2162,7 @@ public class MessagesController extends ViewController<MessagesController.Argume
     } else if (viewId == R.id.msg_send) {
       if (!leaveInlineMode()) {
         if (inputView != null && !isSelfChat() && !tdlib.hasPremium() && inputView.hasOnlyPremiumFeatures()) {
-          showBottomHint(Strings.buildMarkdown(this, Lang.getString(R.string.MessageContainsPremiumFeatures), null), false);
+          showBottomHint(Strings.buildMarkdown(this, Lang.getString(R.string.OgxCustomEmojiRequiresPremium), null), false);
         } else if (isEditingMessage()) {
           saveMessage(true);
         } else if (areScheduled) {

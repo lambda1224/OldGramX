@@ -19,6 +19,7 @@ import androidx.annotation.CallSuper;
 import androidx.annotation.Nullable;
 
 import org.drinkless.tdlib.TdApi;
+import org.oldgramx.ogx.utils.RichMessageConverter;
 import org.thunderdog.challegram.data.ContentPreview;
 import org.thunderdog.challegram.data.TD;
 import org.thunderdog.challegram.loader.ComplexReceiver;
@@ -327,8 +328,8 @@ public abstract class MediaPreview implements ListAnimator.Measurable {
         break;
       }
       case TdApi.MessageRichMessage.CONSTRUCTOR: {
-        // TODO extract first big photo
-        return null;
+        TdApi.Photo photo = RichMessageConverter.extractFirstPhoto(((TdApi.MessageRichMessage) message.content).message);
+        return photo != null ? valueOf(tdlib, photo, size, cornerRadius, false) : null;
       }
       case TdApi.MessagePhoto.CONSTRUCTOR: {
         TdApi.MessagePhoto messagePhoto = (TdApi.MessagePhoto) message.content;

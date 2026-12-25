@@ -318,7 +318,7 @@ public class TGMessageText extends TGMessage {
     return text != null && text.isSwitchingBlock();
   }
 
-  private boolean setText (TdApi.FormattedText text, boolean parseEntities) {
+  protected boolean setText (TdApi.FormattedText text, boolean parseEntities) {
     return setText(text, parseEntities, false, true);
   }
 

@@ -85,4 +85,5 @@
   <string name="AddToProfile">Adicionar ao Perfil</string>
   <string name="RemoveFromProfile">Remover do Perfil</string>
   <string name="ProfileChannel">Canal de Perfil</string>
+  <string name="OgxCustomEmojiRequiresPremium">Enviar emojis personalizados requer **Telegram Premium**</string>
 </resources>

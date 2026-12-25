@@ -14,6 +14,7 @@ An Android Telegram client forked from [moeGramX](https://github.com/moeCrafters
 ## Features
 
 - Built-in **TG WS Proxy** (MTProto-to-WebSocket bridge modeled after [Flowseal/tg-ws-proxy](https://github.com/Flowseal/tg-ws-proxy)) with direct Telegram WSS, domain fronting, Cloudflare Worker/Proxy fallback, and live traffic stats
+- Native rendering for Telegram **Rich / Markdown messages** (`MessageRichMessage`: headings, checklists, tables, code blocks, quotes, math, links, spoilers, and full message loading)
 - Profile channels, linked music, and private contact notes
 - Message details with full media metadata
 - Passkey sign-in and management (Android 14+ with a compatible password manager)

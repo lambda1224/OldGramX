@@ -175,6 +175,7 @@ import tgx.td.Td;
 import tgx.td.TdExt;
 import tgx.td.data.MessageWithProperties;
 import org.oldgramx.ogx.OgxConfig;
+import org.oldgramx.ogx.utils.RichMessageConverter;
 
 public abstract class TGMessage implements InvalidateContentProvider, TdlibDelegate, FactorAnimator.Target, Comparable<TGMessage>, Counter.Callback, TGAvatars.Callback, TranslationsManager.Translatable, TdlibForumTopicManager.Observer {
   private static final int MAXIMUM_CHANNEL_MERGE_TIME_DIFF = 150;
@@ -8879,8 +8880,10 @@ public abstract class TGMessage implements InvalidateContentProvider, TdlibDeleg
         case TdApi.MessageGiveaway.CONSTRUCTOR: {
           return new TGMessageGiveaway(context, msg, (TdApi.MessageGiveaway) content);
         }
+        case TdApi.MessageRichMessage.CONSTRUCTOR: {
+          return new TGMessageRichMessage(context, msg, (TdApi.MessageRichMessage) content);
+        }
         // unsupported
-        case TdApi.MessageRichMessage.CONSTRUCTOR:
         case TdApi.MessageInvoice.CONSTRUCTOR:
         case TdApi.MessagePassportDataSent.CONSTRUCTOR:
         case TdApi.MessageStory.CONSTRUCTOR:
@@ -10307,7 +10310,11 @@ public abstract class TGMessage implements InvalidateContentProvider, TdlibDeleg
         final TdApi.FormattedText sep = new TdApi.FormattedText(" ", new TdApi.TextEntity[0]);
         TdApi.FormattedText result = new TdApi.FormattedText("", new TdApi.TextEntity[0]);
         for (TdApi.Message msg : combinedMessages) {
-          final TdApi.FormattedText textPart = msg.content != null ? Td.textOrCaption(msg.content) : null;
+          final TdApi.FormattedText textPart = msg.content != null
+            ? (msg.content.getConstructor() == TdApi.MessageRichMessage.CONSTRUCTOR
+                ? RichMessageConverter.toFormattedText(((TdApi.MessageRichMessage) msg.content).message)
+                : Td.textOrCaption(msg.content))
+            : null;
           if (!Td.isEmpty(textPart)) {
             if (!Td.isEmpty(result)) {
               result = Td.concat(result, sep);
@@ -10318,7 +10325,13 @@ public abstract class TGMessage implements InvalidateContentProvider, TdlibDeleg
         return !Td.isEmpty(result) ? result : null;
       }
     }
-    return msg.content != null ? Td.textOrCaption(msg.content) : null;
+    if (msg.content == null) {
+      return null;
+    }
+    if (msg.content.getConstructor() == TdApi.MessageRichMessage.CONSTRUCTOR) {
+      return RichMessageConverter.toFormattedText(((TdApi.MessageRichMessage) msg.content).message);
+    }
+    return Td.textOrCaption(msg.content);
   }
 
 

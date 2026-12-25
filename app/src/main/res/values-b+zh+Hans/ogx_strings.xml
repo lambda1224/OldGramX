@@ -85,4 +85,5 @@
   <string name="AddToProfile">添加到个人资料</string>
   <string name="RemoveFromProfile">从个人资料中移除</string>
   <string name="ProfileChannel">个人资料频道</string>
+  <string name="OgxCustomEmojiRequiresPremium">发送自定义表情需要 **Telegram Premium**</string>
 </resources>

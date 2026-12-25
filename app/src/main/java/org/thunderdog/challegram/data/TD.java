@@ -3933,12 +3933,17 @@ public class TD {
   }
 
   public static String getTextFromMessage (TdApi.MessageContent content) {
+    if (content != null && content.getConstructor() == TdApi.MessageRichMessage.CONSTRUCTOR) {
+      return org.oldgramx.ogx.utils.RichMessageConverter.toFormattedText(((TdApi.MessageRichMessage) content).message).text;
+    }
     TdApi.FormattedText formattedText = Td.textOrCaption(content);
     return formattedText != null ? formattedText.text : null;
   }
 
   public static String getTextFromMessageSpoilerless (TdApi.MessageContent content) {
-    TdApi.FormattedText formattedText = Td.textOrCaption(content);
+    TdApi.FormattedText formattedText = (content != null && content.getConstructor() == TdApi.MessageRichMessage.CONSTRUCTOR)
+      ? org.oldgramx.ogx.utils.RichMessageConverter.toFormattedText(((TdApi.MessageRichMessage) content).message)
+      : Td.textOrCaption(content);
     if (formattedText == null || formattedText.entities == null) {
       return formattedText != null ? formattedText.text : null;
     }
