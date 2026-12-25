@@ -109,10 +109,7 @@ jobs:
             /usr/local/share/boost \
             /opt/hostedtoolcache/CodeQL \
             /usr/share/swift || true
-          sudo fallocate -l 4G /swapfile
-          sudo chmod 600 /swapfile
-          sudo mkswap /swapfile
-          sudo swapon /swapfile
+          sudo fallocate -l 4G /swapfile2 && sudo chmod 600 /swapfile2 && sudo mkswap /swapfile2 && sudo swapon /swapfile2 || true
           free -h
           df -h
 
