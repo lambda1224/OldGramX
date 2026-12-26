@@ -220,7 +220,14 @@ public class MessagesLoader implements Client.ResultHandler {
 
   @Nullable
   public TdApi.MessageTopic getMessageTopicId () {
-    return messageThread != null ? messageThread.getMessageTopicId() : null;
+    return messageThread != null ? messageThread.getMessageTopicId() : topicId;
+  }
+
+  private TdApi.Function<TdApi.Messages> history (long chatId, long fromId, int offset, int limit, boolean local) {
+    if (topicId instanceof TdApi.MessageTopicForum forum) {
+      return new TdApi.GetForumTopicHistory(chatId, forum.forumTopicId, fromId, offset, limit);
+    }
+    return new TdApi.GetChatHistory(chatId, fromId, offset, limit, local);
   }
 
   @Nullable
@@ -504,14 +511,14 @@ public class MessagesLoader implements Client.ResultHandler {
             mergeChunk = messages;
             Log.i(Log.TAG_MESSAGES_LOADER, "Loading more groupped messages on the top, count: %d, fromMessageId: %d", loadMoreTopCount, oldestMessage.id);
             Log.ensureReturnType(TdApi.GetChatHistory.class, TdApi.Messages.class);
-            tdlib.client().send(new TdApi.GetChatHistory(messages[0].chatId, oldestMessage.id, 0, loadMoreTopCount, true), this);
+            tdlib.client().send(history(messages[0].chatId, oldestMessage.id, 0, loadMoreTopCount, true), this);
             return;
           } else if (loadMoreBottomCount > 0) {
             mergeMode = MERGE_MODE_BOTTOM;
             mergeChunk = messages;
             Log.i(Log.TAG_MESSAGES_LOADER, "Loading more groupped messages on the bottom, count: %d, fromMessageId: %d", loadMoreBottomCount + 1, newestMessage.id);
             Log.ensureReturnType(TdApi.GetChatHistory.class, TdApi.Messages.class);
-            tdlib.client().send(new TdApi.GetChatHistory(messages[0].chatId, newestMessage.id, -loadMoreBottomCount, loadMoreBottomCount + 1, true), this);
+            tdlib.client().send(history(messages[0].chatId, newestMessage.id, -loadMoreBottomCount, loadMoreBottomCount + 1, true), this);
             return;
           }
         }
@@ -1181,7 +1188,8 @@ public class MessagesLoader implements Client.ResultHandler {
             function = new TdApi.GetMessageThreadHistory(sourceChatId, messageThread.getOldestMessageId(), (lastFromMessageId = fromMessageId).getMessageId(), lastOffset = offset, lastLimit = limit);
           } else {
             Log.ensureReturnType(TdApi.GetChatHistory.class, TdApi.Messages.class);
-            function = new TdApi.GetChatHistory(sourceChatId, (lastFromMessageId = fromMessageId).getMessageId(), lastOffset = offset, lastLimit = limit, loadingLocal);
+            if (topicId instanceof TdApi.MessageTopicForum) loadingLocal = false;
+            function = history(sourceChatId, (lastFromMessageId = fromMessageId).getMessageId(), lastOffset = offset, lastLimit = limit, loadingLocal);
           }
           break;
       }

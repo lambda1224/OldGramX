@@ -2166,6 +2166,10 @@ public class ChatsController extends TelegramViewController<ChatsController.Argu
       }
     }
     if (pickerDelegate == null) {
+      if (ForumTopicsController.canShow(tdlib, chat)) {
+        getParentOrSelf().navigateTo(new ForumTopicsController(context(), tdlib, chat, adapter.getChats()));
+        return;
+      }
       openChat(chat);
       return;
     }

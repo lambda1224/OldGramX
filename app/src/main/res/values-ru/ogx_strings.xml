@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+  <string name="OgxForumAll">Все сообщения</string>
+  <string name="OgxForumRetry">Не удалось загрузить темы. Нажмите для повтора</string>
+  <string name="OgxForumEmpty">Нет тем. Нажмите для обновления</string>
+  <string name="OgxForumMore">Загрузить ещё темы</string>
   <string name="OgxSettings">Настройки OldGramX</string>
   <string name="GeneralOgxSettings">Основные</string>
   <string name="InterfaceOgxSettings">Оформление</string>

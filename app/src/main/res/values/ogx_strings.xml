@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+  <string name="OgxForumAll">All messages</string>
+  <string name="OgxForumRetry">Could not load topics. Tap to retry</string>
+  <string name="OgxForumEmpty">No topics. Tap to refresh</string>
+  <string name="OgxForumMore">Load more topics</string>
   <string name="OgxSettings">OldGramX options</string>
   <string name="GeneralOgxSettings">General</string>
   <string name="InterfaceOgxSettings">Interface</string>

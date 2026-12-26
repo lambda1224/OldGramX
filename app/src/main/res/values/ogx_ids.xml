@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+  <item name="controller_forumTopics" type="id" />
   <item name="btn_GeneralOgxSettings" type="id" />
   <item name="btn_InterfaceOgxSettings" type="id" />
   <item name="btn_ChatsOgxSettings" type="id" />
