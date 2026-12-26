@@ -1940,7 +1940,11 @@ public class IntroController extends ViewController<Void> implements GLSurfaceVi
     bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
     Canvas c = new Canvas(bitmap);
     Drawable d = Drawables.get(R.drawable.app_launcher_foreground);
-    d.setBounds(-w * 6 / 10, -h * 6 / 10, w + w * 6 / 10, h + h * 6 / 10);
+    // The eye occupies 512 of the 960 viewport units in the adaptive layer.
+    int side = w * 960 / 512;
+    int left = (w - side) / 2;
+    int top = (h - side) / 2;
+    d.setBounds(left, top, left + side, top + side);
     d.draw(c);
     U.recycle(c);
     synchronized (icons) {
