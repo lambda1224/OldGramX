@@ -67,12 +67,7 @@ public class ChatHeaderView extends ComplexHeaderView {
     } else {
       if (forumIcon == null) {
         final int iconSize = 40;
-        forumIcon = new ForumIconView(getContext(), tdlib, iconSize) {
-          @Override public void invalidate () {
-            super.invalidate();
-            ChatHeaderView.this.invalidate();
-          }
-        };
+        forumIcon = new ForumIconView(getContext(), tdlib, iconSize, this);
         // Drawn directly on the header canvas, so no parent supplies the LayoutParams
         // TextView needs when setText() runs again after the first layout.
         int side = Screen.dp(iconSize);
@@ -112,6 +107,16 @@ public class ChatHeaderView extends ComplexHeaderView {
     }
     canvas.restore();
     return true;
+  }
+
+  @Override protected void onAttachedToWindow () {
+    super.onAttachedToWindow();
+    if (forumIcon != null) forumIcon.setMediaAttached(true);
+  }
+
+  @Override protected void onDetachedFromWindow () {
+    if (forumIcon != null) forumIcon.setMediaAttached(false);
+    super.onDetachedFromWindow();
   }
 
   @Override public void performDestroy () {
