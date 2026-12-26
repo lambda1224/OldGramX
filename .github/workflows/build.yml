@@ -14,7 +14,7 @@ on:
       flavors:
         description: 'SDK flavors (comma-separated: latest, nop, qrs, marshmallow, lollipop)'
         required: false
-        default: 'latest,nop'
+        default: 'latest'
         type: string
       abi:
         description: 'Target ABIs (arm64, arm32, x64, x86, or all)'
@@ -58,7 +58,7 @@ jobs:
       - name: Compute matrix and build type
         id: matrix
         env:
-          INPUT_FLAVORS: ${{ inputs.flavors || 'latest,nop' }}
+          INPUT_FLAVORS: ${{ inputs.flavors || 'latest' }}
           INPUT_ABI: ${{ inputs.abi || 'arm64' }}
           INPUT_BUILD_TYPE: ${{ inputs.build_type || 'auto' }}
           DEV: ${{ inputs.dev }}
