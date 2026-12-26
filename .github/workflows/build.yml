@@ -6,6 +6,11 @@ on:
       - 'v*'
   workflow_dispatch:
     inputs:
+      dev:
+        description: 'Build OldGramX Dev (org.oldgramx.dev), signed with the configured release key'
+        required: false
+        default: false
+        type: boolean
       flavors:
         description: 'SDK flavors (comma-separated: latest, nop, qrs, marshmallow, lollipop)'
         required: false
@@ -56,6 +61,7 @@ jobs:
           INPUT_FLAVORS: ${{ inputs.flavors || 'latest,nop' }}
           INPUT_ABI: ${{ inputs.abi || 'arm64' }}
           INPUT_BUILD_TYPE: ${{ inputs.build_type || 'auto' }}
+          DEV: ${{ inputs.dev }}
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
@@ -74,7 +80,13 @@ jobs:
             HAS_SIGNING=true
           fi
 
-          if [ "$INPUT_BUILD_TYPE" = "release" ]; then
+          if [ "$DEV" = "true" ]; then
+            if [ "$HAS_SIGNING" != "true" ]; then
+              echo '::error::Dev builds require signing secrets.'
+              exit 1
+            fi
+            BUILD_TYPE="Release"
+          elif [ "$INPUT_BUILD_TYPE" = "release" ]; then
             BUILD_TYPE="Release"
           elif [ "$INPUT_BUILD_TYPE" = "debug" ]; then
             BUILD_TYPE="Debug"
@@ -185,13 +197,19 @@ jobs:
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
           GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
+          DEV: ${{ inputs.dev }}
           BUILD_TYPE: ${{ needs.prepare.outputs.build_type }}
         run: |
           {
             echo "sdk.dir=$ANDROID_SDK_ROOT"
             echo "rust.dir=$RUST_HOME_DIR"
-            echo "app.id=org.oldgramx.ogx"
-            echo "app.name=OldGramX"
+            if [ "$DEV" = "true" ]; then
+              echo "app.id=org.oldgramx.dev"
+              echo "app.name=OldGramX Dev"
+            else
+              echo "app.id=org.oldgramx.ogx"
+              echo "app.name=OldGramX"
+            fi
             echo "app.download_url=https://github.com/${GITHUB_REPOSITORY}/releases"
             echo "app.sources_url=https://github.com/${GITHUB_REPOSITORY}"
             echo "tgx.extension=none"
@@ -241,6 +259,16 @@ jobs:
           mkdir -p "$RUNNER_TEMP/apks"
           find app/build/outputs/apk -type f -name '*.apk' -exec cp -v {} "$RUNNER_TEMP/apks/" \;
           ls -lh "$RUNNER_TEMP/apks"
+
+      - name: Verify Dev APK package and signature
+        if: inputs.dev
+        run: |
+          tools="$ANDROID_SDK_ROOT/build-tools/$(scripts/read-property.sh version.properties version.build_tools)"
+          for apk in "$RUNNER_TEMP"/apks/*.apk; do
+            "$tools/apksigner" verify --print-certs "$apk"
+            "$tools/aapt2" dump badging "$apk" > "$RUNNER_TEMP/badging.txt"
+            grep -F "package: name='org.oldgramx.dev'" "$RUNNER_TEMP/badging.txt"
+          done
 
       - name: Upload flavor APK artifact
         uses: actions/upload-artifact@v4
