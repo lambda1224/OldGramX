@@ -194,7 +194,7 @@ public class ChatsController extends TelegramViewController<ChatsController.Argu
     }
     forumPanel = new ForumTopicsPanel(this, chatsView, chat);
     contentView.addView(forumPanel, FrameLayoutFix.newParams(-1, -1));
-    forumPanel.setPadding(0, 0, 0, extraBottomInset);
+    forumPanel.setBottomInset(extraBottomInset);
     if (parentController != null) parentController.showForumHeader(this, forumPanel.header);
     else openCustomMode();
     if (!getParentOrSelf().inCustomMode()) {
@@ -525,7 +525,7 @@ public class ChatsController extends TelegramViewController<ChatsController.Argu
   protected void onBottomInsetChanged (int extraBottomInset, int extraBottomInsetWithoutIme, boolean isImeInset) {
     super.onBottomInsetChanged(extraBottomInset, extraBottomInsetWithoutIme, isImeInset);
     Views.applyBottomInset(chatsView, extraBottomInset);
-    if (forumPanel != null) forumPanel.setPadding(0, 0, 0, extraBottomInset);
+    if (forumPanel != null) forumPanel.setBottomInset(extraBottomInset);
   }
 
   @Override

@@ -28,6 +28,10 @@ import org.drinkless.tdlib.TdApi;
 import org.thunderdog.challegram.R;
 import org.thunderdog.challegram.component.chat.ChatHeaderView;
 import org.thunderdog.challegram.component.chat.MessagesManager;
+import org.thunderdog.challegram.component.chat.MediaPreview;
+import org.thunderdog.challegram.loader.ComplexReceiver;
+import org.thunderdog.challegram.navigation.HeaderView;
+import org.thunderdog.challegram.navigation.MenuMoreWrap;
 import org.thunderdog.challegram.core.Lang;
 import org.thunderdog.challegram.data.ContentPreview;
 import org.thunderdog.challegram.data.TD;
@@ -43,6 +47,7 @@ import org.thunderdog.challegram.util.HapticMenuHelper;
 import org.thunderdog.challegram.util.SenderPickerDelegate;
 import org.thunderdog.challegram.widget.CircleButton;
 import org.thunderdog.challegram.widget.CustomEmojiTextView;
+import org.thunderdog.challegram.widget.SparseDrawableView;
 import me.vkryl.core.lambda.Destroyable;
 
 import java.util.ArrayList;
@@ -51,6 +56,7 @@ import java.util.List;
 import java.util.concurrent.TimeUnit;
 
 import tgx.td.MessageId;
+import tgx.td.Td;
 
 import static org.thunderdog.challegram.tool.Screen.dp;
 
@@ -60,6 +66,8 @@ final class ForumTopicsPanel extends FrameLayout {
   private final RecyclerView chats;
   private final Paint marker = new Paint(Paint.ANTI_ALIAS_FLAG);
   private final List<CustomEmojiTextView> icons = new ArrayList<>();
+  private final List<TopicThumbnail> thumbnails = new ArrayList<>();
+  private int bottomInset;
   private final List<TdApi.ForumTopic> topics = new ArrayList<>();
   private final HashSet<Integer> ids = new HashSet<>();
   private TdApi.Chat chat;
@@ -87,13 +95,17 @@ final class ForumTopicsPanel extends FrameLayout {
     this.chat = chat;
     slop = ViewConfiguration.get(getContext()).getScaledTouchSlop();
     header = new FrameLayout(getContext());
-    header.setLayoutParams(new LayoutParams(-1, -2));
+    // HeaderView already applies the status bar offset to this wrapper.
+    header.setLayoutParams(new LayoutParams(-1, HeaderView.getSize(false)));
     chatHeader = new ChatHeaderView(getContext(), tdlib, owner);
     chatHeader.initWithController(owner, false);
     chatHeader.setInnerRightMargin(dp(100));
     chatHeader.setChat(tdlib, chat, null);
     header.addView(chatHeader);
-    menu = new HapticMenuHelper(v -> menuItems(), (v, parent, item) -> {
+    menu = new HapticMenuHelper(new HapticMenuHelper.Provider() {
+      @Override public List<HapticMenuHelper.MenuItem> onCreateHapticMenu (View view) { return menuItems(); }
+      @Override public int getAnchorMode (View view) { return MenuMoreWrap.ANCHOR_MODE_HEADER; }
+    }, (v, parent, item) -> {
       handleAction(item.id);
       return true;
     }, null, null);
@@ -145,9 +157,8 @@ final class ForumTopicsPanel extends FrameLayout {
     button.setBackgroundResource(ThemeDeprecated.headerSelector());
     button.setContentDescription(Lang.getString(label));
     button.setOnClickListener(listener);
-    LayoutParams params = new LayoutParams(dp(48), dp(48), Gravity.BOTTOM | Gravity.END);
+    LayoutParams params = new LayoutParams(dp(48), dp(48), Gravity.CENTER_VERTICAL | Gravity.END);
     params.setMarginEnd(dp(end));
-    params.bottomMargin = dp(4);
     header.addView(button, params);
   }
 
@@ -165,7 +176,18 @@ final class ForumTopicsPanel extends FrameLayout {
     if (current != null) chat = current;
     boolean visible = canCreate();
     create.setVisibility(visible ? VISIBLE : GONE);
-    list.setPadding(0, 0, 0, visible ? dp(72) : 0);
+    setBottomInset(bottomInset);
+  }
+
+  void setBottomInset (int inset) {
+    // Keep the list background opaque behind the navigation bar.
+    bottomInset = inset;
+    list.setPadding(0, 0, 0, inset + (create.getVisibility() == VISIBLE ? dp(72) : 0));
+    LayoutParams params = (LayoutParams) create.getLayoutParams();
+    if (params.bottomMargin != dp(12) + inset) {
+      params.bottomMargin = dp(12) + inset;
+      create.setLayoutParams(params);
+    }
   }
 
   private List<HapticMenuHelper.MenuItem> menuItems () {
@@ -288,10 +310,19 @@ final class ForumTopicsPanel extends FrameLayout {
     @Override public void onDrawOver (Canvas canvas, RecyclerView parent, RecyclerView.State state) {
       marker.setColor(Theme.textLinkColor());
       for (int i = 0; i < parent.getChildCount(); i++) {
-        if (parent.getChildAt(i) instanceof ChatView row && row.getChatId() == chat.id) {
+        if (!(parent.getChildAt(i) instanceof ChatView row) || row.getChat() == null) continue;
+        if (row.getChatId() == chat.id) {
           float x = direction() > 0 ? 0 : parent.getWidth() - dp(4);
           canvas.drawRoundRect(x, row.getY() + dp(8), x + dp(4), row.getY() + row.getHeight() - dp(8), dp(2), dp(2), marker);
-          break;
+        }
+        int mode = row.getChat().getListMode();
+        int radius = ChatView.getCounterRadius();
+        float right = ChatView.getAvatarLeft(mode) + ChatView.getAvatarSize(mode) + dp(2) - radius;
+        float y = row.getY() + ChatView.getAvatarTopFull(mode) + ChatView.getAvatarRadius(mode) - radius + dp(2);
+        boolean rtl = Lang.rtl();
+        if (row.getChat().getCounter().getVisibility() > 0) {
+          row.getChat().getCounter().draw(canvas, rtl ? parent.getWidth() - right : right, y,
+            rtl ? Gravity.LEFT : Gravity.RIGHT, 1f);
         }
       }
     }
@@ -380,6 +411,8 @@ final class ForumTopicsPanel extends FrameLayout {
       list.setAdapter(null);
       for (CustomEmojiTextView icon : icons) icon.performDestroy();
       icons.clear();
+      for (TopicThumbnail thumbnail : thumbnails) thumbnail.receiver.performDestroy();
+      thumbnails.clear();
       create.performDestroy();
       chatHeader.performDestroy();
     };
@@ -499,13 +532,49 @@ final class ForumTopicsPanel extends FrameLayout {
     }
   };
 
+  private final class TopicThumbnail extends SparseDrawableView {
+    private final ComplexReceiver receiver = new ComplexReceiver(this);
+    private MediaPreview media;
+
+    TopicThumbnail () {
+      super(ForumTopicsPanel.this.getContext());
+      thumbnails.add(this);
+    }
+
+    void bind (MediaPreview next) {
+      media = next;
+      if (next != null) next.requestFiles(receiver, false);
+      else receiver.clear();
+      setVisibility(next != null ? VISIBLE : GONE);
+      invalidate();
+    }
+
+    @Override protected void onAttachedToWindow () {
+      super.onAttachedToWindow();
+      receiver.attach();
+    }
+
+    @Override protected void onDetachedFromWindow () {
+      receiver.detach();
+      super.onDetachedFromWindow();
+    }
+
+    @Override protected void onDraw (Canvas canvas) {
+      super.onDraw(canvas);
+      if (media != null) media.draw(this, canvas, receiver, 0, 0, 1f);
+    }
+  }
+
   private final class TopicRow extends LinearLayout {
     final CustomEmojiTextView icon = new CustomEmojiTextView(getContext(), tdlib);
-    final TextView title = label(16, Theme.textAccentColor());
+    final TextView title = label(17, Theme.textAccentColor());
     final TextView time = label(12, Theme.textDecentColor());
     final ImageView pin = statusIcon(R.drawable.deproko_baseline_pin_16, R.string.OgxForumPinned);
     final ImageView lock = statusIcon(R.drawable.baseline_lock_14, R.string.OgxForumClosed);
-    final TextView preview = label(15, Theme.textDecentColor());
+    final ImageView checks = statusIcon(R.drawable.deproko_baseline_check_single_24, 0);
+    final TextView author = label(16, Theme.textAccentColor());
+    final TopicThumbnail thumbnail = new TopicThumbnail();
+    final TextView preview = label(16, Theme.textDecentColor());
     final TextView unread = badge();
 
     private ImageView statusIcon (int drawable, int description) {
@@ -513,7 +582,7 @@ final class ForumTopicsPanel extends FrameLayout {
       image.setImageResource(drawable);
       image.setScaleType(ImageView.ScaleType.CENTER);
       image.setColorFilter(Theme.textDecentColor());
-      image.setContentDescription(Lang.getString(description));
+      if (description != 0) image.setContentDescription(Lang.getString(description));
       return image;
     }
 
@@ -525,25 +594,39 @@ final class ForumTopicsPanel extends FrameLayout {
       icon.setSingleLine();
       icon.setIncludeFontPadding(false);
       setOrientation(VERTICAL);
-      setPadding(dp(12), dp(6), dp(12), 0);
+      setPadding(dp(14), dp(8), dp(12), 0);
       title.setTypeface(Typeface.DEFAULT_BOLD);
       LinearLayout top = new LinearLayout(getContext());
+      top.setBaselineAligned(false);
       top.addView(icon, dp(23), -1);
+      title.setPaddingRelative(dp(4), 0, dp(4), 0);
       top.addView(title, new LinearLayout.LayoutParams(0, -1, 1));
+      top.addView(checks, dp(26), -1);
       top.addView(pin, dp(20), -1);
       top.addView(lock, dp(18), -1);
       top.addView(time, -2, -1);
       addView(top, -1, dp(24));
       LinearLayout bottom = new LinearLayout(getContext());
+      bottom.setBaselineAligned(false);
       bottom.setGravity(Gravity.CENTER_VERTICAL);
+      bottom.addView(author, -2, -1);
+      LinearLayout.LayoutParams thumbParams = new LinearLayout.LayoutParams(dp(18), dp(18));
+      thumbParams.setMarginEnd(dp(4));
+      bottom.addView(thumbnail, thumbParams);
       bottom.addView(preview, new LinearLayout.LayoutParams(0, -1, 1));
       bottom.addView(unread, -2, dp(20));
       addView(bottom, -1, dp(24));
       View line = new View(getContext());
       line.setBackgroundColor(Theme.separatorColor());
       LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, 1);
-      lp.topMargin = dp(6);
+      lp.topMargin = dp(8);
       addView(line, lp);
+    }
+
+    @Override protected void onMeasure (int widthMeasureSpec, int heightMeasureSpec) {
+      int max = MeasureSpec.getSize(widthMeasureSpec) / 2;
+      if (author.getMaxWidth() != max) author.setMaxWidth(max);
+      super.onMeasure(widthMeasureSpec, heightMeasureSpec);
     }
 
     void bind (TdApi.ForumTopic topic) {
@@ -552,14 +635,30 @@ final class ForumTopicsPanel extends FrameLayout {
       title.setText(topic.info.name);
       pin.setVisibility(topic.isPinned ? VISIBLE : GONE);
       lock.setVisibility(topic.info.isClosed ? VISIBLE : GONE);
+      boolean sent = last != null && last.isOutgoing && last.sendingState == null;
+      checks.setVisibility(sent ? VISIBLE : GONE);
+      if (sent) {
+        boolean read = last.id <= topic.lastReadOutboxMessageId;
+        checks.setImageResource(read ? R.drawable.deproko_baseline_check_double_24 : R.drawable.deproko_baseline_check_single_24);
+        checks.setColorFilter(Theme.getColor(read ? ColorId.ticksRead : ColorId.ticks));
+      }
       time.setText(last == null ? "" : Lang.timeOrDateShort(last.date, TimeUnit.SECONDS));
       unread.setVisibility(topic.unreadCount > 0 ? VISIBLE : GONE);
       unread.setText(String.valueOf(topic.unreadCount));
       if (last == null) {
+        author.setText("");
+        thumbnail.bind(null);
         preview.setText("");
       } else {
-        String sender = last.isOutgoing ? Lang.getString(R.string.FromYou) : tdlib.senderName(last.senderId, true);
-        preview.setText(sender + ": " + ContentPreview.getChatListPreview(tdlib, last.chatId, last, true));
+        ContentPreview content = ContentPreview.getChatListPreview(tdlib, last.chatId, last, true);
+        String sender = content.hideAuthor ? null : last.isOutgoing ? Lang.getString(R.string.FromYou) : tdlib.senderName(last.senderId, true);
+        author.setText(TextUtils.isEmpty(sender) ? "" : sender + ": ");
+        MediaPreview media = Td.hasRestriction(last.restrictionInfo, Settings.instance().needRestrictContent()) ? null :
+          MediaPreview.valueOf(tdlib, last, content, dp(18), dp(3), true);
+        thumbnail.bind(media);
+        preview.setTextColor(content.isTranslatable || (content.placeholderText != 0 && Td.isEmpty(content.formattedText)) ?
+          Theme.textLinkColor() : Theme.textDecentColor());
+        preview.setText(content.buildText(media != null));
       }
     }
     private long emojiId;
