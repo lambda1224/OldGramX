@@ -78,6 +78,12 @@ public class EmojiStatusListController extends ViewController<EmojiLayout> imple
   ClickHelper.Delegate,
   ForceTouchView.ActionListener {
 
+  private boolean topicIcons;
+
+  void useTopicIcons () {
+    topicIcons = true;
+  }
+
   public EmojiStatusListController (Context context, Tdlib tdlib) {
     super(context, tdlib);
   }
@@ -858,7 +864,7 @@ public class EmojiStatusListController extends ViewController<EmojiLayout> imple
               info.setIsDefaultEmoji();
               stickerSets.add(info);
               items.add(new MediaStickersAdapter.StickerItem(MediaStickersAdapter.StickerHolder.TYPE_HEADER, info));
-              if (needAddDefaultPremiumStar) {
+              if (needAddDefaultPremiumStar && !topicIcons) {
                 items.add(new MediaStickersAdapter.StickerItem(MediaStickersAdapter.StickerHolder.TYPE_EMOJI_STATUS_DEFAULT, info));
               }
               int remainingCount = totalTrendingCount;
@@ -871,7 +877,7 @@ public class EmojiStatusListController extends ViewController<EmojiLayout> imple
                   break;
                 }
               }
-              startIndex += totalTrendingCount + (needAddDefaultPremiumStar ? 2 : 1);
+              startIndex += totalTrendingCount + (needAddDefaultPremiumStar && !topicIcons ? 2 : 1);
             }
 
             for (TdApi.StickerSetInfo rawInfo : rawStickerSets) {
@@ -932,6 +938,20 @@ public class EmojiStatusListController extends ViewController<EmojiLayout> imple
       stickersLoaded = false;
 
       if (StringUtils.isEmpty(currentTextSearchRequest) && StringUtils.isEmpty(currentEmojiSearchRequest)) {
+        if (topicIcons) {
+          tdlib.client().send(new TdApi.GetForumTopicDefaultIcons(), result -> {
+            if (result instanceof TdApi.Stickers icons) pendingTrendingStickers = icons.stickers;
+            else if (result instanceof TdApi.Error error) UI.showError(error);
+            Client.ResultHandler handler = stickerSetsHandler(true);
+            if (tdlib.hasPremium()) {
+              tdlib.client().send(new TdApi.GetInstalledStickerSets(new TdApi.StickerTypeCustomEmoji()), sets ->
+                handler.onResult(sets instanceof TdApi.StickerSets ? sets : new TdApi.StickerSets(0, new TdApi.StickerSetInfo[0])));
+            } else {
+              handler.onResult(new TdApi.StickerSets(0, new TdApi.StickerSetInfo[0]));
+            }
+          });
+          return;
+        }
         LongList recentEmojiList = new LongList(200);
         LongList trendingEmojiList = new LongList(200);
         getCustomEmojiStatusList(new TdApi.GetThemedEmojiStatuses(), trendingEmojiList, () ->
@@ -1257,6 +1277,7 @@ public class EmojiStatusListController extends ViewController<EmojiLayout> imple
   private String currentEmojiSearchRequest;
 
   public void search (String query, String emojiQuery) {
+    if (topicIcons && !tdlib.hasPremium()) return;
     if (StringUtils.equalsOrBothEmpty(query, currentTextSearchRequest) &&
       StringUtils.equalsOrBothEmpty(emojiQuery, currentEmojiSearchRequest)) return;
 
@@ -1283,6 +1304,7 @@ public class EmojiStatusListController extends ViewController<EmojiLayout> imple
   private @Nullable TGStickerSetInfo lastTrendingStickerSet;
 
   private void loadNextTrending () {
+    if (topicIcons && !tdlib.hasPremium()) return;
     if (!trendingLoading && stickersLoaded) {
       trendingLoading = true;
       tdlib.client().send(new TdApi.GetTrendingStickerSets(new TdApi.StickerTypeCustomEmoji(), trendingOffset, 25), object -> {
@@ -1373,6 +1395,7 @@ public class EmojiStatusListController extends ViewController<EmojiLayout> imple
 
   @Override
   public void buildMenuStickerPreview (ArrayList<StickerPreviewView.MenuItem> menuItems, @NonNull TGStickerObj sticker) {
+    if (topicIcons) return;
     menuItems.add(new StickerPreviewView.MenuItem(StickerPreviewView.MenuItem.MENU_ITEM_TEXT,
       Lang.uppercase(Lang.getString(R.string.SetEmojiAsStatus)), R.id.btn_setEmojiStatus, ColorId.textNeutral));
 
@@ -1382,6 +1405,7 @@ public class EmojiStatusListController extends ViewController<EmojiLayout> imple
 
   @Override
   public void onMenuStickerPreviewClick (View v, ViewController<?> context, @NonNull TGStickerObj sticker, @Nullable StickerSmallView stickerSmallView) {
+    if (topicIcons) return;
     if (stickerSmallView == null) {
       return;
     }

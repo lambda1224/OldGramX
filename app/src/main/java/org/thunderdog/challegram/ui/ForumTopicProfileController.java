@@ -10,7 +10,6 @@ import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import org.drinkless.tdlib.TdApi;
 import org.thunderdog.challegram.R;
@@ -223,25 +222,21 @@ final class ForumTopicProfileController extends ViewPagerController<Void> {
   }
 
   private void rename () {
-    openInputAlert(Lang.getString(R.string.OgxForumRename), Lang.getString(R.string.OgxForumName),
-      R.string.Save, R.string.Cancel, topic.info.name, (input, value) -> {
-        String name = value.trim();
-        if (name.isEmpty() || name.codePointCount(0, name.length()) > 128) {
-          UI.showToast(R.string.OgxForumNameLimit, Toast.LENGTH_SHORT);
-          return false;
-        }
-        if (!name.equals(topic.info.name)) {
-          tdlib.send(new TdApi.EditForumTopic(chat.id, topicId.forumTopicId, name, false, 0), (ok, error) -> runOnUiThreadOptional(() -> {
+    ForumTopicEditor.show(this, topic.info, (name, emojiId) -> {
+        long previous = topic.info.icon != null ? topic.info.icon.customEmojiId : 0;
+        boolean changeIcon = !topic.info.isGeneral && previous != emojiId;
+        if (changeIcon || !name.equals(topic.info.name)) {
+          tdlib.send(new TdApi.EditForumTopic(chat.id, topicId.forumTopicId, name, changeIcon, emojiId), (ok, error) -> runOnUiThreadOptional(() -> {
             if (error != null) UI.showError(error);
             else {
               topic.info.name = name;
+              if (changeIcon) topic.info.icon = new TdApi.ForumTopicIcon(topic.info.icon != null ? topic.info.icon.color : 0x6FB9F0, emojiId);
               title.setText(name);
               icon.bind(topic.info);
             }
           }));
         }
-        return true;
-      }, true);
+      });
   }
 
   @Override public void destroy () {

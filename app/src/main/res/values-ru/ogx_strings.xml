@@ -187,7 +187,8 @@
   <string name="TgWsProxyResetDone">Настройки TG WS Proxy сброшены</string>
   <string name="OgxCustomEmojiRequiresPremium">Отправка кастомных эмодзи доступна только с подпиской **Telegram Premium**</string>
   <string name="OgxForumProfile">О теме</string>
-  <string name="OgxForumRename">Переименовать тему</string>
+  <string name="OgxForumRename">Изменить тему</string>
+  <string name="OgxTopicIcon">Значок темы</string>
   <string name="OgxForumClose">Закрыть тему</string>
   <string name="OgxForumReopen">Открыть тему снова</string>
   <string name="OgxForumPrivateLink">Ссылка доступна только участникам группы.</string>

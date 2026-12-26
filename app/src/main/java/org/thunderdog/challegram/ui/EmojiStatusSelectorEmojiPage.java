@@ -138,6 +138,7 @@ public class EmojiStatusSelectorEmojiPage extends BottomSheetViewController.Bott
     emojiCustomListController = new EmojiStatusListController(context, tdlib) {
       @Override
       public void onSetEmojiStatusFromPreview (StickerSmallView view, View clickView, TGStickerObj sticker, long emojiId, long expirationDate) {
+        if (parent.topicPicker) return;
         context.replaceReactionPreviewCords(parent.animationDelegate.getDestX(), parent.animationDelegate.getDestY());
         parent.hidePopupWindow(true);
         scheduleClickAnimation(sticker.getCustomEmojiId());
@@ -147,6 +148,7 @@ public class EmojiStatusSelectorEmojiPage extends BottomSheetViewController.Bott
         UI.post(EmojiStatusSelectorEmojiPage.this::onSetStatusAnimationFinish, 180L);
       }
     };
+    if (parent.topicPicker) emojiCustomListController.useTopicIcons();
     emojiCustomListController.setArguments(emojiCustomListLayout);
     emojiCustomListController.initWithFakeViews(customRecyclerView = recyclerView);
     emojiCustomListController.getValue();
@@ -193,6 +195,13 @@ public class EmojiStatusSelectorEmojiPage extends BottomSheetViewController.Bott
 
   @Override
   public boolean onSetEmojiStatus (@Nullable View view, TGStickerObj sticker, TdApi.EmojiStatus emojiStatus) {
+    if (parent.topicPicker) {
+      if (sticker != null && sticker.getCustomEmojiId() != 0) {
+        parent.selectedIcon = sticker.getCustomEmojiId();
+        parent.hidePopupWindow(true);
+      }
+      return true;
+    }
     tdlib.send(new TdApi.SetEmojiStatus(emojiStatus), tdlib.typedOkHandler());
     parent.hidePopupWindow(true);
     if (view == null) return true;
@@ -318,6 +327,7 @@ public class EmojiStatusSelectorEmojiPage extends BottomSheetViewController.Bott
   @Override
   public void fillMenuItems (int id, HeaderView header, LinearLayout menu) {
     header.addButton(menu, headerButtons = new HeaderButtons(context, this, header));
+    if (parent.topicPicker && !tdlib.hasPremium()) headerButtons.setVisibility(View.GONE);
     headerButtons.setFactors(searchModeVisibility.getFloatValue(), searchFieldIsNotEmpty.getFloatValue(), emojiSelectorButtonsVisibility.getFloatValue(), true);
   }
 
@@ -444,7 +454,7 @@ public class EmojiStatusSelectorEmojiPage extends BottomSheetViewController.Bott
 
   @Override
   public CharSequence getName () {
-    return Lang.getString(inEmojiSelectMode ? R.string.FilterByEmoji : R.string.SelectEmojiStatus);
+    return Lang.getString(inEmojiSelectMode ? R.string.FilterByEmoji : parent.topicPicker ? R.string.OgxTopicIcon : R.string.SelectEmojiStatus);
   }
 
   @Override
@@ -655,6 +665,16 @@ public class EmojiStatusSelectorEmojiPage extends BottomSheetViewController.Bott
     private final ViewController<?> parent;
     private final FrameLayout foregroundView;
     private final AnimationsEmojiStatusSetDelegate animationDelegate;
+    private boolean topicPicker;
+    private long selectedIcon;
+
+    static void pickTopicIcon (ViewController<?> owner, long current, java.util.function.LongConsumer callback) {
+      Wrapper picker = new Wrapper(owner.context(), owner.tdlib(), owner, null);
+      picker.topicPicker = true;
+      picker.selectedIcon = current;
+      picker.show();
+      picker.setDismissListener(popup -> owner.runOnUiThreadOptional(() -> callback.accept(picker.selectedIcon)));
+    }
 
     public Wrapper (Context context, Tdlib tdlib, ViewController<?> parent, AnimationsEmojiStatusSetDelegate delegate) {
       super(context, tdlib);

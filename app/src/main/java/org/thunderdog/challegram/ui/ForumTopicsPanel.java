@@ -235,21 +235,14 @@ final class ForumTopicsPanel extends FrameLayout {
   private void createTopic () {
     if (closing || !canCreate()) return;
     long chatId = chat.id;
-    owner.openInputAlert(Lang.getString(R.string.OgxForumCreate), Lang.getString(R.string.OgxForumName),
-      R.string.OgxForumCreate, R.string.Cancel, null, (input, value) -> {
-        String name = value.trim();
-        if (name.isEmpty() || name.codePointCount(0, name.length()) > 128) {
-          UI.showToast(R.string.OgxForumNameLimit, android.widget.Toast.LENGTH_SHORT);
-          return false;
-        }
-        if (closing || chat.id != chatId || !canCreate()) return true;
-        tdlib.send(new TdApi.CreateForumTopic(chatId, name, false, new TdApi.ForumTopicIcon(0x6FB9F0, 0)),
+    ForumTopicEditor.show(owner, null, (name, emojiId) -> {
+        if (closing || chat.id != chatId || !canCreate()) return;
+        tdlib.send(new TdApi.CreateForumTopic(chatId, name, false, new TdApi.ForumTopicIcon(0x6FB9F0, emojiId)),
           (info, error) -> owner.runOnUiThreadOptional(() -> {
             if (error != null) UI.showError(error);
             else if (!closing && chat.id == chatId) refresh();
           }));
-        return true;
-      }, true);
+      });
   }
 
   private void addMember () {
