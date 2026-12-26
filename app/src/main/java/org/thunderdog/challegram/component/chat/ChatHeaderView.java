@@ -16,6 +16,7 @@ package org.thunderdog.challegram.component.chat;
 
 import android.content.Context;
 import android.view.MotionEvent;
+import android.view.ViewGroup;
 
 import androidx.annotation.Nullable;
 
@@ -65,12 +66,17 @@ public class ChatHeaderView extends ComplexHeaderView {
       forumIcon = null;
     } else {
       if (forumIcon == null) {
-        forumIcon = new ForumIconView(getContext(), tdlib, 40) {
+        final int iconSize = 40;
+        forumIcon = new ForumIconView(getContext(), tdlib, iconSize) {
           @Override public void invalidate () {
             super.invalidate();
             ChatHeaderView.this.invalidate();
           }
         };
+        // Drawn directly on the header canvas, so no parent supplies the LayoutParams
+        // TextView needs when setText() runs again after the first layout.
+        int side = Screen.dp(iconSize);
+        forumIcon.setLayoutParams(new ViewGroup.LayoutParams(side, side));
       }
       forumIcon.bind(next.info);
       setTitle(next.info.name);
