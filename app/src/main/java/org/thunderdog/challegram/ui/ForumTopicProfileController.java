@@ -5,6 +5,7 @@ import android.graphics.Typeface;
 import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.View;
+import android.widget.ImageView;
 import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -17,6 +18,7 @@ import org.thunderdog.challegram.core.Lang;
 import org.thunderdog.challegram.navigation.BackHeaderButton;
 import org.thunderdog.challegram.navigation.ViewController;
 import org.thunderdog.challegram.navigation.ViewPagerController;
+import org.thunderdog.challegram.support.RippleSupport;
 import org.thunderdog.challegram.telegram.Tdlib;
 import org.thunderdog.challegram.theme.Theme;
 import org.thunderdog.challegram.tool.UI;
@@ -71,7 +73,7 @@ final class ForumTopicProfileController extends ViewPagerController<Void> {
     if (action != null) {
       view.setOnClickListener(action);
       view.setMinHeight(dp(40));
-      view.setBackgroundResource(android.R.drawable.list_selector_background);
+      RippleSupport.setTransparentSelector(view);
     }
     return view;
   }
@@ -113,9 +115,14 @@ final class ForumTopicProfileController extends ViewPagerController<Void> {
     TdApi.ChatMemberStatus status = tdlib.chatStatus(chat.id);
     if (topic.info.isOutgoing || status instanceof TdApi.ChatMemberStatusCreator ||
         (status instanceof TdApi.ChatMemberStatusAdministrator admin && admin.rights.canManageTopics)) {
-      TextView more = text(23, Theme.textAccentColor(), "⋮", v -> manage());
+      ImageView more = new ImageView(context);
+      more.setImageResource(R.drawable.baseline_more_vert_24);
+      more.setScaleType(ImageView.ScaleType.CENTER);
+      more.setColorFilter(Theme.textAccentColor());
+      RippleSupport.setTransparentSelector(more, 24f, this);
+      more.setOnClickListener(v -> manage());
       more.setContentDescription(Lang.getString(R.string.MoreChatOptions));
-      actions.addView(more, dp(48), -2);
+      actions.addView(more, new LinearLayout.LayoutParams(dp(48), dp(48)));
     }
     link = text(16, Theme.textLinkColor(), null, null);
     link.setVisibility(View.GONE);
@@ -124,6 +131,7 @@ final class ForumTopicProfileController extends ViewPagerController<Void> {
       if (result == null) return;
       link.setText(result.link);
       link.setOnClickListener(v -> UI.copyText(result.link, R.string.CopiedLink));
+      RippleSupport.setTransparentSelector(link);
       link.setMinHeight(dp(40));
       link.setVisibility(View.VISIBLE);
       if (!result.isPublic) details.addView(text(13, Theme.textDecentColor(), Lang.getString(R.string.OgxForumPrivateLink), null), -1, -2);
