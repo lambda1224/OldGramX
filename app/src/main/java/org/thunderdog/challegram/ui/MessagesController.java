@@ -3094,6 +3094,11 @@ public class MessagesController extends ViewController<MessagesController.Argume
   }
 
   private void scrollToUnreadOrStartMessage () {
+    // The chat-wide unread anchor can belong to a different forum topic.
+    if (messageTopicId instanceof TdApi.MessageTopicForum && messageThread == null) {
+      manager.scrollToStart(false);
+      return;
+    }
     int anchorMode = MessagesManager.getAnchorHighlightMode(tdlib.id(), chat, messageThread);
     if (!manager.hasReturnMessage()) {
       if (!inPreviewMode && !isInForceTouchMode() && anchorMode == MessagesManager.HIGHLIGHT_MODE_UNREAD) {

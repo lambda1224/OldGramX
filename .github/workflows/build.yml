@@ -24,6 +24,7 @@ on:
         options:
           - arm64
           - arm64,arm32
+          - x64
           - all
       build_type:
         description: 'Build type (auto = release if signing secrets are set, otherwise debug)'

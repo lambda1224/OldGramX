@@ -1798,6 +1798,7 @@ public class TdlibUi extends Handler {
     public MessageId highlightMessageId;
 
     public String searchQuery;
+    public boolean openInSearchMode;
     public MessageId foundMessage;
 
     public @Nullable UrlOpenParameters urlOpenParameters;
@@ -2300,6 +2301,9 @@ public class TdlibUi extends Handler {
     }
 
     controller.setShareItem(shareItem);
+    if (params != null && params.openInSearchMode) {
+      controller.addOneShotFocusListener(() -> controller.onMenuItemPressed(R.id.menu_btn_search, null));
+    }
     if (params != null && (params.options & CHAT_OPTION_PASSCODE_UNLOCKED) != 0) {
       controller.addOneShotFocusListener(() -> {
         ViewController<?> prevStackItem = controller.stackItemAt(controller.stackSize() - 2);

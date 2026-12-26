@@ -1,9 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-  <string name="OgxForumAll">All messages</string>
+  <string name="OgxForumAll">View as messages</string>
+  <string name="OgxForumLeaveConfirm">Leave the group “%1$s”?</string>
+  <string name="OgxForumPinned">Pinned topic</string>
+  <string name="OgxForumClosed">Closed topic</string>
+  <string name="OgxForumCreate">Create topic</string>
+  <string name="OgxForumName">Topic name</string>
+  <string name="OgxForumNameLimit">Enter a name between 1 and 128 characters.</string>
+  <string name="OgxForumInviteFailed">Could not add this member. Try sending an invite link.</string>
+  <string name="OgxForumBoosts">Boosts</string>
+  <string name="OgxForumBoostStatus">Level: %1$s\nBoosts: %2$s\nYour boosts: %3$s</string>
+  <string name="OgxForumBoostConfirm">Use one available boost for %1$s?</string>
+  <string name="OgxForumBoost">Boost</string>
+  <string name="OgxForumBoostDone">Group boosted</string>
+  <string name="OgxForumNoBoosts">You have no unused boosts.</string>
   <string name="OgxForumRetry">Could not load topics. Tap to retry</string>
   <string name="OgxForumEmpty">No topics. Tap to refresh</string>
-  <string name="OgxForumMore">Load more topics</string>
   <string name="OgxSettings">OldGramX options</string>
   <string name="GeneralOgxSettings">General</string>
   <string name="InterfaceOgxSettings">Interface</string>

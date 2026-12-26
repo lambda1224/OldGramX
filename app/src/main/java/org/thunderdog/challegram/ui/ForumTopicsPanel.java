@@ -12,8 +12,10 @@ import android.view.MotionEvent;
 import android.view.ViewConfiguration;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.AbsListView;
 import android.widget.BaseAdapter;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.ProgressBar;
@@ -28,11 +30,18 @@ import org.thunderdog.challegram.component.chat.ChatHeaderView;
 import org.thunderdog.challegram.component.chat.MessagesManager;
 import org.thunderdog.challegram.core.Lang;
 import org.thunderdog.challegram.data.ContentPreview;
+import org.thunderdog.challegram.data.TD;
 import org.thunderdog.challegram.component.dialogs.ChatView;
 import org.thunderdog.challegram.unsorted.Settings;
 import org.thunderdog.challegram.telegram.Tdlib;
 import org.thunderdog.challegram.telegram.TdlibUi;
 import org.thunderdog.challegram.theme.Theme;
+import org.thunderdog.challegram.theme.ColorId;
+import org.thunderdog.challegram.theme.ThemeDeprecated;
+import org.thunderdog.challegram.tool.UI;
+import org.thunderdog.challegram.util.HapticMenuHelper;
+import org.thunderdog.challegram.util.SenderPickerDelegate;
+import org.thunderdog.challegram.widget.CircleButton;
 import org.thunderdog.challegram.widget.CustomEmojiTextView;
 import me.vkryl.core.lambda.Destroyable;
 
@@ -54,7 +63,10 @@ final class ForumTopicsPanel extends FrameLayout {
   private final List<TdApi.ForumTopic> topics = new ArrayList<>();
   private final HashSet<Integer> ids = new HashSet<>();
   private TdApi.Chat chat;
-  final ChatHeaderView header;
+  final FrameLayout header;
+  private final ChatHeaderView chatHeader;
+  private final CircleButton create;
+  private final HapticMenuHelper menu;
   private final ListView list;
   private TdApi.ForumTopics cursor;
   private boolean loading, failed, closing, dragging, vertical;
@@ -74,26 +86,202 @@ final class ForumTopicsPanel extends FrameLayout {
     this.chats = chats;
     this.chat = chat;
     slop = ViewConfiguration.get(getContext()).getScaledTouchSlop();
-    header = new ChatHeaderView(getContext(), tdlib, owner);
-    header.initWithController(owner, false);
-    header.setChat(tdlib, chat, null);
+    header = new FrameLayout(getContext());
+    header.setLayoutParams(new LayoutParams(-1, -2));
+    chatHeader = new ChatHeaderView(getContext(), tdlib, owner);
+    chatHeader.initWithController(owner, false);
+    chatHeader.setInnerRightMargin(dp(100));
+    chatHeader.setChat(tdlib, chat, null);
+    header.addView(chatHeader);
+    menu = new HapticMenuHelper(v -> menuItems(), (v, parent, item) -> {
+      handleAction(item.id);
+      return true;
+    }, null, null);
+    addHeaderAction(R.drawable.baseline_search_24, R.string.Search, 48, v -> openAll(true));
+    addHeaderAction(R.drawable.baseline_more_vert_24, R.string.MoreChatOptions, 0, menu::openMenu);
     list = new ListView(getContext());
     list.setBackgroundColor(Theme.fillingColor());
     list.setElevation(dp(4));
     list.setDivider(null);
     list.setAdapter(topicRows);
+    list.setOnScrollListener(new AbsListView.OnScrollListener() {
+      @Override public void onScrollStateChanged (AbsListView view, int state) { }
+
+      @Override public void onScroll (AbsListView view, int first, int visible, int total) {
+        if (cursor != null && !loading && !failed && first + visible >= topics.size() - 5) {
+          list.post(ForumTopicsPanel.this::loadNextIfNeeded);
+        }
+      }
+    });
     list.setOnItemClickListener((parent, view, position, id) -> {
       if (position < topics.size()) openTopic(owner, this.chat, topics.get(position));
-      else if (position == topics.size()) tdlib.ui().openChat(owner, this.chat, new TdlibUi.ChatOpenParameters().keepStack());
-      else if (!loading) loadPage();
+      else if (!loading && (failed || topics.isEmpty())) loadPage();
     });
     LayoutParams params = new LayoutParams(-1, -1);
     params.setMarginStart(ChatView.getLeftPadding(Settings.instance().getChatListMode()) - dp(4));
     addView(list, params);
+    create = new CircleButton(getContext());
+    create.setElevation(dp(6));
+    create.init(R.drawable.ogx_topic_add_24, 48f, 4f, ColorId.circleButtonRegular, ColorId.circleButtonRegularIcon);
+    create.setContentDescription(Lang.getString(R.string.OgxForumCreate));
+    create.setOnClickListener(v -> createTopic());
+    LayoutParams fab = new LayoutParams(dp(56), dp(56), Gravity.END | Gravity.BOTTOM);
+    fab.setMarginEnd(dp(12));
+    fab.bottomMargin = dp(12);
+    addView(create, fab);
+    list.setClipToPadding(false);
     chats.addItemDecoration(selection);
     list.setTranslationX(direction() * chats.getWidth());
+    syncSlide();
     slideTo(0, null);
     refresh();
+  }
+
+  private void addHeaderAction (int icon, int label, int end, OnClickListener listener) {
+    ImageView button = new ImageView(getContext());
+    button.setImageResource(icon);
+    button.setScaleType(ImageView.ScaleType.CENTER);
+    button.setColorFilter(Theme.getColor(ColorId.headerIcon));
+    button.setBackgroundResource(ThemeDeprecated.headerSelector());
+    button.setContentDescription(Lang.getString(label));
+    button.setOnClickListener(listener);
+    LayoutParams params = new LayoutParams(dp(48), dp(48), Gravity.BOTTOM | Gravity.END);
+    params.setMarginEnd(dp(end));
+    params.bottomMargin = dp(4);
+    header.addView(button, params);
+  }
+
+  private boolean canCreate () {
+    TdApi.ChatMemberStatus status = tdlib.chatStatus(chat.id);
+    if (!TD.isMember(status, false)) return false;
+    if (status instanceof TdApi.ChatMemberStatusCreator) return true;
+    if (status instanceof TdApi.ChatMemberStatusAdministrator admin && admin.rights.canManageTopics) return true;
+    if (status instanceof TdApi.ChatMemberStatusRestricted restricted && !restricted.permissions.canCreateTopics) return false;
+    return chat.permissions.canCreateTopics;
+  }
+
+  private void updateActions () {
+    TdApi.Chat current = tdlib.chat(chat.id);
+    if (current != null) chat = current;
+    boolean visible = canCreate();
+    create.setVisibility(visible ? VISIBLE : GONE);
+    list.setPadding(0, 0, 0, visible ? dp(72) : 0);
+  }
+
+  private List<HapticMenuHelper.MenuItem> menuItems () {
+    updateActions();
+    List<HapticMenuHelper.MenuItem> items = new ArrayList<>();
+    items.add(new HapticMenuHelper.MenuItem(R.string.OgxForumAll, Lang.getString(R.string.OgxForumAll), R.drawable.baseline_chat_bubble_24));
+    if (tdlib.canInviteUsers(chat)) {
+      items.add(new HapticMenuHelper.MenuItem(R.string.AddMember, Lang.getString(R.string.AddMember), R.drawable.baseline_person_add_24));
+    }
+    items.add(new HapticMenuHelper.MenuItem(R.string.OgxForumBoosts, Lang.getString(R.string.OgxForumBoosts), R.drawable.baseline_flash_on_24));
+    if (canCreate()) {
+      items.add(new HapticMenuHelper.MenuItem(R.string.OgxForumCreate, Lang.getString(R.string.OgxForumCreate), R.drawable.ogx_topic_add_24));
+    }
+    if (TD.isMember(tdlib.chatStatus(chat.id), false)) {
+      items.add(new HapticMenuHelper.MenuItem(R.string.LeaveMegaMenu, Lang.getString(R.string.LeaveMegaMenu), R.drawable.baseline_exit_to_app_24));
+    }
+    return items;
+  }
+
+  private void handleAction (int id) {
+    if (closing) return;
+    if (id == R.string.OgxForumAll) openAll(false);
+    else if (id == R.string.AddMember) addMember();
+    else if (id == R.string.OgxForumBoosts) showBoosts();
+    else if (id == R.string.OgxForumCreate) createTopic();
+    else if (id == R.string.LeaveMegaMenu) {
+      long chatId = chat.id;
+      String prompt = Lang.getString(R.string.OgxForumLeaveConfirm, chat.title);
+      if (tdlib.chatStatus(chatId) instanceof TdApi.ChatMemberStatusAdministrator) {
+        prompt += "\n\n" + Lang.getString(R.string.LeaveChatAdminHint);
+      }
+      owner.showConfirm(prompt, Lang.getString(R.string.LeaveDoneGroup), () -> {
+        tdlib.send(new TdApi.LeaveChat(chatId), (ok, error) -> owner.runOnUiThreadOptional(() -> {
+          if (error != null) UI.showError(error);
+          else if (!closing && chat.id == chatId) owner.closeForum();
+        }));
+      });
+    }
+  }
+
+  private void openAll (boolean search) {
+    TdlibUi.ChatOpenParameters params = new TdlibUi.ChatOpenParameters().keepStack();
+    params.openInSearchMode = search;
+    tdlib.ui().openChat(owner, chat, params);
+  }
+
+  private void createTopic () {
+    if (closing || !canCreate()) return;
+    long chatId = chat.id;
+    owner.openInputAlert(Lang.getString(R.string.OgxForumCreate), Lang.getString(R.string.OgxForumName),
+      R.string.OgxForumCreate, R.string.Cancel, null, (input, value) -> {
+        String name = value.trim();
+        if (name.isEmpty() || name.codePointCount(0, name.length()) > 128) {
+          UI.showToast(R.string.OgxForumNameLimit, android.widget.Toast.LENGTH_SHORT);
+          return false;
+        }
+        if (closing || chat.id != chatId || !canCreate()) return true;
+        tdlib.send(new TdApi.CreateForumTopic(chatId, name, false, new TdApi.ForumTopicIcon(0x6FB9F0, 0)),
+          (info, error) -> owner.runOnUiThreadOptional(() -> {
+            if (error != null) UI.showError(error);
+            else if (!closing && chat.id == chatId) refresh();
+          }));
+        return true;
+      }, true);
+  }
+
+  private void addMember () {
+    long chatId = chat.id;
+    ContactsController picker = new ContactsController(getContext(), tdlib);
+    picker.initWithMode(ContactsController.MODE_ADD_MEMBER);
+    picker.setChatTitle(R.string.AddMember, chat.title);
+    picker.setAllowChats(false, false);
+    picker.setAllowBots(true);
+    picker.setArguments(new ContactsController.Args((SenderPickerDelegate) (context, view, sender) -> {
+      if (sender instanceof TdApi.MessageSenderUser user) {
+        context.showConfirm(Lang.getString(R.string.AddToTheGroup, tdlib.senderName(sender)), Lang.getString(R.string.Add), () -> {
+          tdlib.send(new TdApi.AddChatMember(chatId, user.userId, 0), (result, error) -> context.runOnUiThreadOptional(() -> {
+            if (error != null) UI.showError(error);
+            else if (result.failedToAddMembers.length > 0) context.openAlert(R.string.AddMember, R.string.OgxForumInviteFailed);
+            else if (context.isFocused()) context.navigateBack();
+          }));
+        });
+      }
+      return false;
+    }));
+    owner.navigateTo(picker);
+  }
+
+  private void showBoosts () {
+    long chatId = chat.id;
+    tdlib.send(new TdApi.GetChatBoostStatus(chatId), (status, error) -> owner.runOnUiThreadOptional(() -> {
+      if (closing || chat.id != chatId || !owner.isFocused()) return;
+      if (error != null) {
+        UI.showError(error);
+        return;
+      }
+      String summary = Lang.getString(R.string.OgxForumBoostStatus, status.level, status.boostCount, status.appliedSlotIds.length);
+      tdlib.send(new TdApi.GetAvailableChatBoostSlots(), (slots, slotError) -> owner.runOnUiThreadOptional(() -> {
+        if (closing || chat.id != chatId || !owner.isFocused()) return;
+        if (slotError != null) {
+          UI.showError(slotError);
+          return;
+        }
+        for (TdApi.ChatBoostSlot slot : slots.slots) {
+          if (slot.currentlyBoostedChatId != 0) continue;
+          owner.showConfirm(summary + "\n\n" + Lang.getString(R.string.OgxForumBoostConfirm, chat.title), Lang.getString(R.string.OgxForumBoost), () -> {
+            tdlib.send(new TdApi.BoostChat(chatId, new int[]{slot.slotId}), (result, boostError) -> owner.runOnUiThreadOptional(() -> {
+              if (boostError != null) UI.showError(boostError);
+              else UI.showToast(R.string.OgxForumBoostDone, android.widget.Toast.LENGTH_SHORT);
+            }));
+          });
+          return;
+        }
+        owner.openAlert(R.string.OgxForumBoosts, summary + "\n\n" + Lang.getString(R.string.OgxForumNoBoosts));
+      }));
+    }));
   }
 
   private final RecyclerView.ItemDecoration selection = new RecyclerView.ItemDecoration() {
@@ -115,7 +303,7 @@ final class ForumTopicsPanel extends FrameLayout {
       return;
     }
     chat = next;
-    header.setChat(tdlib, chat, null);
+    chatHeader.setChat(tdlib, chat, null);
     chats.invalidate();
     refresh();
   }
@@ -124,7 +312,12 @@ final class ForumTopicsPanel extends FrameLayout {
 
   private void slideTo (float x, Runnable end) {
     list.animate().translationX(x).setDuration(220).setInterpolator(new DecelerateInterpolator())
-      .setUpdateListener(a -> invalidate()).withEndAction(end).start();
+      .setUpdateListener(a -> syncSlide()).withEndAction(end).start();
+  }
+
+  private void syncSlide () {
+    create.setTranslationX(list.getTranslationX());
+    invalidate();
   }
 
   @Override protected void dispatchDraw (Canvas canvas) {
@@ -168,7 +361,7 @@ final class ForumTopicsPanel extends FrameLayout {
     float distance = Math.max(0, (e.getX() - downX) * direction());
     if (e.getActionMasked() == MotionEvent.ACTION_MOVE) {
       list.setTranslationX(direction() * distance);
-      invalidate();
+      syncSlide();
     } else if (e.getActionMasked() == MotionEvent.ACTION_UP || e.getActionMasked() == MotionEvent.ACTION_CANCEL) {
       dragging = false;
       if (e.getActionMasked() != MotionEvent.ACTION_UP || distance < list.getWidth() / 4f || !owner.closeForum()) slideTo(0, null);
@@ -179,6 +372,7 @@ final class ForumTopicsPanel extends FrameLayout {
   void dismiss (boolean animated) {
     if (closing) return;
     closing = true;
+    menu.hideMenu();
     generation++;
     chats.removeItemDecoration(selection);
     Runnable finish = () -> {
@@ -186,7 +380,8 @@ final class ForumTopicsPanel extends FrameLayout {
       list.setAdapter(null);
       for (CustomEmojiTextView icon : icons) icon.performDestroy();
       icons.clear();
-      header.performDestroy();
+      create.performDestroy();
+      chatHeader.performDestroy();
     };
     if (animated) slideTo(direction() * list.getWidth(), finish);
     else {
@@ -208,16 +403,25 @@ final class ForumTopicsPanel extends FrameLayout {
   }
 
   void onReturn () {
+    updateActions();
     if (!loading && cursor == null && topics.size() <= 50) loadPage();
   }
 
   private void refresh () {
+    updateActions();
     generation++;
     topics.clear();
     ids.clear();
     cursor = null;
     list.setSelection(0);
     loadPage();
+  }
+
+  private void loadNextIfNeeded () {
+    if (!closing && !loading && !failed && cursor != null &&
+        (topics.isEmpty() || list.getLastVisiblePosition() >= topics.size() - 6)) {
+      loadPage();
+    }
   }
 
   private void loadPage () {
@@ -237,12 +441,14 @@ final class ForumTopicsPanel extends FrameLayout {
           ids.clear();
           topics.clear();
         }
+        int previousCount = ids.size();
         for (TdApi.ForumTopic topic : page.topics) {
-          if (!topic.info.isHidden && ids.add(topic.info.forumTopicId)) topics.add(topic);
+          if (ids.add(topic.info.forumTopicId) && !topic.info.isHidden) topics.add(topic);
         }
         boolean advanced = start == null || start.nextOffsetDate != page.nextOffsetDate ||
           start.nextOffsetMessageId != page.nextOffsetMessageId || start.nextOffsetForumTopicId != page.nextOffsetForumTopicId;
-        cursor = advanced && page.nextOffsetForumTopicId != 0 ? page : null;
+        cursor = advanced && ids.size() > previousCount && page.nextOffsetForumTopicId != 0 ? page : null;
+        if (cursor != null) list.post(this::loadNextIfNeeded);
       }
       topicRows.notifyDataSetChanged();
     }));
@@ -272,7 +478,7 @@ final class ForumTopicsPanel extends FrameLayout {
 
   private final BaseAdapter topicRows = new BaseAdapter() {
     @Override public int getCount () {
-      return topics.size() + (loading || failed || cursor != null || topics.isEmpty() ? 2 : 1);
+      return topics.size() + (failed || topics.isEmpty() ? 1 : 0);
     }
     @Override public TdApi.ForumTopic getItem (int i) { return i < topics.size() ? topics.get(i) : null; }
     @Override public long getItemId (int i) { return i; }
@@ -284,12 +490,11 @@ final class ForumTopicsPanel extends FrameLayout {
         row.bind(getItem(i));
         return row;
       }
-      if (i > topics.size() && loading) return new ProgressBar(getContext());
+      if (loading || (!failed && cursor != null)) return new ProgressBar(getContext());
       TextView link = label(15, Theme.textLinkColor());
       link.setSingleLine(false);
       link.setPadding(dp(14), dp(14), dp(14), dp(14));
-      link.setText(Lang.getString(i == topics.size() ? R.string.OgxForumAll : failed ? R.string.OgxForumRetry :
-        cursor == null ? R.string.OgxForumEmpty : R.string.OgxForumMore));
+      link.setText(Lang.getString(failed ? R.string.OgxForumRetry : R.string.OgxForumEmpty));
       return link;
     }
   };
@@ -298,8 +503,19 @@ final class ForumTopicsPanel extends FrameLayout {
     final CustomEmojiTextView icon = new CustomEmojiTextView(getContext(), tdlib);
     final TextView title = label(16, Theme.textAccentColor());
     final TextView time = label(12, Theme.textDecentColor());
+    final ImageView pin = statusIcon(R.drawable.deproko_baseline_pin_16, R.string.OgxForumPinned);
+    final ImageView lock = statusIcon(R.drawable.baseline_lock_14, R.string.OgxForumClosed);
     final TextView preview = label(15, Theme.textDecentColor());
     final TextView unread = badge();
+
+    private ImageView statusIcon (int drawable, int description) {
+      ImageView image = new ImageView(getContext());
+      image.setImageResource(drawable);
+      image.setScaleType(ImageView.ScaleType.CENTER);
+      image.setColorFilter(Theme.textDecentColor());
+      image.setContentDescription(Lang.getString(description));
+      return image;
+    }
 
     TopicRow () {
       super(ForumTopicsPanel.this.getContext());
@@ -314,6 +530,8 @@ final class ForumTopicsPanel extends FrameLayout {
       LinearLayout top = new LinearLayout(getContext());
       top.addView(icon, dp(23), -1);
       top.addView(title, new LinearLayout.LayoutParams(0, -1, 1));
+      top.addView(pin, dp(20), -1);
+      top.addView(lock, dp(18), -1);
       top.addView(time, -2, -1);
       addView(top, -1, dp(24));
       LinearLayout bottom = new LinearLayout(getContext());
@@ -332,8 +550,9 @@ final class ForumTopicsPanel extends FrameLayout {
       TdApi.Message last = topic.lastMessage;
       bindIcon(topic.info);
       title.setText(topic.info.name);
-      time.setText((topic.isPinned ? "📌 " : "") + (topic.info.isClosed ? "🔒 " : "") +
-        (last == null ? "" : Lang.timeOrDateShort(last.date, TimeUnit.SECONDS)));
+      pin.setVisibility(topic.isPinned ? VISIBLE : GONE);
+      lock.setVisibility(topic.info.isClosed ? VISIBLE : GONE);
+      time.setText(last == null ? "" : Lang.timeOrDateShort(last.date, TimeUnit.SECONDS));
       unread.setVisibility(topic.unreadCount > 0 ? VISIBLE : GONE);
       unread.setText(String.valueOf(topic.unreadCount));
       if (last == null) {

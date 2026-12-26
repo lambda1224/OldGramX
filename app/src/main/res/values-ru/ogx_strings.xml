@@ -1,9 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-  <string name="OgxForumAll">Все сообщения</string>
+  <string name="OgxForumAll">Единый чат</string>
+  <string name="OgxForumLeaveConfirm">Покинуть группу «%1$s»?</string>
+  <string name="OgxForumPinned">Закреплённая тема</string>
+  <string name="OgxForumClosed">Закрытая тема</string>
+  <string name="OgxForumCreate">Создать тему</string>
+  <string name="OgxForumName">Название темы</string>
+  <string name="OgxForumNameLimit">Введите название длиной от 1 до 128 символов.</string>
+  <string name="OgxForumInviteFailed">Не удалось добавить участника. Попробуйте отправить ссылку-приглашение.</string>
+  <string name="OgxForumBoosts">Голоса</string>
+  <string name="OgxForumBoostStatus">Уровень: %1$s\nГолоса: %2$s\nВаши голоса: %3$s</string>
+  <string name="OgxForumBoostConfirm">Отдать один свободный голос группе «%1$s»?</string>
+  <string name="OgxForumBoost">Проголосовать</string>
+  <string name="OgxForumBoostDone">Голос отдан</string>
+  <string name="OgxForumNoBoosts">У вас нет свободных голосов.</string>
   <string name="OgxForumRetry">Не удалось загрузить темы. Нажмите для повтора</string>
   <string name="OgxForumEmpty">Нет тем. Нажмите для обновления</string>
-  <string name="OgxForumMore">Загрузить ещё темы</string>
   <string name="OgxSettings">Настройки OldGramX</string>
   <string name="GeneralOgxSettings">Основные</string>
   <string name="InterfaceOgxSettings">Оформление</string>

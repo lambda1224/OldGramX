@@ -1630,7 +1630,10 @@ public class MessagesLoader implements Client.ResultHandler {
 
         final boolean canLoadMore = loadingLocal || (totalCount != 0 && getChatId() != 0);
         canLoadTop = specialMode != SPECIAL_MODE_SCHEDULED && (scrollMessageId == null || !scrollMessageId.isHistoryStart()) && canLoadMore && !isLoadingFromThreadStart(scrollMessageId);
-        canLoadBottom = specialMode != SPECIAL_MODE_SCHEDULED && (scrollMessageId == null || !scrollMessageId.isHistoryEnd()) && canLoadMore && suitableMessage != null && !isEndReached(new MessageId(suitableMessage.getChatId(), suitableMessage.getId()));
+        // GetForumTopicHistory from 0 already includes the latest message in this topic.
+        boolean atTopicEnd = topicId instanceof TdApi.MessageTopicForum && messageThread == null &&
+          specialMode == SPECIAL_MODE_NONE && !hasSearchFilter() && lastFromMessageId != null && lastFromMessageId.getMessageId() == 0;
+        canLoadBottom = !atTopicEnd && specialMode != SPECIAL_MODE_SCHEDULED && (scrollMessageId == null || !scrollMessageId.isHistoryEnd()) && canLoadMore && suitableMessage != null && !isEndReached(new MessageId(suitableMessage.getChatId(), suitableMessage.getId()));
 
         if (Log.isEnabled(Log.TAG_MESSAGES_LOADER)) {
           Log.i(Log.TAG_MESSAGES_LOADER, "Received initial chunk, startTop:%s startBottom:%s canLoadTop:%b canLoadBottom:%b", getStartTop(), getStartBottom(), canLoadTop, canLoadBottom);
