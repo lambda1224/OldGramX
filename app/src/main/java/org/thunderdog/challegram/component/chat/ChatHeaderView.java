@@ -90,7 +90,20 @@ public class ChatHeaderView extends ComplexHeaderView {
     }
     canvas.save();
     canvas.translate(avatar.getLeft(), avatar.getTop());
-    forumIcon.draw(canvas);
+    if (topic.info.icon != null && topic.info.icon.customEmojiId != 0) {
+      forumIcon.draw(canvas);
+    } else {
+      // This detached view has no window to resolve TextView's scrolling and text layout.
+      android.graphics.drawable.Drawable background = forumIcon.getBackground();
+      if (background != null) {
+        background.setBounds(0, 0, size, size);
+        background.draw(canvas);
+      }
+      android.graphics.Paint paint = forumIcon.getPaint();
+      paint.setColor(forumIcon.getCurrentTextColor());
+      String initial = forumIcon.getText().toString();
+      canvas.drawText(initial, (size - paint.measureText(initial)) / 2f, (size - paint.ascent() - paint.descent()) / 2f, paint);
+    }
     canvas.restore();
     return true;
   }
