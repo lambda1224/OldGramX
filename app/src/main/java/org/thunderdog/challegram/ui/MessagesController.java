@@ -588,7 +588,7 @@ public class MessagesController extends ViewController<MessagesController.Argume
     } else if (areScheduled) {
       headerCell.setForcedSubtitle(Lang.lowercase(Lang.getString(isSelfChat() ? R.string.Reminders : R.string.ScheduledMessages)));
     } else if (getArguments() != null && getArguments().forumTopic != null) {
-      headerCell.setForcedSubtitle(getArguments().forumTopic.info.name);
+      headerCell.setForcedSubtitle(chat.title);
     } else {
       headerCell.setForcedSubtitle(null);
     }
@@ -1985,7 +1985,9 @@ public class MessagesController extends ViewController<MessagesController.Argume
           ((ViewPagerController<?>) parent).onPagerItemClick(index);
         }
       } else {
-        if (messageThread != null && messageThread.getChatId() != messageThread.getContextChatId()) {
+        if (isForumHeader() && getArgumentsStrict().forumTopic != null) {
+          navigateTo(new ForumTopicProfileController(context, tdlib, chat, getArgumentsStrict().forumTopic));
+        } else if (messageThread != null && messageThread.getChatId() != messageThread.getContextChatId()) {
           TdApi.Chat contextChat = tdlib.chatSync(messageThread.getContextChatId());
           if (contextChat != null) {
             openChatProfile(contextChat);
@@ -2904,6 +2906,7 @@ public class MessagesController extends ViewController<MessagesController.Argume
       headerCell.setCallback(areScheduled ? null : this);
     }
     TdApi.Chat headerChat = messageThread != null ? tdlib.chatSync(messageThread.getContextChatId()) : null;
+    headerCell.setForumTopic(isForumHeader() ? getArgumentsStrict().forumTopic : null);
     headerCell.setChat(tdlib, headerChat != null ? headerChat : chat, messageThread);
 
     if (inPreviewMode) {
@@ -4133,9 +4136,32 @@ public class MessagesController extends ViewController<MessagesController.Argume
     return true;
   }
 
+  private boolean isForumHeader () {
+    return previewMode == PREVIEW_MODE_NONE && !areScheduled && messageThread == null &&
+      messageTopicId instanceof TdApi.MessageTopicForum && getArguments() != null && chat != null;
+  }
+
+  private void updateForumHeader () {
+    if (!isForumHeader()) return;
+    Arguments args = getArgumentsStrict();
+    int id = ((TdApi.MessageTopicForum) messageTopicId).forumTopicId;
+    if (args.forumTopic != null) headerCell.setForumTopic(args.forumTopic);
+    tdlib.send(new TdApi.GetForumTopic(chat.id, id), (topic, error) -> runOnUiThreadOptional(() -> {
+      if (getArguments() != args || !isForumHeader() || topic == null) return;
+      args.forumTopic = topic;
+      headerCell.setForumTopic(topic);
+      headerCell.setChat(tdlib, chat, null);
+    }));
+    tdlib.send(new TdApi.SearchChatMessages(chat.id, messageTopicId, "", null, 0, 0, 1, null), (result, error) -> runOnUiThreadOptional(() -> {
+      if (getArguments() != args || !isForumHeader()) return;
+      headerCell.setForcedSubtitle(result != null && result.totalCount >= 0 ? Lang.plural(R.string.xMessages, result.totalCount) : chat.title);
+    }));
+  }
+
   @Override
   public void onFocus () {
     super.onFocus();
+    updateForumHeader();
     if (promptDraftPrefillOnFocus) {
       promptDraftPrefillOnFocus = false;
       fillDraft(this.fillDraft, true);
@@ -4510,6 +4536,7 @@ public class MessagesController extends ViewController<MessagesController.Argume
     setSearchTransformFactor(0f, false);
 
     if (headerCell != null) {
+      headerCell.setForumTopic(null);
       headerCell.pause();
     }
 
@@ -11407,7 +11434,7 @@ public class MessagesController extends ViewController<MessagesController.Argume
   @Override
   public void onChatTitleChanged (final long chatId, final String title) {
     runOnUiThreadOptional(() -> {
-      if (getHeaderChatId() == chatId) {
+      if (getHeaderChatId() == chatId && !isForumHeader()) {
         headerCell.setTitle(title);
       }
     });

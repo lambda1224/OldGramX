@@ -4,8 +4,6 @@ import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
-import android.text.SpannableString;
-import android.text.Spanned;
 import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.MotionEvent;
@@ -47,8 +45,8 @@ import org.thunderdog.challegram.util.HapticMenuHelper;
 import org.thunderdog.challegram.util.SenderPickerDelegate;
 import org.thunderdog.challegram.widget.CircleButton;
 import org.thunderdog.challegram.widget.CustomEmojiTextView;
+import org.thunderdog.challegram.widget.ForumIconView;
 import org.thunderdog.challegram.widget.SparseDrawableView;
-import me.vkryl.core.lambda.Destroyable;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -566,7 +564,7 @@ final class ForumTopicsPanel extends FrameLayout {
   }
 
   private final class TopicRow extends LinearLayout {
-    final CustomEmojiTextView icon = new CustomEmojiTextView(getContext(), tdlib);
+    final ForumIconView icon = new ForumIconView(getContext(), tdlib, 23);
     final TextView title = label(17, Theme.textAccentColor());
     final TextView time = label(12, Theme.textDecentColor());
     final ImageView pin = statusIcon(R.drawable.deproko_baseline_pin_16, R.string.OgxForumPinned);
@@ -589,23 +587,22 @@ final class ForumTopicsPanel extends FrameLayout {
     TopicRow () {
       super(ForumTopicsPanel.this.getContext());
       icons.add(icon);
-      icon.setGravity(Gravity.CENTER);
-      icon.setTextSize(15);
-      icon.setSingleLine();
-      icon.setIncludeFontPadding(false);
       setOrientation(VERTICAL);
       setPadding(dp(14), dp(8), dp(12), 0);
       title.setTypeface(Typeface.DEFAULT_BOLD);
       LinearLayout top = new LinearLayout(getContext());
       top.setBaselineAligned(false);
-      top.addView(icon, dp(23), -1);
+      top.addView(icon, dp(23), dp(24));
+      title.setSingleLine(false);
+      title.setMaxLines(2);
+      title.setMinHeight(dp(24));
       title.setPaddingRelative(dp(4), 0, dp(4), 0);
-      top.addView(title, new LinearLayout.LayoutParams(0, -1, 1));
-      top.addView(checks, dp(26), -1);
-      top.addView(pin, dp(20), -1);
-      top.addView(lock, dp(18), -1);
-      top.addView(time, -2, -1);
-      addView(top, -1, dp(24));
+      top.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
+      top.addView(checks, dp(26), dp(24));
+      top.addView(pin, dp(20), dp(24));
+      top.addView(lock, dp(18), dp(24));
+      top.addView(time, -2, dp(24));
+      addView(top, -1, -2);
       LinearLayout bottom = new LinearLayout(getContext());
       bottom.setBaselineAligned(false);
       bottom.setGravity(Gravity.CENTER_VERTICAL);
@@ -631,7 +628,7 @@ final class ForumTopicsPanel extends FrameLayout {
 
     void bind (TdApi.ForumTopic topic) {
       TdApi.Message last = topic.lastMessage;
-      bindIcon(topic.info);
+      icon.bind(topic.info);
       title.setText(topic.info.name);
       pin.setVisibility(topic.isPinned ? VISIBLE : GONE);
       lock.setVisibility(topic.info.isClosed ? VISIBLE : GONE);
@@ -659,34 +656,6 @@ final class ForumTopicsPanel extends FrameLayout {
         preview.setTextColor(content.isTranslatable || (content.placeholderText != 0 && Td.isEmpty(content.formattedText)) ?
           Theme.textLinkColor() : Theme.textDecentColor());
         preview.setText(content.buildText(media != null));
-      }
-    }
-    private long emojiId;
-    private void bindIcon (TdApi.ForumTopicInfo info) {
-      long id = info.icon != null ? info.icon.customEmojiId : 0;
-      if (id != 0 && id == emojiId) return;
-      if (icon.getText() instanceof Spanned old) {
-        for (Destroyable span : old.getSpans(0, old.length(), Destroyable.class)) span.performDestroy();
-      }
-      emojiId = id;
-      icon.setBackground(null);
-      icon.setTextSize(15);
-      icon.setTextColor(Theme.iconColor());
-      if (id != 0) {
-        SpannableString emoji = new SpannableString("💬");
-        emoji.setSpan(icon.onCreateNewSpan(emoji, null, id), 0, emoji.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        icon.setText(emoji);
-      } else if (info.isGeneral) {
-        icon.setText("#");
-      } else {
-        GradientDrawable bubble = new GradientDrawable();
-        bubble.setColor(info.icon == null ? Theme.textLinkColor() : 0xff000000 | info.icon.color);
-        float r = dp(9);
-        bubble.setCornerRadii(new float[]{r,r,r,r,r,r,0,0});
-        icon.setBackground(new android.graphics.drawable.InsetDrawable(bubble, dp(3)));
-        icon.setTextSize(11);
-        icon.setTextColor(0xffffffff);
-        icon.setText(TextUtils.isEmpty(info.name) ? "" : info.name.substring(0, info.name.offsetByCodePoints(0, 1)));
       }
     }
   }

@@ -25,6 +25,7 @@ import org.thunderdog.challegram.loader.AvatarReceiver;
 import org.thunderdog.challegram.navigation.ComplexHeaderView;
 import org.thunderdog.challegram.navigation.HeaderView;
 import org.thunderdog.challegram.navigation.ViewController;
+import org.thunderdog.challegram.widget.ForumIconView;
 import org.thunderdog.challegram.telegram.Tdlib;
 import org.thunderdog.challegram.theme.ThemeDeprecated;
 import org.thunderdog.challegram.tool.Screen;
@@ -41,6 +42,7 @@ public class ChatHeaderView extends ComplexHeaderView {
 
   public ChatHeaderView (Context context, Tdlib tdlib, @Nullable ViewController<?> parent) {
     super(context, tdlib, parent);
+    this.tdlib = tdlib;
     setPhotoOpenDisabled(true);
     setOnClickListener(v -> {
       if (callback != null) {
@@ -53,6 +55,50 @@ public class ChatHeaderView extends ComplexHeaderView {
   }
 
   private CharSequence forcedSubtitle;
+  private ForumIconView forumIcon;
+  private TdApi.ForumTopic topic;
+
+  public void setForumTopic (TdApi.ForumTopic next) {
+    topic = next;
+    if (next == null) {
+      if (forumIcon != null) forumIcon.performDestroy();
+      forumIcon = null;
+    } else {
+      if (forumIcon == null) {
+        forumIcon = new ForumIconView(getContext(), tdlib, 40) {
+          @Override public void invalidate () {
+            super.invalidate();
+            ChatHeaderView.this.invalidate();
+          }
+        };
+      }
+      forumIcon.bind(next.info);
+      setTitle(next.info.name);
+      setShowMute(next.notificationSettings.useDefaultMuteFor ? tdlib.chatNeedsMuteIcon(next.info.chatId) : next.notificationSettings.muteFor > 0);
+    }
+    invalidate();
+  }
+
+  @Override protected boolean drawCustomAvatar (android.graphics.Canvas canvas, AvatarReceiver avatar) {
+    if (forumIcon == null) return false;
+    int size = avatar.getRight() - avatar.getLeft();
+    if (size <= 0) return true;
+    if (forumIcon.isLayoutRequested() || forumIcon.getWidth() != size) {
+      int spec = MeasureSpec.makeMeasureSpec(size, MeasureSpec.EXACTLY);
+      forumIcon.measure(spec, spec);
+      forumIcon.layout(0, 0, size, size);
+    }
+    canvas.save();
+    canvas.translate(avatar.getLeft(), avatar.getTop());
+    forumIcon.draw(canvas);
+    canvas.restore();
+    return true;
+  }
+
+  @Override public void performDestroy () {
+    setForumTopic(null);
+    super.performDestroy();
+  }
 
   public void setForcedSubtitle (CharSequence subtitle) {
     if (!StringUtils.equalsOrBothEmpty(forcedSubtitle, subtitle)) {
@@ -104,7 +150,18 @@ public class ChatHeaderView extends ComplexHeaderView {
     setShowFake(tdlib.chatFake(chat));
     setShowMute(tdlib.chatNeedsMuteIcon(chat));
     setShowLock(ChatId.isSecret(chat.id));
-    if (messageThread != null) {
+    if (topic != null && topic.info.chatId == chat.id) {
+      getAvatarReceiver().clear();
+      setShowVerify(false);
+      setShowScam(false);
+      setShowFake(false);
+      setEmojiStatus(null);
+      setShowMute(topic.notificationSettings.useDefaultMuteFor ? tdlib.chatNeedsMuteIcon(chat) : topic.notificationSettings.muteFor > 0);
+      setText(topic.info.name, forcedSubtitle);
+      setExpandedSubtitle(null);
+      setUseRedHighlight(false);
+      attachChatStatus(chat.id, new TdApi.MessageTopicForum(topic.info.forumTopicId));
+    } else if (messageThread != null) {
       setEmojiStatus(null);
       setText(messageThread.chatHeaderTitle(), !StringUtils.isEmpty(forcedSubtitle) ? forcedSubtitle : messageThread.chatHeaderSubtitle());
       setExpandedSubtitle(null);

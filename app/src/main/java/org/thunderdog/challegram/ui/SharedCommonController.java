@@ -272,12 +272,12 @@ public class SharedCommonController extends SharedBaseController<InlineResult<?>
       throw new IllegalArgumentException();
     }
 
-    return new TGPlayerController.PlayList(out, foundIndex).setPlayListFlags(TGPlayerController.PLAYLIST_FLAG_REVERSE).setSearchQuery(query);
+    return new TGPlayerController.PlayList(out, foundIndex).setPlayListFlags(TGPlayerController.PLAYLIST_FLAG_REVERSE).setSearchQuery(query).setTopicId(topicId);
   }
 
   @Override
   public boolean wouldReusePlayList (TdApi.Message fromMessage, boolean isReverse, boolean hasAltered, List<TdApi.Message> trackList, long playListChatId) {
-    return playListChatId != 0 && playListChatId == fromMessage.chatId && isReverse;
+    return topicId == null && playListChatId != 0 && playListChatId == fromMessage.chatId && isReverse;
   }
 
   @Override

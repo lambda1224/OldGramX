@@ -932,6 +932,7 @@ public abstract class SharedBaseController <T extends MessageSourceProvider> ext
 
   @Override
   public final boolean onLongClick (View v) {
+    if (parent == null && alternateParent == null && topicId instanceof TdApi.MessageTopicForum) return false;
     RecyclerView.ViewHolder holder = recyclerView.getChildViewHolder(v);
     if (holder != null && holder instanceof SettingHolder) {
       Object tag = v.getTag();
@@ -1026,6 +1027,7 @@ public abstract class SharedBaseController <T extends MessageSourceProvider> ext
 
   @SuppressWarnings("unchecked")
   protected final void toggleSelected (ListItem item) {
+    if (parent == null && alternateParent == null && topicId instanceof TdApi.MessageTopicForum) return;
     final long messageId = item.getLongId();
 
     final T data = (T) item.getData();
@@ -1216,6 +1218,7 @@ public abstract class SharedBaseController <T extends MessageSourceProvider> ext
   }
 
   public void addMessage (TdApi.Message message) {
+    if (topicId instanceof TdApi.MessageTopicForum && !Td.matchesTopic(message.topicId, topicId)) return;
     if (!ProfileController.filterMediaMessage(message) || chatId != message.chatId || !supportsMessageContent()) {
       return;
     }
@@ -1602,6 +1605,7 @@ public abstract class SharedBaseController <T extends MessageSourceProvider> ext
   @Override
   public void modifyMediaArguments (Object cause, MediaViewController.Args args) {
     args.delegate = this;
+    if (topicId != null) args.setTopicId(topicId);
   }
 
   private final MediaViewThumbLocation location = new MediaViewThumbLocation();

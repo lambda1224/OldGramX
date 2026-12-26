@@ -872,10 +872,12 @@ public class ComplexHeaderView extends BaseView implements RtlCheckListener, Sti
       final float textScaleFactor = MathUtils.fromTo(1f + scaleFactor * .1f, avatarTextScale, avatarExpandFactor);
 
       layoutReceiver();
-      if (receiver.needPlaceholder()) {
-        receiver.drawPlaceholderRounded(c, receiver.getDisplayRadius(), Theme.headerPlaceholderColor());
+      if (!drawCustomAvatar(c, receiver)) {
+        if (receiver.needPlaceholder()) {
+          receiver.drawPlaceholderRounded(c, receiver.getDisplayRadius(), Theme.headerPlaceholderColor());
+        }
+        receiver.draw(c);
       }
-      receiver.draw(c);
       if (avatarExpandFactor > 0f && receiver.getRequestedPlaceholder() == null) {
         getTopShadow().setAlpha((int) (255f * .8f * avatarExpandFactor));
         getTopShadow().draw(c);
@@ -1228,6 +1230,10 @@ public class ComplexHeaderView extends BaseView implements RtlCheckListener, Sti
   public boolean needsForceTouch (BaseView v, float x, float y) {
     int bound = Screen.dp(6f);
     return (receiver.getRequestedChatPhoto() != null || receiver.getRequestedProfilePhoto() != null || receiver.getRequestedChatPhotoInfo() != null) && x >= receiver.getLeft() - bound && x < receiver.getRight() + bound && y >= receiver.getTop() - bound && y < receiver.getBottom() + bound;
+  }
+
+  protected boolean drawCustomAvatar (Canvas canvas, AvatarReceiver avatar) {
+    return false;
   }
 
   public AvatarReceiver getAvatarReceiver () {

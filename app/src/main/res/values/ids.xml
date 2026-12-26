@@ -125,6 +125,7 @@
 
   <item type="id" name="controller_msgTranslate" />
   <item type="id" name="controller_simplePager" />
+  <item type="id" name="controller_forumTopicProfile" />
   <item type="id" name="controller_logOut" />
   <item type="id" name="controller_editLanguage" />
   <item type="id" name="controller_editChatLink" />

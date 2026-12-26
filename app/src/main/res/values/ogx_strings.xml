@@ -202,4 +202,9 @@
   <string name="TgWsProxyResetDefaults">Reset settings to defaults</string>
   <string name="TgWsProxyResetDone">TG WS Proxy settings reset</string>
   <string name="OgxCustomEmojiRequiresPremium">Sending custom emoji requires **Telegram Premium**</string>
+  <string name="OgxForumProfile">Topic info</string>
+  <string name="OgxForumRename">Rename topic</string>
+  <string name="OgxForumClose">Close topic</string>
+  <string name="OgxForumReopen">Reopen topic</string>
+  <string name="OgxForumPrivateLink">Only group members can use this link.</string>
 </resources>
