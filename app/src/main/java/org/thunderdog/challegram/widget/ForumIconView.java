@@ -17,7 +17,7 @@ import java.util.Locale;
 import me.vkryl.core.lambda.Destroyable;
 import static org.thunderdog.challegram.tool.Screen.dp;
 
-public final class ForumIconView extends CustomEmojiTextView {
+public class ForumIconView extends CustomEmojiTextView {
   private final int size;
   private long emojiId;
 
