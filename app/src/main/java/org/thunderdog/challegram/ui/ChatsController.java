@@ -181,6 +181,53 @@ public class ChatsController extends TelegramViewController<ChatsController.Argu
   }
 
   private MainController parentController;
+  private ForumTopicsPanel forumPanel;
+
+  @Override protected View getCustomModeHeaderView (HeaderView header) {
+    return forumPanel != null ? forumPanel.header : super.getCustomModeHeaderView(header);
+  }
+
+  private void showForum (TdApi.Chat chat) {
+    if (forumPanel != null) {
+      forumPanel.select(chat);
+      return;
+    }
+    forumPanel = new ForumTopicsPanel(this, chatsView, chat);
+    contentView.addView(forumPanel, FrameLayoutFix.newParams(-1, -1));
+    forumPanel.setPadding(0, 0, 0, extraBottomInset);
+    if (parentController != null) parentController.showForumHeader(this, forumPanel.header);
+    else openCustomMode();
+    if (!getParentOrSelf().inCustomMode()) {
+      forumPanel.dismiss(false);
+      forumPanel = null;
+      return;
+    }
+    context().notifyBackPressAvailabilityChanged();
+  }
+
+  boolean closeForum () {
+    if (forumPanel == null) return false;
+    if (parentController != null) {
+      if (!parentController.hideForumHeader()) return false;
+    } else {
+      if (headerView == null || headerView.isAnimating()) return false;
+      closeCustomMode();
+    }
+    forumPanel.dismiss(true);
+    forumPanel = null;
+    context().notifyBackPressAvailabilityChanged();
+    return true;
+  }
+
+  @Override public boolean performOnBackPressed (boolean fromTop, boolean commit) {
+    if (forumPanel == null) return super.performOnBackPressed(fromTop, commit);
+    if (commit) closeForum();
+    return true;
+  }
+
+  @Override public boolean canSlideBackFrom (NavigationController navigation, float x, float y) {
+    return forumPanel == null && super.canSlideBackFrom(navigation, x, y);
+  }
 
   public ChatsController setParent (MainController c) {
     this.parentController = c;
@@ -478,6 +525,7 @@ public class ChatsController extends TelegramViewController<ChatsController.Argu
   protected void onBottomInsetChanged (int extraBottomInset, int extraBottomInsetWithoutIme, boolean isImeInset) {
     super.onBottomInsetChanged(extraBottomInset, extraBottomInsetWithoutIme, isImeInset);
     Views.applyBottomInset(chatsView, extraBottomInset);
+    if (forumPanel != null) forumPanel.setPadding(0, 0, 0, extraBottomInset);
   }
 
   @Override
@@ -764,6 +812,7 @@ public class ChatsController extends TelegramViewController<ChatsController.Argu
   protected void onFocusStateChanged () {
     super.onFocusStateChanged();
     if (isFocused()) {
+      if (forumPanel != null) forumPanel.onReturn();
       int chatFolderId = chatFolderId();
       if (chatFolderId != NO_CHAT_FOLDER_ID && tdlib.isFolderShareable(chatFolderId) && !isFiltered()) {
         startChatFolderNewChatsPolling(chatFolderId);
@@ -2120,6 +2169,15 @@ public class ChatsController extends TelegramViewController<ChatsController.Argu
           ChatsController c = new ChatsController(context, tdlib);
           c.setArguments(new Arguments(new TdApi.ChatListArchive()).setNeedMessagesSearch(true));
           context.navigation().navigateTo(c);
+        } else if (pickerDelegate == null && ForumTopicsPanel.canShow(tdlib, chat.getChat())) {
+          TdApi.Chat current = chat.getChat();
+          TdApi.ForumTopic latest = ((ChatView) v).isTopicClick() ? chat.getLatestForumTopic() : null;
+          if (latest != null && current.lastMessage != null && current.lastMessage.topicId instanceof TdApi.MessageTopicForum topic &&
+              topic.forumTopicId == latest.info.forumTopicId) {
+            ForumTopicsPanel.openTopic(this, current, latest);
+          } else {
+            showForum(current);
+          }
         } else {
           onClick(chat.getChat());
         }
@@ -2166,10 +2224,6 @@ public class ChatsController extends TelegramViewController<ChatsController.Argu
       }
     }
     if (pickerDelegate == null) {
-      if (ForumTopicsController.canShow(tdlib, chat)) {
-        getParentOrSelf().navigateTo(new ForumTopicsController(context(), tdlib, chat, adapter.getChats()));
-        return;
-      }
       openChat(chat);
       return;
     }
@@ -2251,6 +2305,7 @@ public class ChatsController extends TelegramViewController<ChatsController.Argu
 
   @Override
   public boolean onLongClick (View v) {
+    if (forumPanel != null) return true;
     if (v.getId() == R.id.chat) {
       TGChat chat = ((ChatView) v).getChat();
       if (chat != null) {
@@ -2727,6 +2782,10 @@ public class ChatsController extends TelegramViewController<ChatsController.Argu
 
   @Override
   public void destroy () {
+    if (forumPanel != null) {
+      forumPanel.dismiss(false);
+      forumPanel = null;
+    }
     super.destroy();
     if (liveLocationHelper != null) {
       liveLocationHelper.destroy();

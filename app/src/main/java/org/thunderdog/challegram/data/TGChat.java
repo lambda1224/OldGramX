@@ -33,6 +33,7 @@ import org.thunderdog.challegram.loader.ComplexReceiver;
 import org.thunderdog.challegram.navigation.ViewController;
 import org.thunderdog.challegram.telegram.ReactionLoadListener;
 import org.thunderdog.challegram.telegram.Tdlib;
+import org.thunderdog.challegram.telegram.TdlibForumTopicManager;
 import org.thunderdog.challegram.telegram.TdlibAccentColor;
 import org.thunderdog.challegram.telegram.TdlibChatList;
 import org.thunderdog.challegram.telegram.TdlibCounter;
@@ -143,6 +144,10 @@ public class TGChat implements TdlibStatusManager.HelperTarget, ContentPreview.R
   private int timeWidth;
 
   private Text prefix;
+  private TdApi.ForumTopic latestTopic;
+  private TdApi.ForumTopic[] recentTopics;
+  private int requestedTopicId;
+  private boolean requestedRecentTopics;
 
   private String text;
   private TextEntity[] entities;
@@ -1331,11 +1336,74 @@ public class TGChat implements TdlibStatusManager.HelperTarget, ContentPreview.R
     return textIconColorId;
   }
 
+  private int latestTopicId () {
+    if (chat == null || chat.lastMessage == null || showDraft() || (flags & FLAG_CONTENT_HIDDEN) != 0 ||
+        !(chat.lastMessage.topicId instanceof TdApi.MessageTopicForum topic) || !tdlib.isForum(chat.id) ||
+        tdlib.hasPasscode(chat) || tdlib.chatRestricted(chat)) return 0;
+    return topic.forumTopicId;
+  }
+
+  public @Nullable TdApi.ForumTopic getLatestForumTopic () {
+    return latestTopic != null && latestTopic.info.forumTopicId == latestTopicId() ? latestTopic : null;
+  }
+
+  private void requestForumPreview () {
+    if (isDestroyed || (flags & FLAG_ATTACHED) == 0) return;
+    int id = latestTopicId();
+    if (id == 0) {
+      requestedTopicId = 0;
+      latestTopic = null;
+      return;
+    }
+    if (requestedTopicId == id) return;
+    requestedTopicId = id;
+    tdlib.topics().findOrRequest(new TdlibForumTopicManager.Key(chat.id, id), (entry, inPlace) -> tdlib.ui().post(() -> {
+      if (isDestroyed || requestedTopicId != id) return;
+      if (latestTopicId() != id || entry.value == null) {
+        requestedTopicId = 0;
+        return;
+      }
+      if (entry.value != null && !entry.value.info.isHidden) {
+        latestTopic = entry.value;
+        setPrefix();
+        currentViews.invalidate();
+      }
+    }));
+    if (!requestedRecentTopics && listMode != Settings.CHAT_MODE_2LINE) {
+      requestedRecentTopics = true;
+      tdlib.send(new TdApi.GetForumTopics(chat.id, "", 0, false, false, 0, 0, 0, 5), (page, error) -> tdlib.ui().post(() -> {
+        if (isDestroyed || page == null || latestTopicId() == 0) {
+          requestedRecentTopics = false;
+          return;
+        }
+        recentTopics = page.topics;
+        setPrefix();
+        currentViews.invalidate();
+      }));
+    }
+  }
+
   private void setPrefix () {
+    requestForumPreview();
+    TdApi.ForumTopic topic = getLatestForumTopic();
+    if (topic != null) flags |= FLAG_HAS_PREFIX;
     if ((flags & FLAG_HAS_PREFIX) != 0) {
       final String prefix;
+      List<TdApi.TextEntity> topicIcons = topic == null ? null : new ArrayList<>();
       boolean needSuffix = true;
-      if (showDraft()) {
+      if (topic != null) {
+        StringBuilder names = new StringBuilder();
+        appendTopic(names, topicIcons, topic.info);
+        if (listMode != Settings.CHAT_MODE_2LINE && recentTopics != null) {
+          for (TdApi.ForumTopic other : recentTopics) {
+            if (!other.info.isHidden && other.info.forumTopicId != topic.info.forumTopicId) {
+              names.append("   ");
+              appendTopic(names, topicIcons, other.info);
+            }
+          }
+        }
+        prefix = names.toString();
+      } else if (showDraft()) {
         TdApi.DraftMessage draftMessage = chat.draftMessage;
         Td.assertDraftMessageContent_f690069b();
         needSuffix = draftMessage != null && draftMessage.content.getConstructor() == TdApi.DraftMessageContentText.CONSTRUCTOR && !Td.isEmpty(((TdApi.DraftMessageContentText) draftMessage.content).text);
@@ -1366,6 +1434,16 @@ public class TGChat implements TdlibStatusManager.HelperTarget, ContentPreview.R
           if (needSuffix && listMode == Settings.CHAT_MODE_2LINE) {
             b.suffix(": ");
           }
+          if (topicIcons != null && !topicIcons.isEmpty()) {
+            b.viewProvider(currentViews).entities(TextEntity.valueOf(tdlib, prefix, topicIcons.toArray(new TdApi.TextEntity[0]), null), (text, media) -> {
+              if (text == this.prefix) {
+                for (View view : currentViews) {
+                  ComplexReceiver receiver = ((ChatView) view).getTopicReceiver();
+                  if (!text.invalidateMediaContent(receiver, media)) text.requestMedia(receiver);
+                }
+              }
+            });
+          }
           this.prefix = b.build();
         } else {
           this.prefix = null;
@@ -1377,6 +1455,16 @@ public class TGChat implements TdlibStatusManager.HelperTarget, ContentPreview.R
       this.prefix = null;
     }
     layoutText();
+  }
+
+  private static void appendTopic (StringBuilder names, List<TdApi.TextEntity> icons, TdApi.ForumTopicInfo info) {
+    if (info.icon != null && info.icon.customEmojiId != 0) {
+      icons.add(new TdApi.TextEntity(names.length(), 2, new TdApi.TextEntityTypeCustomEmoji(info.icon.customEmojiId)));
+      names.append("💬 ");
+    } else {
+      names.append(info.isGeneral ? "# " : "▸ ");
+    }
+    names.append(info.name);
   }
 
   private void setTextValue (@StringRes int resId) {
@@ -1708,6 +1796,7 @@ public class TGChat implements TdlibStatusManager.HelperTarget, ContentPreview.R
     boolean nowIsAttached = (flags & FLAG_ATTACHED) != 0;
     if (isAttached != nowIsAttached) {
       flags = BitwiseUtils.setFlag(flags, FLAG_ATTACHED, isAttached);
+      if (isAttached) requestForumPreview();
       if (statusHelper != null) {
         if (isAttached) {
           statusHelper.attachToChat(chat.id, null);

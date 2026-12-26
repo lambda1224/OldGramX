@@ -189,6 +189,33 @@ public class MainController extends ViewPagerController<Void> implements Menu, M
   private FrameLayoutFix mainWrap;
   private FrameLayoutFix pagerWrap;
   private OverlayButtonWrap composeWrap;
+  private ChatsController forumOwner;
+  private View forumHeader;
+
+  void showForumHeader (ChatsController owner, View header) {
+    if (inTransformMode() || headerView == null || headerView.isAnimating()) return;
+    forumHeader = header;
+    openCustomMode();
+    if (inCustomMode()) {
+      forumOwner = owner;
+      getViewPager().setPagingEnabled(false);
+      composeWrap.forceHide();
+    } else forumHeader = null;
+  }
+
+  boolean hideForumHeader () {
+    if (headerView == null || headerView.isAnimating()) return false;
+    closeCustomMode();
+    forumOwner = null;
+    forumHeader = null;
+    getViewPager().setPagingEnabled(true);
+    composeWrap.showIfWasHidden();
+    return true;
+  }
+
+  @Override protected View getCustomModeHeaderView (HeaderView header) {
+    return forumHeader != null ? forumHeader : super.getCustomModeHeaderView(header);
+  }
 
   @Override
   protected View onCreateView (Context context) {
@@ -1443,6 +1470,7 @@ public class MainController extends ViewPagerController<Void> implements Menu, M
 
   @Override
   public boolean canSlideBackFrom (NavigationController navigationController, float x, float y) {
+    if (forumOwner != null) return false;
     if (!super.canSlideBackFrom(navigationController, x, y)) {
       return false;
     }
@@ -2112,6 +2140,10 @@ public class MainController extends ViewPagerController<Void> implements Menu, M
 
   @Override
   public boolean performOnBackPressed (boolean fromTop, boolean commit) {
+    if (forumOwner != null) {
+      if (commit) forumOwner.closeForum();
+      return true;
+    }
     if (composeWrap != null && composeWrap.isShowing()) {
       if (commit) {
         composeWrap.close();

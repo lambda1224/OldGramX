@@ -21,6 +21,7 @@ import android.graphics.RectF;
 import android.graphics.drawable.Drawable;
 import android.text.TextPaint;
 import android.view.Gravity;
+import android.view.View;
 import android.view.ViewGroup;
 
 import androidx.annotation.Nullable;
@@ -181,6 +182,26 @@ public class ChatView extends BaseView implements TdlibSettingsManager.Preferenc
   private final AvatarReceiver avatarReceiver;
   private final ComplexReceiver emojiStatusReceiver;
   private final ComplexReceiver textMediaReceiver;
+  private final ComplexReceiver topicReceiver;
+  private boolean topicClick;
+
+  public boolean isTopicClick () { return topicClick; }
+  public ComplexReceiver getTopicReceiver () { return topicReceiver; }
+
+  @Override public void onClickAt (View view, float x, float y) {
+    int mode = getChatListMode();
+    Text prefix = chat == null ? null : chat.getPrefix();
+    float dx = (Lang.rtl() ? getWidth() - x : x) - getLeftPadding(mode);
+    float dy = y - getTextTop(mode);
+    TdlibStatusManager.Helper status = chat == null ? null : chat.statusHelper();
+    topicClick = prefix != null && dx >= 0 && dx < prefix.getWidth() && dy >= 0 && dy < prefix.getNextLineHeight() &&
+      (status == null || status.drawingState() == null || status.drawingState().visibility() == 0f);
+    try {
+      super.onClickAt(view, x, y);
+    } finally {
+      topicClick = false;
+    }
+  }
   private final ComplexReceiver mediaPreviewReceiver;
   private final ComplexReceiver reactionsReceiver;
 
@@ -206,6 +227,7 @@ public class ChatView extends BaseView implements TdlibSettingsManager.Preferenc
     avatarReceiver.setBounds(getAvatarLeft(chatListMode), getAvatarTop(chatListMode), getAvatarLeft(chatListMode) + getAvatarSize(chatListMode), getAvatarTop(chatListMode) + getAvatarSize(chatListMode));
     textMediaReceiver = new ComplexReceiver(this)
       .setUpdateListener(refreshRateLimiter);
+    topicReceiver = new ComplexReceiver(this).setUpdateListener(refreshRateLimiter);
     mediaPreviewReceiver = new ComplexReceiver(this)
       .setUpdateListener(refreshRateLimiter);
     setLayoutParams(new RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -218,6 +240,7 @@ public class ChatView extends BaseView implements TdlibSettingsManager.Preferenc
   public void setAnimationsDisabled (boolean disabled) {
     avatarReceiver.setAnimationDisabled(disabled);
     textMediaReceiver.setAnimationDisabled(disabled);
+    topicReceiver.setAnimationDisabled(disabled);
     mediaPreviewReceiver.setAnimationDisabled(disabled);
     emojiStatusReceiver.setAnimationDisabled(disabled);
     reactionsReceiver.setAnimationDisabled(disabled);
@@ -353,6 +376,7 @@ public class ChatView extends BaseView implements TdlibSettingsManager.Preferenc
   public void attach () {
     avatarReceiver.attach();
     textMediaReceiver.attach();
+    topicReceiver.attach();
     mediaPreviewReceiver.attach();
     emojiStatusReceiver.attach();
     reactionsReceiver.attach();
@@ -361,6 +385,7 @@ public class ChatView extends BaseView implements TdlibSettingsManager.Preferenc
   public void detach () {
     avatarReceiver.detach();
     textMediaReceiver.detach();
+    topicReceiver.detach();
     mediaPreviewReceiver.detach();
     emojiStatusReceiver.detach();
     reactionsReceiver.detach();
@@ -444,6 +469,9 @@ public class ChatView extends BaseView implements TdlibSettingsManager.Preferenc
   }
 
   private void requestTextContent () {
+    Text prefix = chat != null ? chat.getPrefix() : null;
+    if (prefix != null) prefix.requestMedia(topicReceiver);
+    else topicReceiver.clear();
     Text text = chat != null ? chat.getText() : null;
     if (text != null) {
       text.requestMedia(textMediaReceiver);
@@ -751,7 +779,7 @@ public class ChatView extends BaseView implements TdlibSettingsManager.Preferenc
       Text prefix = chat.getPrefix();
       if (prefix != null) {
         int titleColor = ColorUtils.alphaColor(textAlpha, chat.showDraft() ? Theme.textRedColor() : Theme.textAccentColor());
-        prefix.draw(c, getLeftPadding(chatListMode), textTop, null, textAlpha);
+        prefix.draw(c, getLeftPadding(chatListMode), textTop, null, textAlpha, topicReceiver);
       }
       Text text = chat.getText();
       if (text != null) {
