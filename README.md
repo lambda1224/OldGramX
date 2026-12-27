@@ -47,16 +47,16 @@ the **moest** client based on [Telegram-X](https://github.com/TGX-Android/Telegr
 
 #### macOS
 
-- Install [Homebrew](https://brew.sh), then run `brew install git git-lfs openjdk@25` and `git lfs install`.
+- Install [Homebrew](https://brew.sh), then run `brew install git git-lfs openjdk@25 nasm` and `git lfs install`.
 
 #### Ubuntu
 
-- Run `sudo apt install git git-lfs openjdk-25-jdk rustup gcc`, then `git lfs install`. If your Ubuntu release does not provide JDK 25 or rustup, install them separately.
-- Select JDK 25 for Gradle if you have multiple JDKs installed. GCC is used by Rust build scripts and the Opus weights generator.
+- Run `sudo apt install git git-lfs openjdk-25-jdk nasm rustup gcc`, then `git lfs install`. If your Ubuntu release does not provide JDK 25 or rustup, install them separately.
+- Select JDK 25 for Gradle if you have multiple JDKs installed. GCC is used by Rust build scripts and the Opus weights generator; `nasm` assembles code for x86 and x86_64.
 
 #### Windows
 
-- Use the [MSYS2](https://www.msys2.org/#installation) UCRT64 shell. Update it with `pacman -Syu`, then run `pacman -S --needed git mingw-w64-ucrt-x86_64-git-lfs mingw-w64-ucrt-x86_64-gcc perl make diffutils`.
+- Use the [MSYS2](https://www.msys2.org/#installation) UCRT64 shell. Update it with `pacman -Syu`, then run `pacman -S --needed git mingw-w64-ucrt-x86_64-git-lfs mingw-w64-ucrt-x86_64-gcc perl make diffutils nasm`.
 - Run `git lfs install` and `git config --global core.longpaths true` before cloning.
 - Install JDK 25 and rustup. Set `msys2.dir` to the MSYS2 installation path in `local.properties`. Use forward slashes in Windows paths in that file.
 

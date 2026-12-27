@@ -8124,6 +8124,11 @@ public abstract class TGMessage implements InvalidateContentProvider, TdlibDeleg
       return clickCallback;
     return clickCallback = new Text.ClickCallback() {
       @Override
+      public boolean canCopyContent () {
+        return canBeSaved();
+      }
+
+      @Override
       public boolean onCommandClick (View view, Text text, TextPart part, String command, boolean isLongPress) {
         if (isLongPress) {
           messagesController().onCommandLongPressed(TGMessage.this, command);
@@ -8525,6 +8530,19 @@ public abstract class TGMessage implements InvalidateContentProvider, TdlibDeleg
       }
     }, false);
     return fakeMessage;
+  }
+
+  public static boolean canShowSponsoredMessage (TdApi.SponsoredMessage sponsoredMessage) {
+    switch (sponsoredMessage.content.getConstructor()) {
+      case TdApi.MessageText.CONSTRUCTOR:
+      case TdApi.MessageAnimation.CONSTRUCTOR:
+      case TdApi.MessagePhoto.CONSTRUCTOR:
+      case TdApi.MessageVideo.CONSTRUCTOR:
+        return true;
+      default:
+        Td.assertMessageContent_e4738066();
+        return false;
+    }
   }
 
   public static TGMessage valueOf (MessagesManager manager, long inChatId, TdApi.SponsoredMessage sponsoredMessage, boolean isBelowAllMessages) {
