@@ -15,6 +15,7 @@
 package org.thunderdog.challegram.player;
 
 import android.graphics.Canvas;
+import android.graphics.Color;
 import android.os.Build;
 import android.os.SystemClock;
 import android.util.TypedValue;
@@ -22,6 +23,7 @@ import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.WindowManager;
 import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -62,6 +64,7 @@ import org.thunderdog.challegram.tool.Views;
 import org.thunderdog.challegram.ui.MessagesController;
 import org.thunderdog.challegram.ui.camera.CameraControlButton;
 import org.thunderdog.challegram.ui.camera.CameraController;
+import org.thunderdog.challegram.ui.camera.CameraFeatures;
 import org.thunderdog.challegram.unsorted.Settings;
 import org.thunderdog.challegram.util.HapticMenuHelper;
 import org.thunderdog.challegram.widget.CircleFrameLayout;
@@ -111,6 +114,10 @@ public class RecordAudioVideoController implements
   private RecordLockView lockView;
   private CameraControlButton switchCameraButton;
   private RecordControllerButton switchCameraButtonWrap;
+  private CameraControlButton flashButton;
+  private RecordControllerButton flashButtonWrap;
+  private CameraFeatures roundCameraFeatures;
+  private float previousWindowBrightness;
   private RecordDisposableSwitchButton disposableSwitchButton;
   private RecordDurationView durationView;
   private FrameLayoutFix inputOverlayView;
@@ -170,11 +177,13 @@ public class RecordAudioVideoController implements
     this.cancelView.setTextColor(Theme.getColor(ColorId.textNeutral));
     this.videoPlaceholderView.setBackgroundColor(Theme.fillingColor());
     this.deleteButton.setColorFilter(Theme.iconColor());
-    this.videoBackgroundView.setBackgroundColor(Theme.getColor(ColorId.previewBackground));
+    updateVideoColors();
 
     this.cornerView.invalidate();
     this.switchCameraButton.invalidate();
     this.switchCameraButtonWrap.invalidate();
+    this.flashButton.invalidate();
+    this.flashButtonWrap.invalidate();
     this.disposableSwitchButton.invalidate();
     this.videoTimelineView.invalidate();
     this.durationView.invalidate();
@@ -366,11 +375,22 @@ public class RecordAudioVideoController implements
       this.switchCameraButtonWrap.init(null);
       this.switchCameraButtonWrap.setOnClickListener(v -> {
         if (ownedCamera != null) {
+          setRoundFlash(false);
           ownedCamera.switchCamera();
         }
       });
       this.switchCameraButtonWrap.addView(switchCameraButton);
       this.rootLayout.addView(switchCameraButtonWrap);
+
+      this.flashButton = new CameraControlButton(context);
+      this.flashButton.setIsSmall();
+      this.flashButton.setIconRes(R.drawable.baseline_flash_off_24);
+      this.flashButtonWrap = new RecordControllerButton(context);
+      this.flashButtonWrap.init(null);
+      this.flashButtonWrap.setVisibility(View.INVISIBLE);
+      this.flashButtonWrap.setOnClickListener(v -> setRoundFlash(!flashButtonWrap.isSelected()));
+      this.flashButtonWrap.addView(flashButton);
+      this.rootLayout.addView(flashButtonWrap);
 
       this.disposableSwitchButton = new RecordDisposableSwitchButton(context);
       this.disposableSwitchButton.init(null);
@@ -607,11 +627,61 @@ public class RecordAudioVideoController implements
   public void onCameraCompletelyReady (CameraController camera) {
     if (recordMode == RECORD_MODE_VIDEO) {
       isCameraReady = true;
+      setRoundCameraFeatures(camera.getLegacyManager().getRoundCameraFeatures());
       checkActualRecording(CLOSE_MODE_CANCEL);
     }
   }
 
-  // private int[] inputPos = new int[2];
+  private void setRoundCameraFeatures (@Nullable CameraFeatures features) {
+    if (roundCameraFeatures != features) {
+      setRoundFlash(false);
+      roundCameraFeatures = features;
+      flashButtonWrap.setVisibility(features != null && features.has(CameraFeatures.FEATURE_FLASH_TORCH | CameraFeatures.FEATURE_FACING_FRONT) ? View.VISIBLE : View.INVISIBLE);
+      updateLockY();
+    }
+  }
+
+  private static boolean useScreenLight (@Nullable CameraFeatures features) {
+    return features != null && !features.has(CameraFeatures.FEATURE_FLASH_TORCH);
+  }
+
+  private void setRoundFlash (boolean enabled) {
+    CameraFeatures features = roundCameraFeatures;
+    if (features == null || flashButtonWrap.isSelected() == enabled) {
+      return;
+    }
+    updateFlashButton(enabled);
+    if (useScreenLight(features)) {
+      WindowManager.LayoutParams attributes = context.getWindow().getAttributes();
+      if (enabled) {
+        previousWindowBrightness = attributes.screenBrightness;
+        attributes.screenBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_FULL;
+      } else {
+        attributes.screenBrightness = previousWindowBrightness;
+      }
+      context.getWindow().setAttributes(attributes);
+      updateVideoColors();
+      return;
+    }
+    ownedCamera.getLegacyManager().setRoundVideoTorch(features, enabled, () -> {
+      if (roundCameraFeatures == features && flashButtonWrap.isSelected() == enabled) {
+        updateFlashButton(!enabled);
+      }
+    });
+  }
+
+  private void updateVideoColors () {
+    boolean screenLight = flashButtonWrap.isSelected() && useScreenLight(roundCameraFeatures);
+    videoBackgroundView.setBackgroundColor(
+      screenLight ? Color.WHITE : Theme.getColor(ColorId.previewBackground)
+    );
+    progressView.setProgressColor(screenLight ? Theme.chatSendButtonColor() : Color.WHITE);
+  }
+
+  private void updateFlashButton (boolean enabled) {
+    flashButtonWrap.setSelected(enabled);
+    flashButton.changeIcon(enabled ? R.drawable.baseline_flash_on_24 : R.drawable.baseline_flash_off_24);
+  }
 
   private static final float SLIDE_DISTANCE = 50f;
 
@@ -689,6 +759,7 @@ public class RecordAudioVideoController implements
 
     lockView.setTranslationX(cx - lockView.getMeasuredWidth() / 2);
     switchCameraButtonWrap.setTranslationX(cx - switchCameraButtonWrap.getMeasuredWidth() / 2f);
+    flashButtonWrap.setTranslationX(cx - flashButtonWrap.getMeasuredWidth() / 2f);
     disposableSwitchButton.setTranslationX(cx - disposableSwitchButton.getMeasuredWidth() / 2f);
     updateLockY();
 
@@ -706,6 +777,8 @@ public class RecordAudioVideoController implements
     lockView.setScaleY(scale);
     switchCameraButtonWrap.setScaleX(scale);
     switchCameraButtonWrap.setScaleY(scale);
+    flashButtonWrap.setScaleX(scale);
+    flashButtonWrap.setScaleY(scale);
     disposableSwitchButton.setScaleX(scale);
     disposableSwitchButton.setScaleY(scale);
 
@@ -744,6 +817,7 @@ public class RecordAudioVideoController implements
     if (Views.isValid(disposableSwitchButton)) {
       y -= disposableSwitchButton.getMeasuredHeight();
     }
+    flashButtonWrap.setTranslationY(y);
   }
 
   private boolean isReleased;
@@ -810,6 +884,7 @@ public class RecordAudioVideoController implements
 
   @Override
   public void onCameraSwitched (boolean isForward, boolean toFrontFace) {
+    setRoundCameraFeatures(null);
     switchCameraButton.spinAround(isForward, toFrontFace);
   }
 
@@ -1033,6 +1108,9 @@ public class RecordAudioVideoController implements
   }
 
   private void setRecordModeImpl (int mode) {
+    if (mode != RECORD_MODE_VIDEO) {
+      setRoundCameraFeatures(null);
+    }
     this.recordMode = mode;
     context.notifyBackPressAvailabilityChanged();
     checkClosed();
@@ -1355,6 +1433,7 @@ public class RecordAudioVideoController implements
     progressView.setScaleX(videoScale);
     progressView.setScaleY(videoScale);
     switchCameraButtonWrap.setAlpha(recordingVideo ? editRange : 0);
+    flashButtonWrap.setAlpha(videoRange);
     disposableSwitchButton.setAlpha(editRange);
 
     updateMuteAlpha();

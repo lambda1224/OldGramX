@@ -104,6 +104,8 @@ public class CameraApiLegacy extends CameraApi implements Camera.PreviewCallback
 
   private static String getFlashMode (int flashMode) {
     switch (flashMode) {
+      case CameraFeatures.FEATURE_FLASH_TORCH:
+        return Camera.Parameters.FLASH_MODE_TORCH;
       case CameraFeatures.FEATURE_FLASH_AUTO:
         return Camera.Parameters.FLASH_MODE_AUTO;
       case CameraFeatures.FEATURE_FLASH_ON:
