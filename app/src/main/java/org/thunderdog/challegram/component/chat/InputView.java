@@ -99,13 +99,7 @@ import org.thunderdog.challegram.helper.FoundUrls;
 import org.thunderdog.challegram.helper.InlineSearchContext;
 import org.thunderdog.challegram.helper.editable.EditableHelper;
 import org.thunderdog.challegram.loader.ComplexReceiver;
-import org.thunderdog.challegram.loader.ImageFile;
-import org.thunderdog.challegram.loader.ImageGalleryFile;
 import org.thunderdog.challegram.loader.ImageStrictCache;
-import org.thunderdog.challegram.mediaview.MediaSpoilerSendDelegate;
-import org.thunderdog.challegram.mediaview.MediaViewController;
-import org.thunderdog.challegram.mediaview.data.MediaItem;
-import org.thunderdog.challegram.mediaview.data.MediaStack;
 import org.thunderdog.challegram.navigation.LocaleChanger;
 import org.thunderdog.challegram.navigation.NavigationStack;
 import org.thunderdog.challegram.navigation.RtlCheckListener;
@@ -1735,8 +1729,7 @@ public class InputView extends NoClipEditText implements InlineSearchContext.Cal
         }
         long timestamp = System.currentTimeMillis();
         MessagesController chatController = controller;
-        MessagesController.ReplyInfo replyInfo = controller.obtainReplyTo();
-        TdApi.InputMessageReplyTo replyTo = replyInfo != null ? replyInfo.toInputMessageReply() : null;
+        MessagesController.ReplyInfo replyInfo = controller.getCurrentReplyId();
         TdApi.MessageTopic topicId = controller.getMessageTopicId(replyInfo);
         TdApi.MessageTopic openTopicId = controller.getMessageTopicId();
         boolean silent = controller.obtainSilentMode();
@@ -1827,27 +1820,15 @@ public class InputView extends NoClipEditText implements InlineSearchContext.Cal
                   FileUtils.deleteFile(file);
                   return;
                 }
-                if (chatController.isDestroyed() || chatController.showSlowModeRestriction(this, null) || chatController.showRestriction(this, RightId.SEND_PHOTOS)) {
+                if (insertion.isCancelled || !isChatOpen(chatController, chatId, openTopicId) ||
+                    chatController.showSlowModeRestriction(this, null) ||
+                    chatController.showRestriction(this, RightId.SEND_PHOTOS)) {
                   ImageStrictCache.instance().forget(galleryFile);
                   FileUtils.deleteFile(file);
                   return;
                 }
                 chatController.hideAllKeyboards();
-                MediaStack stack = new MediaStack(chatController.context(), tdlib);
-                stack.set(new MediaItem(chatController.context(), tdlib, galleryFile));
-                MediaViewController mediaViewController = new MediaViewController(chatController.context(), tdlib);
-                mediaViewController.setArguments(
-                  MediaViewController.Args.fromGallery(chatController, null, null,
-                    new MediaSpoilerSendDelegate() {
-                      @Override
-                      public boolean sendSelectedItems (View view, ArrayList<ImageFile> images, TdApi.MessageSendOptions options, boolean disableMarkdown, boolean asFiles, boolean showCaptionAboveMedia, boolean hasSpoiler) {
-                        return chatController.sendPhotosAndVideosCompressed(new ImageGalleryFile[] {galleryFile}, false, options, disableMarkdown, asFiles, showCaptionAboveMedia, hasSpoiler);
-                      }
-                    },
-                    stack, chatController.areScheduledOnly()
-                  ).setReceiverChatId(chatId)
-                   .setFlag(MediaViewController.Args.FLAG_DELETE_FILE_ON_EXIT));
-                mediaViewController.open();
+                chatController.openMediaPreview(galleryFile, true);
               });
               return;
             }
@@ -1884,6 +1865,9 @@ public class InputView extends NoClipEditText implements InlineSearchContext.Cal
               return;
             }
             RunnableData<TdApi.MessageSendOptions> send = sendOptions -> {
+              TdApi.InputMessageReplyTo replyTo = replyInfo != null ?
+                replyInfo.toInputMessageReply() : null;
+              chatController.closeSentReply(replyInfo);
               if (isFallback || !isAnimation) {
                 if (gifCopy != null) {
                   FileUtils.delete(gifCopy, false);

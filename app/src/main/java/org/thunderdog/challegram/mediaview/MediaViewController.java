@@ -487,8 +487,7 @@ public class MediaViewController extends ViewController<MediaViewController.Args
     switch (currentSection) {
       case SECTION_CAPTION: {
         setBottomAlpha(alpha);
-        setCheckAlpha(alpha * getAllowedCheckAlpha());
-        setCounterAlpha(alpha * getAllowedCounterAlpha());
+        updateMainItemsAlpha();
         break;
       }
       case SECTION_FILTERS: {
@@ -530,8 +529,16 @@ public class MediaViewController extends ViewController<MediaViewController.Args
   }
 
   private void updateMainItemsAlpha () {
-    setCheckAlpha(getAllowedCheckAlpha());
-    setCounterAlpha(getAllowedCounterAlpha());
+    float alpha = isFromCamera ? 0f : editWrap.getAlpha() * (1f - otherFactor) *
+      (1f - mainSectionDisappearFactor) * (1f - inCaptionFactor);
+    checkView.setAlpha(alpha);
+    checkView.setEnabled(alpha == 1f);
+    if (receiverView != null) {
+      receiverView.setAlpha(alpha);
+    }
+    float counterAlpha = alpha * MathUtils.clamp(counterFactor);
+    counterView.setAlpha(counterAlpha);
+    counterView.setEnabled(counterAlpha == 1f);
   }
 
   // Caption
@@ -683,7 +690,8 @@ public class MediaViewController extends ViewController<MediaViewController.Args
 
   @Override
   public long getOutputChatId () {
-    return selectDelegate != null ? selectDelegate.getOutputChatId() : 0;
+    return selectDelegate != null ? selectDelegate.getOutputChatId() :
+      getArgumentsStrict().receiverChatId;
   }
 
   @Override
@@ -873,18 +881,6 @@ public class MediaViewController extends ViewController<MediaViewController.Args
 
   private void applyInCaption (boolean inCaption) {
     // TODO apply margins, reset translations
-  }
-
-  private float getAllowedCheckAlpha () {
-    return (1f - otherFactor) * (1f - mainSectionDisappearFactor) * (1f - inCaptionFactor) * (1f - getCameraFactor()) * (selectDelegate != null ? 1f : 0f);
-  }
-
-  private float getCameraFactor () {
-    return isCurrentCamera() ? 1f : 0f;
-  }
-
-  private float getAllowedCounterAlpha () {
-    return Math.max(0f, Math.min(1f, counterFactor)) * (1f - otherFactor) * (1f - mainSectionDisappearFactor) * (1f - inCaptionFactor) * (1f - getCameraFactor());
   }
 
   private void showCurrentCell () {
@@ -3352,7 +3348,7 @@ public class MediaViewController extends ViewController<MediaViewController.Args
   private void setCounterFactor (float counterFactor) {
     if (this.counterFactor != counterFactor) {
       this.counterFactor = counterFactor;
-      setCounterAlpha(getAllowedCounterAlpha());
+      updateMainItemsAlpha();
       final float scale = COUNTER_SCALE + (1f - COUNTER_SCALE) * counterFactor;
       counterView.setScaleX(scale);
       counterView.setScaleY(scale);
@@ -5851,6 +5847,10 @@ public class MediaViewController extends ViewController<MediaViewController.Args
     return selectDelegate != null ? selectDelegate.getSelectedMediaCount() : 0;
   }
 
+  private @Nullable ArrayList<ImageFile> getSelectedMediaItems (boolean copy) {
+    return selectDelegate != null ? selectDelegate.getSelectedMediaItems(copy) : null;
+  }
+
   private boolean isCurrentItemSelected () {
     return selectDelegate != null && selectDelegate.isMediaItemSelected(stack.getCurrentIndex(), stack.getCurrent());
   }
@@ -5878,25 +5878,10 @@ public class MediaViewController extends ViewController<MediaViewController.Args
 
   private void setOtherFactor (float factor) {
     if (this.otherFactor != factor) {
-      this.otherFactor = factor;
-      final float alpha = Math.max(0f, Math.min(1f, factor));
-      overlayView.setAlpha(alpha);
-      othersView.setAlpha(alpha);
-      setCheckAlpha(1f - alpha);
-      setCounterAlpha((1f - alpha) * Math.max(0f, Math.min(1f, counterFactor)));
-    }
-  }
-
-  private void setCounterAlpha (float alpha) {
-    counterView.setAlpha(alpha);
-    counterView.setEnabled(alpha == 1f);
-  }
-
-  private void setCheckAlpha (float alpha) {
-    checkView.setAlpha(alpha);
-    checkView.setEnabled(alpha == 1f);
-    if (receiverView != null) {
-      receiverView.setAlpha(alpha);
+      otherFactor = MathUtils.clamp(factor);
+      overlayView.setAlpha(otherFactor);
+      othersView.setAlpha(otherFactor);
+      updateMainItemsAlpha();
     }
   }
 
@@ -7616,12 +7601,6 @@ public class MediaViewController extends ViewController<MediaViewController.Args
     return item != null && (item.getSourceGalleryFile() == null || item.getSourceGalleryFile().isReady());
   }
 
-  private boolean isCurrentCamera () {
-    return isFromCamera;
-    /*MediaItem item = stack.getCurrent();
-    return item != null && item.getSourceGalleryFile() != null && item.getSourceGalleryFile().isFromCamera();*/
-  }
-
   private boolean allowDataChanges () {
     return (sectionChangeAnimator == null || !sectionChangeAnimator.isAnimating()) && !isUIBlocked && isCurrentReady();
   }
@@ -8503,20 +8482,10 @@ public class MediaViewController extends ViewController<MediaViewController.Args
   }
 
   private boolean canDisableMarkdown () {
-    if (selectDelegate == null)
-      return false;
-    ArrayList<ImageFile> imageFiles = selectDelegate.getSelectedMediaItems(false);
-    if (imageFiles != null) {
-      for (ImageFile file : imageFiles) {
-        if (file instanceof ImageGalleryFile && ((ImageGalleryFile) file).canDisableMarkdown())
-          return true;
-      }
-      return false;
+    if (selectDelegate != null && selectDelegate.getSelectedMediaCount() > 0) {
+      return selectDelegate.canDisableMarkdown();
     }
-    ImageGalleryFile file = stack.getCurrent().getSourceGalleryFile();
-    if (file.canDisableMarkdown())
-      return true;
-    return selectDelegate.canDisableMarkdown();
+    return stack.getCurrent().getSourceGalleryFile().canDisableMarkdown();
   }
 
   private static final int SEND_MODE_NONE = 0;
@@ -8524,28 +8493,24 @@ public class MediaViewController extends ViewController<MediaViewController.Args
   private static final int SEND_MODE_VIDEOS = 2;
 
   private int canSendAsFile () {
-    if (selectDelegate == null)
-      return SEND_MODE_NONE;
-    ArrayList<ImageFile> imageFiles = selectDelegate.getSelectedMediaItems(false);
-    if (imageFiles != null) {
-      for (ImageFile file : imageFiles) {
-        if (!(file instanceof ImageGalleryFile) || !((ImageGalleryFile) file).canSendAsFile())
-          return SEND_MODE_NONE;
-      }
-      if (!imageFiles.isEmpty()) {
-        for (ImageFile file : imageFiles) {
-          if (!(file instanceof ImageGalleryFile && ((ImageGalleryFile) file).isVideo()))
-            return SEND_MODE_FILES;
-        }
-        return SEND_MODE_VIDEOS;
-      }
-    } else {
+    ArrayList<ImageFile> imageFiles = getSelectedMediaItems(false);
+    if (imageFiles == null || imageFiles.isEmpty()) {
       ImageGalleryFile file = stack.getCurrent().getSourceGalleryFile();
-      if (file.canSendAsFile()) {
-        return file.isVideo() ? SEND_MODE_VIDEOS : SEND_MODE_FILES;
+      if (!file.canSendAsFile()) {
+        return SEND_MODE_NONE;
+      }
+      return file.isVideo() ? SEND_MODE_VIDEOS : SEND_MODE_FILES;
+    }
+    boolean onlyVideos = true;
+    for (ImageFile file : imageFiles) {
+      if (!(file instanceof ImageGalleryFile) || !((ImageGalleryFile) file).canSendAsFile()) {
+        return SEND_MODE_NONE;
+      }
+      if (!((ImageGalleryFile) file).isVideo()) {
+        onlyVideos = false;
       }
     }
-    return SEND_MODE_NONE;
+    return onlyVideos ? SEND_MODE_VIDEOS : SEND_MODE_FILES;
   }
 
   public void send (View view, TdApi.MessageSendOptions initialSendOptions, boolean disableMarkdown, boolean asFiles) {
@@ -8564,12 +8529,9 @@ public class MediaViewController extends ViewController<MediaViewController.Args
       return;
     }
 
-    ArrayList<ImageFile> imageFiles = selectDelegate != null ? selectDelegate.getSelectedMediaItems(true) : null;
-
-    if (imageFiles == null) {
-      imageFiles = new ArrayList<>();
-      imageFiles.add(stack.getCurrent().getSourceGalleryFile());
-    } else if (imageFiles.isEmpty()) {
+    ArrayList<ImageFile> imageFiles = getSelectedMediaItems(true);
+    if (imageFiles == null || imageFiles.isEmpty()) {
+      imageFiles = new ArrayList<>(1);
       imageFiles.add(stack.getCurrent().getSourceGalleryFile());
     }
 
@@ -8938,11 +8900,12 @@ public class MediaViewController extends ViewController<MediaViewController.Args
   }
 
   public boolean showSlowModeRestriction (View v) {
-    if (selectDelegate == null) {
+    long chatId = getOutputChatId();
+    if (chatId == 0) {
       return false;
     }
 
-    CharSequence restriction = tdlib().getSlowModeRestrictionText(selectDelegate.getOutputChatId());
+    CharSequence restriction = tdlib().getSlowModeRestrictionText(chatId);
     if (restriction != null) {
       context().tooltipManager().builder(v).show(tdlib, restriction).hideDelayed();
       return true;
@@ -9254,8 +9217,9 @@ public class MediaViewController extends ViewController<MediaViewController.Args
     sendButton.setOnClickListener(this);
     sendButton.setLayoutParams(FrameLayoutFix.newParams(Screen.dp(56f), ViewGroup.LayoutParams.MATCH_PARENT, Gravity.RIGHT));
     sendButton.setBackgroundResource(R.drawable.bg_btn_header_light);
-    if (selectDelegate != null) {
-      sendButton.getSlowModeCounterController(tdlib).setCurrentChat(selectDelegate.getOutputChatId());
+    long outputChatId = getOutputChatId();
+    if (outputChatId != 0) {
+      sendButton.getSlowModeCounterController(tdlib).setCurrentChat(outputChatId);
     }
     editWrap.addView(sendButton);
 
@@ -9316,7 +9280,7 @@ public class MediaViewController extends ViewController<MediaViewController.Args
         int sendAsFile = canSendAsFile();
         if (sendAsFile != SEND_MODE_NONE) {
           boolean onlyVideos = sendAsFile == SEND_MODE_VIDEOS;
-          int count = selectDelegate != null ? selectDelegate.getSelectedMediaCount() : 1;
+          int count = getSelectedMediaCount();
           hapticItems.add(new HapticMenuHelper.MenuItem(R.id.btn_sendAsFile, count <= 1 ? Lang.getString(onlyVideos ? R.string.SendOriginal : R.string.SendAsFile) : Lang.plural(onlyVideos ? R.string.SendXOriginals : R.string.SendAsXFiles, count), R.drawable.baseline_insert_drive_file_24).setOnClickListener((view, parentView, item) -> {
             if (view.getId() == R.id.btn_sendAsFile) {
               send(sendButton, Td.newSendOptions(), false, true);
@@ -9672,7 +9636,7 @@ public class MediaViewController extends ViewController<MediaViewController.Args
     counterView.initCounter(Math.max(count, 1), false);
     forceCounterFactor(count == 0 ? 0f : 1f);
 
-    if (!inProfilePhotoEditMode && !hideCheckViews && !inSingleMediaMode()) {
+    if (selectDelegate != null && !hideCheckViews && !inSingleMediaMode()) {
       contentView.addView(checkView);
       contentView.addView(counterView);
       attachedViews.add(checkView);

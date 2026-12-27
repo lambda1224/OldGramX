@@ -10379,9 +10379,9 @@ public class MessagesController extends ViewController<MessagesController.Argume
     }
   }
 
-  private void closeSentReply (@Nullable ReplyInfo replyTo) {
+  public void closeSentReply (@Nullable ReplyInfo replyTo) {
     if (replyTo != null && replyTo.equals(getCurrentReplyId())) {
-      obtainReplyTo();
+      closeReply(true, false);
     }
   }
 
@@ -10661,6 +10661,34 @@ public class MessagesController extends ViewController<MessagesController.Argume
     // mediaLayout.show();
   }
 
+  public void openMediaPreview (ImageGalleryFile file, boolean deleteFileOnExit) {
+    MediaStack stack = new MediaStack(context, tdlib);
+    stack.set(new MediaItem(context, tdlib, file));
+    MediaViewController controller = new MediaViewController(context, tdlib);
+    controller.setArguments(
+      MediaViewController.Args.fromGallery(this, null, null, new MediaSpoilerSendDelegate() {
+        @Override
+        public boolean sendSelectedItems (
+          View view,
+          ArrayList<ImageFile> images,
+          TdApi.MessageSendOptions options,
+          boolean disableMarkdown,
+          boolean asFiles,
+          boolean showCaptionAboveMedia,
+          boolean hasSpoiler
+        ) {
+          if (isDestroyed() || showSendAsFileRestriction(view, file, asFiles)) {
+            return false;
+          }
+          return sendPhotosAndVideosCompressed(new ImageGalleryFile[] {file}, false, options,
+            disableMarkdown, asFiles, showCaptionAboveMedia, hasSpoiler);
+        }
+      }, stack, areScheduledOnly())
+        .setReceiverChatId(getChatId())
+        .setFlag(MediaViewController.Args.FLAG_DELETE_FILE_ON_EXIT, deleteFileOnExit));
+    controller.open();
+  }
+
   /*@Override
   public void onSendPaths (String[] paths, boolean areFiles) {
     if (areFiles) {
@@ -10728,26 +10756,9 @@ public class MessagesController extends ViewController<MessagesController.Argume
               UI.showToast(requestCode == Intents.ACTIVITY_RESULT_VIDEO_CAPTURE ? R.string.TakeVideoError : R.string.TakePhotoError, Toast.LENGTH_SHORT);
               return;
             }
-            MediaStack stack = new MediaStack(context, tdlib);
-            stack.set(new MediaItem(context, tdlib, galleryFile));
-            MediaViewController controller = new MediaViewController(context, tdlib);
-            AtomicBoolean hideMedia = new AtomicBoolean(false);
-            controller.setArguments(
-              MediaViewController.Args.fromGallery(this, null, null,
-                new MediaSpoilerSendDelegate() {
-                  @Override
-                  public boolean sendSelectedItems (View view, ArrayList<ImageFile> images, TdApi.MessageSendOptions options, boolean disableMarkdown, boolean asFiles, boolean showCaptionAboveMedia, boolean hasSpoiler) {
-                    if (showSendAsFileRestriction(view, galleryFile, asFiles)) {
-                      return false;
-                    }
-                    sendPhotosAndVideosCompressed(new ImageGalleryFile[] {galleryFile}, false, options, disableMarkdown, asFiles, showCaptionAboveMedia, hasSpoiler);
-                    return true;
-                  }
-                },
-                stack, areScheduledOnly()
-              ).setReceiverChatId(getChatId())
-               .setFlag(MediaViewController.Args.FLAG_DELETE_FILE_ON_EXIT, isSecretChat() || !Settings.instance().getNewSetting(Settings.SETTING_FLAG_CAMERA_KEEP_DISCARDED_MEDIA)));
-            controller.open();
+            boolean deleteFileOnExit = isSecretChat() ||
+              !Settings.instance().getNewSetting(Settings.SETTING_FLAG_CAMERA_KEEP_DISCARDED_MEDIA);
+            openMediaPreview(galleryFile, deleteFileOnExit);
           });
         }
 
