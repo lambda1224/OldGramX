@@ -2,14 +2,12 @@ package org.thunderdog.challegram.widget;
 
 import android.content.Context;
 import android.graphics.Canvas;
+import android.graphics.Paint;
 import android.graphics.Rect;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.InsetDrawable;
-import android.text.SpannableString;
-import android.text.Spanned;
 import android.text.TextUtils;
-import android.view.Gravity;
 import android.view.View;
 
 import org.drinkless.tdlib.TdApi;
@@ -24,7 +22,9 @@ import java.util.Locale;
 import me.vkryl.core.lambda.Destroyable;
 import static org.thunderdog.challegram.tool.Screen.dp;
 
-public class ForumIconView extends CustomEmojiTextView implements TdlibEmojiManager.Watcher {
+public final class ForumIconView extends View implements TdlibEmojiManager.Watcher, Destroyable {
+  private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+  private String initial = "";
   private final int size;
   private final Tdlib account;
   private final View host;
@@ -38,48 +38,40 @@ public class ForumIconView extends CustomEmojiTextView implements TdlibEmojiMana
   }
 
   public ForumIconView (Context context, Tdlib tdlib, int size, View host) {
-    super(context, tdlib);
+    super(context);
     this.account = tdlib;
     this.host = host != null ? host : this;
     this.size = size;
-    setGravity(Gravity.CENTER);
-    setSingleLine();
-    setIncludeFontPadding(false);
-    setTypeface(Typeface.DEFAULT_BOLD);
+    paint.setTypeface(Typeface.DEFAULT_BOLD);
+    paint.setTextAlign(Paint.Align.CENTER);
   }
 
   public void bind (TdApi.ForumTopicInfo info) {
     long id = info.icon != null ? info.icon.customEmojiId : 0;
     if (id != 0 && id == emojiId) return;
-    if (getText() instanceof Spanned old) {
-      for (Destroyable span : old.getSpans(0, old.length(), Destroyable.class)) span.performDestroy();
-    }
     releaseMedia();
     emojiId = id;
     setBackground(null);
-    setTextColor(Theme.iconColor());
-    setTextSize(size * .68f);
-    if (id != 0 && size >= 40) {
-      setText(null);
+    paint.setColor(Theme.iconColor());
+    paint.setTextSize(dp(size * .68f));
+    initial = "";
+    if (id != 0) {
       TdlibEmojiManager.Entry entry = account.emoji().findOrPostponeRequest(id, this);
       if (entry == null) account.emoji().performPostponedRequestsDelayed();
       else showEmoji(entry);
-    } else if (id != 0) {
-      SpannableString emoji = new SpannableString("💬");
-      emoji.setSpan(onCreateNewSpan(emoji, null, id), 0, emoji.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-      setText(emoji);
     } else if (info.isGeneral) {
-      setText("#");
+      initial = "#";
     } else {
       GradientDrawable bubble = new GradientDrawable();
       bubble.setColor(info.icon == null ? Theme.textLinkColor() : 0xff000000 | info.icon.color);
       float r = dp(size * .44f);
       bubble.setCornerRadii(new float[]{r,r,r,r,r,r,0,0});
       setBackground(new InsetDrawable(bubble, dp(size * .08f)));
-      setTextSize(size * .41f);
-      setTextColor(0xffffffff);
-      setText(TextUtils.isEmpty(info.name) ? "" : info.name.substring(0, info.name.offsetByCodePoints(0, 1)).toUpperCase(Locale.ROOT));
+      paint.setTextSize(dp(size * .41f));
+      paint.setColor(0xffffffff);
+      initial = TextUtils.isEmpty(info.name) ? "" : info.name.substring(0, info.name.offsetByCodePoints(0, 1)).toUpperCase(Locale.ROOT);
     }
+    host.invalidate();
   }
 
   @Override public void onCustomEmojiLoaded (TdlibEmojiManager manager, TdlibEmojiManager.Entry entry) {
@@ -89,20 +81,18 @@ public class ForumIconView extends CustomEmojiTextView implements TdlibEmojiMana
   private void showEmoji (TdlibEmojiManager.Entry entry) {
     if (entry.customEmojiId != emojiId || entry.value == null) return;
     media = new ComplexMediaItemCustomEmoji(account, entry.value, dp(size));
-    if (media.gifFile != null) {
+    if (size >= 40 && media.gifFile != null) {
       // Inline emoji frames are capped at 20dp. Keep larger frames out of that cache.
       media.gifFile.setOptimizationMode(GifFile.OptimizationMode.NONE);
       media.gifFile.setUnique(true);
     }
-    receiver = new ComplexReceiver(host);
-    if (!host.isAttachedToWindow()) receiver.detach();
-    media.requestComplexMedia(receiver, 1);
+    if (host.isAttachedToWindow()) setMediaAttached(true);
     host.invalidate();
   }
 
   @Override protected void onDraw (Canvas canvas) {
-    if (media == null) {
-      super.onDraw(canvas);
+    if (media == null || receiver == null) {
+      canvas.drawText(initial, getWidth() / 2f, (getHeight() - paint.ascent() - paint.descent()) / 2f, paint);
       return;
     }
     bounds.set(0, 0, getWidth(), getHeight());
@@ -110,9 +100,14 @@ public class ForumIconView extends CustomEmojiTextView implements TdlibEmojiMana
   }
 
   public void setMediaAttached (boolean attached) {
-    if (receiver == null) return;
-    if (attached) receiver.attach();
-    else receiver.detach();
+    if (attached && media != null && receiver == null) {
+      receiver = new ComplexReceiver(host);
+      media.requestComplexMedia(receiver, 1);
+      host.invalidate();
+    } else if (receiver != null) {
+      if (attached) receiver.attach();
+      else receiver.detach();
+    }
   }
 
   @Override protected void onAttachedToWindow () {
@@ -126,7 +121,7 @@ public class ForumIconView extends CustomEmojiTextView implements TdlibEmojiMana
   }
 
   private void releaseMedia () {
-    if (emojiId != 0 && size >= 40) account.emoji().forgetWatcher(emojiId, this);
+    if (emojiId != 0) account.emoji().forgetWatcher(emojiId, this);
     emojiId = 0;
     if (receiver != null) receiver.performDestroy();
     receiver = null;
@@ -135,6 +130,5 @@ public class ForumIconView extends CustomEmojiTextView implements TdlibEmojiMana
 
   @Override public void performDestroy () {
     releaseMedia();
-    super.performDestroy();
   }
 }

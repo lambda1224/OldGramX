@@ -861,7 +861,7 @@ public class EmojiStatusListController extends ViewController<EmojiLayout> imple
             if (totalTrendingCount > 0) {
               TGStickerSetInfo info = new TGStickerSetInfo(tdlib, trendingStickers, false, totalTrendingCount);
               info.setStartIndex(startIndex);
-              info.setIsDefaultEmoji();
+              info.setIsDefaultEmoji(topicIcons ? R.string.OgxTopicIcons : R.string.TrendingStatuses);
               stickerSets.add(info);
               items.add(new MediaStickersAdapter.StickerItem(MediaStickersAdapter.StickerHolder.TYPE_HEADER, info));
               if (needAddDefaultPremiumStar && !topicIcons) {

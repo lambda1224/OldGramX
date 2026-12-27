@@ -44,7 +44,6 @@ import org.thunderdog.challegram.tool.UI;
 import org.thunderdog.challegram.util.HapticMenuHelper;
 import org.thunderdog.challegram.util.SenderPickerDelegate;
 import org.thunderdog.challegram.widget.CircleButton;
-import org.thunderdog.challegram.widget.CustomEmojiTextView;
 import org.thunderdog.challegram.widget.ForumIconView;
 import org.thunderdog.challegram.widget.SparseDrawableView;
 
@@ -63,7 +62,7 @@ final class ForumTopicsPanel extends FrameLayout {
   private final Tdlib tdlib;
   private final RecyclerView chats;
   private final Paint marker = new Paint(Paint.ANTI_ALIAS_FLAG);
-  private final List<CustomEmojiTextView> icons = new ArrayList<>();
+  private final List<ForumIconView> icons = new ArrayList<>();
   private final List<TopicThumbnail> thumbnails = new ArrayList<>();
   private int bottomInset;
   private final List<TdApi.ForumTopic> topics = new ArrayList<>();
@@ -400,7 +399,7 @@ final class ForumTopicsPanel extends FrameLayout {
     Runnable finish = () -> {
       if (getParent() instanceof ViewGroup parent) parent.removeView(this);
       list.setAdapter(null);
-      for (CustomEmojiTextView icon : icons) icon.performDestroy();
+      for (ForumIconView icon : icons) icon.performDestroy();
       icons.clear();
       for (TopicThumbnail thumbnail : thumbnails) thumbnail.receiver.performDestroy();
       thumbnails.clear();

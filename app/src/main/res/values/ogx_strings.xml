@@ -205,6 +205,7 @@
   <string name="OgxForumProfile">Topic info</string>
   <string name="OgxForumRename">Edit topic</string>
   <string name="OgxTopicIcon">Topic icon</string>
+  <string name="OgxTopicIcons">Default icons</string>
   <string name="OgxForumClose">Close topic</string>
   <string name="OgxForumReopen">Reopen topic</string>
   <string name="OgxForumPrivateLink">Only group members can use this link.</string>

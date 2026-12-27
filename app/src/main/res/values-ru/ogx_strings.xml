@@ -189,6 +189,7 @@
   <string name="OgxForumProfile">О теме</string>
   <string name="OgxForumRename">Изменить тему</string>
   <string name="OgxTopicIcon">Значок темы</string>
+  <string name="OgxTopicIcons">Стандартные значки</string>
   <string name="OgxForumClose">Закрыть тему</string>
   <string name="OgxForumReopen">Открыть тему снова</string>
   <string name="OgxForumPrivateLink">Ссылка доступна только участникам группы.</string>

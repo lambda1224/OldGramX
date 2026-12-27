@@ -254,6 +254,11 @@ public class TGStickerSetInfo {
   }
 
   public void setIsDefaultEmoji () {
+    setIsDefaultEmoji(R.string.TrendingStatuses);
+  }
+
+  public void setIsDefaultEmoji (@StringRes int title) {
+    titleRes = title;
     flags |= FLAG_DEFAULT_EMOJI;
   }
 
@@ -467,6 +472,6 @@ public class TGStickerSetInfo {
     if (isFakeClassicEmoji()) {
       return titleRes != -1 ? Lang.getString(titleRes) : null;
     }
-    return isDefaultEmoji() ? Lang.getString(R.string.TrendingStatuses) : isFavorite() ? "" : isRecent() ? Lang.getString(R.string.RecentStickers) : info != null ? info.title : null;
+    return isDefaultEmoji() ? Lang.getString(titleRes) : isFavorite() ? "" : isRecent() ? Lang.getString(R.string.RecentStickers) : info != null ? info.title : null;
   }
 }
