@@ -5987,9 +5987,8 @@ public class MessagesController extends ViewController<MessagesController.Argume
           }
         });
       } else if (id == R.id.btn_msgRepeat) {
-        TdApi.Message msg = selectedMessage.getMessage();
-        tdlib.client().send(new TdApi.ForwardMessages(msg.chatId, msg.topicId instanceof TdApi.MessageTopicForum
-          || msg.topicId instanceof TdApi.MessageTopicDirectMessages ? msg.topicId : null, msg.chatId, new long[] {msg.id}, null, true, false), tdlib.messageHandler());
+        repeatMessage(selectedMessage.getMessage());
+        return true;
       } else if (id == R.id.btn_msgDetails) {
         MessageDetailsController.Args args = new MessageDetailsController.Args(selectedMessage, messageThread);
         MessageDetailsController c = new MessageDetailsController(context, tdlib, args);
@@ -6077,6 +6076,43 @@ public class MessagesController extends ViewController<MessagesController.Argume
       }
       return true;
     };
+  }
+
+  private void repeatMessage (TdApi.Message msg) {
+    if (msg == null) {
+      return;
+    }
+    long targetChatId = getMessageThreadChatId();
+    if (targetChatId == 0) {
+      targetChatId = msg.chatId;
+    }
+    boolean sendCopy = msg.forwardInfo == null || getMessageTopicId() instanceof TdApi.MessageTopicThread;
+    ReplyInfo replyInfo = sendCopy ? obtainReplyTo() : getCurrentReplyId();
+    TdApi.InputMessageReplyTo replyTo = replyInfo != null ? replyInfo.toInputMessageReply() : null;
+    TdApi.MessageTopic topicId = getMessageTopicId(replyInfo);
+    if (topicId instanceof TdApi.MessageTopicThread && replyTo == null) {
+      replyTo = new TdApi.InputMessageReplyToMessage(Td.messageThreadId(topicId), null, 0, "");
+    }
+    if (topicId == null && msg.chatId == targetChatId) {
+      topicId = msg.topicId;
+    }
+    if (!(topicId instanceof TdApi.MessageTopicForum ||
+          topicId instanceof TdApi.MessageTopicDirectMessages)) {
+      topicId = null;
+    }
+    TdApi.MessageSendOptions sendOptions = Td.newSendOptions(
+      getInputSuggestedPostInfo(replyInfo),
+      obtainSilentMode()
+    );
+    TdApi.InputMessageForwarded content = new TdApi.InputMessageForwarded(
+      msg.chatId,
+      msg.id,
+      false,
+      false,
+      0,
+      new TdApi.MessageCopyOptions(sendCopy, false, null, false)
+    );
+    tdlib.sendMessage(targetChatId, topicId, sendCopy ? replyTo : null, sendOptions, content);
   }
 
   // Action button
