@@ -158,16 +158,14 @@ abstract class AppConfigurationSource : ValueSource<ApplicationConfig, AppConfig
         } ?:
         version.getOrThrow("version.app").toInt(),
       build = BuildVersions(version),
-      majorVersion =
-        version.getOrThrow("version.major").toInt(),
+      applicationVersionName =
+        version.getOrThrow("version.name"),
       nativeLibraryVersion =
         version.getProperty("version.jni"),
       leveldbVersion =
         version.getProperty("version.leveldb"),
       emojiVersion =
         version.getIntOrThrow("version.emoji"),
-      creationDateMillis =
-        version.getOrThrow("version.creation").toLong(),
     )
   }
 }

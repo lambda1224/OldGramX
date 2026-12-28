@@ -586,17 +586,8 @@ android {
 
     // Set application version
 
-    val timeZone = TimeZone.getTimeZone("UTC")
-    val then = Calendar.getInstance(timeZone)
-    then.timeInMillis = config.creationDateMillis
-    val now = Calendar.getInstance(timeZone)
-    now.timeInMillis = tgxGit.commitDate * 1000L
-    if (now.timeInMillis < then.timeInMillis)
-      fatal("Invalid commit time!")
-    val minorVersion = monthYears(now, then)
-
     versionCode = config.applicationVersion
-    versionName = "${config.majorVersion}.${minorVersion}"
+    versionName = config.applicationVersionName
   }
 
   sourceSets.getByName("main") {
@@ -891,7 +882,6 @@ android {
       }.toString()
 
       var baseVersionCode: Int? = null
-      var baseVersionName: String? = null
 
       val buildTypeSuffix = StringBuilder().apply {
         if (variant.debuggable) {
@@ -923,18 +913,15 @@ android {
         val modifiedVersionCode = baseVersionCode * 1000 + flavorVersionCode
         output.versionCode.set(modifiedVersionCode)
 
-        baseVersionName = output.versionName.get()
-        val modifiedVersionName = "$baseVersionName.$baseVersionCode$flavorVersionNameSuffix$abiSuffix$buildTypeSuffix"
-        output.versionName.set(modifiedVersionName)
-
-        val cleanVersionName = modifiedVersionName.replace(Regex("-arm(?=-|$)"), "")
+        val fileVersion = "${output.versionName.get()}$flavorVersionNameSuffix$abiSuffix$buildTypeSuffix"
+        val cleanVersionName = fileVersion.replace(Regex("-arm(?=-|$)"), "")
 
         val fileName = "${config.outputFileNamePrefix}-${cleanVersionName}"
         if (output is VariantOutputImpl) {
           output.outputFileName.set("$fileName.apk")
         }
       }
-      require(baseVersionCode != null && baseVersionName != null)
+      require(baseVersionCode != null)
 
       val recaptchaVersion = selectApiFlavor(
         sdkVariant,
@@ -959,7 +946,7 @@ android {
           "int", baseVersionCode, null
         ))
         put("ORIGINAL_VERSION_NAME", BuildConfigField(
-          "String", "\"$baseVersionName.$baseVersionCode\"", null
+          "String", "\"${config.applicationVersionName}\"", null
         ))
 
         var openSslVersionFull = ""
@@ -995,14 +982,6 @@ android {
           "String", "\"$openSslReleaseDate\"", null
         ))
       }
-
-      val buildLabelTask = project.tasks.register<GenerateBuildLabelTask>(
-        "generate${variant.name.replaceFirstChar { it.uppercase() }}BuildLabel"
-      ) {
-        description = "Records the date-based build label shown as the app version in settings"
-        repository.set(project.layout.projectDirectory)
-      }
-      variant.sources.assets?.addGeneratedSourceDirectory(buildLabelTask, GenerateBuildLabelTask::outputDirectory)
 
       val extraFolders = findExtraFolders(sdkVariant)
       extraFolders.forEach { folderName ->

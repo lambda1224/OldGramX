@@ -81,7 +81,13 @@ jobs:
             HAS_SIGNING=true
           fi
 
-          if [ "$DEV" = "true" ]; then
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            if [ "$HAS_SIGNING" != "true" ] || [ "$DEV" = "true" ]; then
+              echo '::error::Release tags require a signed production build.'
+              exit 1
+            fi
+            BUILD_TYPE="Release"
+          elif [ "$DEV" = "true" ]; then
             if [ "$HAS_SIGNING" != "true" ]; then
               echo '::error::Dev builds require signing secrets.'
               exit 1
@@ -261,14 +267,26 @@ jobs:
           find app/build/outputs/apk -type f -name '*.apk' -exec cp -v {} "$RUNNER_TEMP/apks/" \;
           ls -lh "$RUNNER_TEMP/apks"
 
-      - name: Verify Dev APK package and signature
-        if: inputs.dev
+      - name: Verify signed APK package and signature
+        if: inputs.dev || startsWith(github.ref, 'refs/tags/v')
         run: |
           tools="$ANDROID_SDK_ROOT/build-tools/$(scripts/read-property.sh version.properties version.build_tools)"
+          package=org.oldgramx.ogx
+          if [[ "$GITHUB_REF" != refs/tags/v* ]]; then package=org.oldgramx.dev; fi
           for apk in "$RUNNER_TEMP"/apks/*.apk; do
-            "$tools/apksigner" verify --print-certs "$apk"
+            "$tools/apksigner" verify --print-certs "$apk" > "$RUNNER_TEMP/certs.txt"
+            cat "$RUNNER_TEMP/certs.txt"
+            if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+              grep -F 'certificate SHA-256 digest: ebafc3ebc879e8e85d85359ac1d6f5ecf7833ac9abd128aec57c1366216ae358' "$RUNNER_TEMP/certs.txt"
+            fi
             "$tools/aapt2" dump badging "$apk" > "$RUNNER_TEMP/badging.txt"
-            grep -F "package: name='org.oldgramx.dev'" "$RUNNER_TEMP/badging.txt"
+            grep -F "package: name='$package'" "$RUNNER_TEMP/badging.txt"
+            if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+              grep -F "versionName='${GITHUB_REF_NAME#v}'" "$RUNNER_TEMP/badging.txt"
+              base=$(scripts/read-property.sh version.properties version.app)
+              grep -F "versionCode='$((base * 1000 + 502))'" "$RUNNER_TEMP/badging.txt"
+              grep -Fx "native-code: 'arm64-v8a'" "$RUNNER_TEMP/badging.txt"
+            fi
           done
 
       - name: Upload flavor APK artifact
