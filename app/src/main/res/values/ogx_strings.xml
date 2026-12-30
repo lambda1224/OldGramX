@@ -71,6 +71,8 @@
   <string name="MsgDetails">Details</string>
   <string name="Date">Date</string>
   <string name="SetId">Author</string>
+  <!-- @MadeByLLM("gpt-6.3-astra", id = "confirm-author-query") -->
+  <string name="ConfirmAuthorQuery">Send the estimated author ID %1$s to @tgdb_search_bot to look up this account?</string>
   <string name="FilePath">Path</string>
   <string name="FileSize">Size</string>
   <string name="SenderId">Sender</string>

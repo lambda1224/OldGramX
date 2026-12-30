@@ -62,6 +62,8 @@
   <string name="MsgDetails">Подробности</string>
   <string name="Date">Дата</string>
   <string name="SetId">Автор</string>
+  <!-- @MadeByLLM("gpt-6.3-astra", id = "confirm-author-query") -->
+  <string name="ConfirmAuthorQuery">Отправить предполагаемый ID автора %1$s боту @tgdb_search_bot для поиска аккаунта?</string>
   <string name="FilePath">Расположение</string>
   <string name="FileSize">Размер</string>
   <string name="SenderId">Отправитель</string>
