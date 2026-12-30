@@ -4141,6 +4141,25 @@ public class MessagesController extends ViewController<MessagesController.Argume
       messageTopicId instanceof TdApi.MessageTopicForum && getArguments() != null && chat != null;
   }
 
+  // region @MadeByLLM("gpt-6.3-astra", id = "forum-draft-updates")
+  private final org.thunderdog.challegram.telegram.ForumTopicInfoListener draftListener = new org.thunderdog.challegram.telegram.ForumTopicInfoListener() {
+    @Override
+    public void onForumDraftUpdated (long chatId, int topicId, TdApi.DraftMessage draft) {
+      runOnUiThreadOptional(() -> {
+        if (!isFocused() || !isForumHeader() || chat.id != chatId || ((TdApi.MessageTopicForum) messageTopicId).forumTopicId != topicId) return;
+        TdApi.ForumTopic topic = getArgumentsStrict().forumTopic;
+        if (topic == null || Td.equalsTo(topic.draftMessage, draft)) return;
+        TdApi.DraftMessage previous = topic.draftMessage;
+        topic.draftMessage = draft;
+        if (inputView != null && !inputView.textChangedSinceChatOpened() && !isEditingMessage() &&
+            (getCurrentReplyId() == null || (previous != null && previous.replyTo != null))) {
+          updateDraftMessage(chatId, draft);
+        }
+      });
+    }
+  };
+
+  // endregion
   private void updateForumHeader () {
     if (!isForumHeader()) return;
     Arguments args = getArgumentsStrict();
@@ -4171,6 +4190,11 @@ public class MessagesController extends ViewController<MessagesController.Argume
   public void onFocus () {
     super.onFocus();
     updateForumHeader();
+    // region @MadeByLLM("gpt-6.3-astra", id = "forum-draft-updates")
+    if (isForumHeader()) {
+      tdlib.listeners().subscribeToForumTopicUpdates(chat.id, ((TdApi.MessageTopicForum) messageTopicId).forumTopicId, draftListener);
+    }
+    // endregion
     if (promptDraftPrefillOnFocus) {
       promptDraftPrefillOnFocus = false;
       fillDraft(this.fillDraft, true);
@@ -4358,6 +4382,11 @@ public class MessagesController extends ViewController<MessagesController.Argume
 
   @Override
   public void onBlur () {
+    // region @MadeByLLM("gpt-6.3-astra", id = "forum-draft-updates")
+    if (isForumHeader()) {
+      tdlib.listeners().unsubscribeFromForumTopicUpdates(chat.id, ((TdApi.MessageTopicForum) messageTopicId).forumTopicId, draftListener);
+    }
+    // endregion
     saveDraft();
 
     super.onBlur();
