@@ -658,7 +658,7 @@ public class SettingsOgxController extends RecyclerViewController<SettingsOgxCon
         items.add(new ListItem(ListItem.TYPE_DESCRIPTION, 0, 0, R.string.AutoPauseMediaHint));
         break;
       case CATEGORY_MISC:
-        if (!BuildConfig.EXPERIMENTAL) {
+        if (!BuildConfig.EXPERIMENTAL && BuildConfig.FIREBASE_MESSAGING_ENABLED) { // @MadeByLLM("gpt-6.3-astra", id = "crashlytics-config")
           items.add(new ListItem(ListItem.TYPE_SHADOW_TOP));
           items.add(new ListItem(ListItem.TYPE_RADIO_SETTING, R.id.btn_crashReports, 0, R.string.SendCrashReports));
           items.add(new ListItem(ListItem.TYPE_SHADOW_BOTTOM));
