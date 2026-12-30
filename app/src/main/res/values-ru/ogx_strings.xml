@@ -94,6 +94,8 @@
   <string name="AutoPauseMediaHint">Приостанавливать музыку или другие аудио из других приложений, когда голосовое сообщение или видео проигрывается в OldGramX.</string>
   <string name="AutoPauseMediaResume">Продолжить после воспроизведения</string>
   <string name="ProxyAlertType">Тип прокси</string>
+  <!-- @MadeByLLM("gpt-6.3-astra", id = "rich-login-buttons") -->
+  <string name="WebAppBrowserFallback">Мини-приложения пока недоступны. Открыть ссылку в браузере?</string>
   <string name="ProxyAlertStatus">Состояние</string>
   <string name="ProxyAlertCheck">проверить</string>
   <string name="ogx_birthdayBarSubtitle">День рождения сегодня</string>
