@@ -266,6 +266,15 @@ public class TGMessageRichMessage extends TGMessage {
     maybeLoadFullRichMessage();
   }
 
+  // region @MadeByLLM("gpt-6.3-astra", id = "retry-rich-message")
+  @Override
+  protected void onMessageAttachedToView (@NonNull MessageView view, boolean attached) {
+    if (attached) {
+      maybeLoadFullRichMessage();
+    }
+  }
+
+  // endregion
   private void maybeLoadFullRichMessage () {
     if (fullLoadRequested || currentRichMessage == null || currentRichMessage.isFull || msg.id == 0) {
       return;
@@ -273,7 +282,19 @@ public class TGMessageRichMessage extends TGMessage {
     fullLoadRequested = true;
     final long chatId = msg.chatId;
     final long messageId = msg.id;
+    // region @MadeByLLM("gpt-6.3-astra", id = "retry-rich-message")
+    TdApi.RichMessage pending = currentRichMessage;
+    // endregion
     tdlib.send(new TdApi.GetFullRichMessage(chatId, messageId), (fullRichMessage, error) -> {
+      // region @MadeByLLM("gpt-6.3-astra", id = "retry-rich-message")
+      if (fullRichMessage == null) {
+        tdlib.ui().post(() -> {
+          if (!isDestroyed() && currentRichMessage == pending) {
+            fullLoadRequested = false;
+          }
+        });
+      }
+      // endregion
       if (fullRichMessage != null && !isDestroyed()) {
         tdlib.ui().post(() -> {
           if (isDestroyed() || msg.id != messageId) {
