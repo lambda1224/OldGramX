@@ -2525,6 +2525,9 @@ public class MessagesController extends ViewController<MessagesController.Argume
     public final @Nullable ThreadInfo messageThread;
     public final @Nullable TdApi.MessageTopic messageTopicId;
     public @Nullable TdApi.ForumTopic forumTopic;
+    // region @MadeByLLM("gpt-6.3-astra", id = "forum-loading-composer")
+    private boolean topicLoadFailed;
+    // endregion
 
     public Referrer referrer;
     public TdApi.InternalLinkTypeVideoChat videoChatOrLiveStreamInvitation;
@@ -3353,6 +3356,11 @@ public class MessagesController extends ViewController<MessagesController.Argume
         } else {
           showActionDeleteChatButton();
         }
+      // region @MadeByLLM("gpt-6.3-astra", id = "forum-loading-composer")
+      } else if (isForumHeader() && getArgumentsStrict().forumTopic == null) {
+        boolean failed = getArgumentsStrict().topicLoadFailed;
+        showActionButton(Lang.getString(failed ? R.string.OgxForumRetry : R.string.LoadingInformation), failed ? ACTION_RETRY_TOPIC : ACTION_EMPTY, false);
+      // endregion
       } else if (tdlib.isBotChat(chat) && (chat.lastMessage == null || botStartArgument != null)) {
         showActionBotButton();
       } else {
@@ -4141,14 +4149,26 @@ public class MessagesController extends ViewController<MessagesController.Argume
       messageTopicId instanceof TdApi.MessageTopicForum && getArguments() != null && chat != null;
   }
 
+  // region @MadeByLLM("gpt-6.3-astra", id = "forum-loading-composer")
+  private static final int ACTION_RETRY_TOPIC = 10;
+  // endregion
   private void updateForumHeader () {
     if (!isForumHeader()) return;
     Arguments args = getArgumentsStrict();
     int id = ((TdApi.MessageTopicForum) messageTopicId).forumTopicId;
     if (args.forumTopic != null) headerCell.setForumTopic(args.forumTopic);
     tdlib.send(new TdApi.GetForumTopic(chat.id, id), (topic, error) -> runOnUiThreadOptional(() -> {
+      // region @MadeByLLM("gpt-6.3-astra", id = "forum-loading-composer")
+      if (getArguments() == args && isForumHeader() && topic == null && args.forumTopic == null) {
+        args.topicLoadFailed = true;
+        updateBottomBar(true);
+      }
+      // endregion
       if (getArguments() != args || !isForumHeader() || topic == null) return;
       args.forumTopic = topic;
+      // region @MadeByLLM("gpt-6.3-astra", id = "forum-loading-composer")
+      updateBottomBar(true);
+      // endregion
       headerCell.setForumTopic(topic);
       headerCell.setChat(tdlib, chat, null);
     }));
@@ -6493,6 +6513,13 @@ public class MessagesController extends ViewController<MessagesController.Argume
         tdlib.unblockSender(tdlib.sender(chat.id), tdlib.okHandler());
         break;
       }
+      // region @MadeByLLM("gpt-6.3-astra", id = "forum-loading-composer")
+      case ACTION_RETRY_TOPIC:
+        getArgumentsStrict().topicLoadFailed = false;
+        updateBottomBar(true);
+        updateForumHeader();
+        break;
+      // endregion
       case ACTION_EMPTY:
       case ACTION_AWAITING_REPLY: {
         // Nothing to do
