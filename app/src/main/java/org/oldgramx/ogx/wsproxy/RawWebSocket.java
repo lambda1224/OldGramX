@@ -63,7 +63,6 @@ public final class RawWebSocket implements Closeable {
   private final InputStream in;
   private final OutputStream out;
   private final Object writeLock = new Object();
-  private final ByteArrayOutputStream fragBuf = new ByteArrayOutputStream();
   private volatile boolean closed;
 
   private RawWebSocket (Socket socket, InputStream in, OutputStream out) {
@@ -242,39 +241,59 @@ public final class RawWebSocket implements Closeable {
 
   @Nullable
   public byte[] recv () throws IOException {
+    // region @MadeByLLM("gpt-5", id = "websocket-frame-validation")
+    ByteArrayOutputStream fragments = null;
     while (!closed) {
       int b0 = in.read();
       if (b0 == -1) {
+        if (fragments != null) {
+          throw new EOFException("Incomplete WebSocket message");
+        }
         return null;
       }
       int b1 = in.read();
       if (b1 == -1) {
-        return null;
+        throw new EOFException("Incomplete WebSocket frame header");
       }
 
       boolean fin = (b0 & 0x80) != 0;
       int opcode = b0 & 0x0F;
-      boolean masked = (b1 & 0x80) != 0;
+      if ((b0 & 0x70) != 0 || (b1 & 0x80) != 0) {
+        throw new IOException("Reserved bits or mask in WebSocket server frame");
+      }
       long length = b1 & 0x7F;
+      boolean control = (opcode & 0x08) != 0;
+      if (control) {
+        if (!fin || length > 125 || (opcode == OP_CLOSE && length == 1) ||
+            (opcode != OP_CLOSE && opcode != OP_PING && opcode != OP_PONG)) {
+          throw new IOException("Invalid WebSocket control frame");
+        }
+      } else if (fragments == null ? opcode != OP_BINARY && opcode != OP_TEXT : opcode != OP_CONT) {
+        throw new IOException("Unexpected WebSocket data opcode: " + opcode);
+      }
       if (length == 126) {
         byte[] ext = readExact(2);
         length = ((ext[0] & 0xFF) << 8) | (ext[1] & 0xFF);
+        if (length < 126) {
+          throw new IOException("Non-minimal WebSocket frame length");
+        }
       } else if (length == 127) {
         byte[] ext = readExact(8);
         length = 0;
         for (int i = 0; i < 8; i++) {
           length = (length << 8) | (ext[i] & 0xFFL);
         }
+        if (length < 65536) {
+          throw new IOException("Invalid 64-bit WebSocket frame length");
+        }
       }
-      if (length < 0 || length > MAX_MESSAGE_LEN) {
-        throw new IOException("WS frame too large: " + length);
+      int buffered = !control && fragments != null ? fragments.size() : 0;
+      if (length > MAX_MESSAGE_LEN - buffered) {
+        throw new IOException("WebSocket message too large");
       }
 
-      byte[] maskKey = masked ? readExact(4) : null;
-      byte[] payload = length == 0 ? new byte[0] : readExact((int) length);
-      if (maskKey != null) {
-        xorMaskInPlace(payload, maskKey);
-      }
+      byte[] payload = readExact((int) length);
+      // endregion
 
       if (opcode == OP_CLOSE) {
         closed = true;
@@ -304,20 +323,18 @@ public final class RawWebSocket implements Closeable {
         continue;
       }
 
-      if (opcode == OP_BINARY || opcode == OP_TEXT || opcode == OP_CONT) {
-        if (fin && fragBuf.size() == 0) {
+      // region @MadeByLLM("gpt-5", id = "websocket-frame-validation")
+      if (fragments == null) {
+        if (fin) {
           return payload;
         }
-        fragBuf.write(payload, 0, payload.length);
-        if (fragBuf.size() > MAX_MESSAGE_LEN) {
-          throw new IOException("WS fragmented message too large: " + fragBuf.size());
-        }
-        if (fin) {
-          byte[] result = fragBuf.toByteArray();
-          fragBuf.reset();
-          return result;
-        }
+        fragments = new ByteArrayOutputStream(payload.length);
       }
+      fragments.write(payload, 0, payload.length);
+      if (fin) {
+        return fragments.toByteArray();
+      }
+      // endregion
     }
     return null;
   }
@@ -361,12 +378,6 @@ public final class RawWebSocket implements Closeable {
         masked[i] = (byte) (data[offset + i] ^ mask[i & 3]);
       }
       out.write(masked);
-    }
-  }
-
-  private static void xorMaskInPlace (byte[] data, byte[] mask) {
-    for (int i = 0; i < data.length; i++) {
-      data[i] ^= mask[i & 3];
     }
   }
 
