@@ -343,6 +343,12 @@ public class Tdlib implements TdlibProvider, Settings.SettingsChangeListener, Da
       client.send(startup, (result) -> {
         boolean bypassForVpn = OgxConfig.shouldBypassProxyForVpn();
         TdApi.Proxy wsProxy = TgWsProxyManager.instance().getActiveTdApiProxy();
+        // region @MadeByLLM("gpt-6.3-astra", id = "ws-startup-failure")
+        if (wsProxy == null && OgxConfig.tgWsProxyEnabled && !bypassForVpn) {
+          tdlib.suspendForProxyFailure(client);
+          return;
+        }
+        // endregion
         if (result.getConstructor() == TdApi.AddedProxies.CONSTRUCTOR) {
           TdApi.AddedProxy[] proxies = ((TdApi.AddedProxies) result).proxies;
           boolean foundEnabledProxy = false;
@@ -6427,21 +6433,52 @@ public class Tdlib implements TdlibProvider, Settings.SettingsChangeListener, Da
     }
   }
 
+  // region @MadeByLLM("gpt-6.3-astra", id = "ws-startup-failure")
+  private volatile boolean waitingForProxy;
+  private final java.util.concurrent.atomic.AtomicLong proxyRevision = new java.util.concurrent.atomic.AtomicLong();
+
+  void suspendForProxyFailure () {
+    suspendForProxyFailure(client());
+  }
+
+  private synchronized void suspendForProxyFailure (Client client) {
+    proxyRevision.incrementAndGet();
+    waitingForProxy = true;
+    client.send(new TdApi.SetNetworkType(new TdApi.NetworkTypeNone()), okHandler());
+  }
+
+  private synchronized void resumeAfterProxyChange (Client client, long revision) {
+    if (waitingForProxy && revision == proxyRevision.get()) {
+      waitingForProxy = false;
+      client.send(new TdApi.SetNetworkType(networkType != null ? networkType : new TdApi.NetworkTypeOther()), okHandler());
+    }
+  }
+
+  // endregion
   public void setProxy (int proxyId, @Nullable TdApi.Proxy proxy) {
     setProxy(client(), proxyId, proxy);
   }
 
   private void setProxy (Client client, int proxyId, @Nullable TdApi.Proxy proxy) {
+    // region @MadeByLLM("gpt-6.3-astra", id = "ws-startup-failure")
+    long revision = proxyRevision.incrementAndGet();
+    // endregion
     if (proxy != null) {
       send(client, new TdApi.AddProxy(proxy, true, ""), (addedProxy, error) -> {
         if (addedProxy != null) {
           setEffectiveProxyId(proxyId);
+          // region @MadeByLLM("gpt-6.3-astra", id = "ws-startup-failure")
+          resumeAfterProxyChange(client, revision);
+          // endregion
         }
       });
     } else {
       send(client, new TdApi.DisableProxy(), (ok, error) -> {
         if (ok != null) {
           setEffectiveProxyId(Settings.PROXY_ID_NONE);
+          // region @MadeByLLM("gpt-6.3-astra", id = "ws-startup-failure")
+          resumeAfterProxyChange(client, revision);
+          // endregion
         }
       });
     }
@@ -6578,7 +6615,7 @@ public class Tdlib implements TdlibProvider, Settings.SettingsChangeListener, Da
   public void setNetworkType (TdApi.NetworkType networkType) {
     this.networkType = networkType;
     performOptional(client ->
-      client.send(new TdApi.SetNetworkType(networkType), okHandler()), null);
+      client.send(new TdApi.SetNetworkType(waitingForProxy ? new TdApi.NetworkTypeNone() : networkType), okHandler()), null); // @MadeByLLM("gpt-6.3-astra", id = "ws-startup-failure")
     listeners().updateConnectionType(networkType);
   }
 

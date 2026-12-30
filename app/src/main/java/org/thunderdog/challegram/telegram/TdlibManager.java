@@ -353,6 +353,16 @@ public class TdlibManager implements Iterable<TdlibAccount>, UI.StateListener {
 
   private void applyProxyToAllAccounts (int proxyId, @Nullable TdApi.Proxy proxy) {
     TdApi.Proxy wsProxy = TgWsProxyManager.instance().getActiveTdApiProxy();
+    // region @MadeByLLM("gpt-6.3-astra", id = "ws-startup-failure")
+    if (wsProxy == null && OgxConfig.tgWsProxyEnabled && !OgxConfig.shouldBypassProxyForVpn()) {
+      for (TdlibAccount account : TdlibManager.this) {
+        if (account.tdlib != null) {
+          account.tdlib.suspendForProxyFailure();
+        }
+      }
+      return;
+    }
+    // endregion
     final int effectiveProxyId;
     final TdApi.Proxy effectiveProxy;
     if (wsProxy != null) {
