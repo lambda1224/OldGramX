@@ -2552,6 +2552,15 @@ public class TdlibUi extends Handler {
   }
 
   public void openMessage (final TdlibDelegate context, final TdApi.MessageLinkInfo messageLink, final @Nullable UrlOpenParameters openParameters) {
+    // region @MadeByLLM("gpt-6.3-astra", id = "forum-topic-links")
+    if (messageLink.message == null && messageLink.topicId instanceof TdApi.MessageTopicForum) {
+      ChatOpenParameters params = new ChatOpenParameters().keepStack().urlOpenParameters(openParameters);
+      params.messageTopicId = messageLink.topicId;
+      params.highlightMessage(MessagesManager.HIGHLIGHT_MODE_NONE, null);
+      openChat(context, messageLink.chatId, params);
+      return;
+    }
+    // endregion
     if (messageLink.message != null) {
       // TODO support for album, media timestamp, etc
       MessageId messageId = new MessageId(messageLink.message.chatId, messageLink.message.id);
