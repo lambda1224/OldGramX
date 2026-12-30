@@ -1768,19 +1768,16 @@ public class TGMessageRichMessage extends TGMessage {
         }
         break;
       }
+      // region @MadeByLLM("gpt-6.3-astra", id = "rich-callback-answers")
       case TdApi.InlineKeyboardButtonTypeCallback.CONSTRUCTOR: {
-        byte[] data = ((TdApi.InlineKeyboardButtonTypeCallback) type).data;
-        tdlib.send(new TdApi.GetCallbackQueryAnswer(msg.chatId, msg.id, new TdApi.CallbackQueryPayloadData(data)), (answer, error) -> {
-          if (answer != null && !StringUtils.isEmpty(answer.text)) {
-            UI.showToast(answer.text, android.widget.Toast.LENGTH_SHORT);
-          } else if (answer != null && !StringUtils.isEmpty(answer.url)) {
-            tdlib.ui().post(() -> tdlib.ui().openUrl(controller(), answer.url, openParameters()));
-          }
-        });
+        TdApi.InlineKeyboardButton button = new TdApi.InlineKeyboardButton(renderedButton.label.getText(), 0, renderedButton.button.style, type);
+        TGInlineKeyboard keyboard = new TGInlineKeyboard(this, true);
+        keyboard.setViewProvider(currentViews);
+        keyboard.set(msg.id, new TdApi.ReplyMarkupInlineKeyboard(new TdApi.InlineKeyboardButton[][] {{button}}, false), getContentWidth(), getContentWidth());
+        keyboard.clickFirstButton(view);
         break;
       }
-      default:
-        break;
+      // endregion
     }
   }
 
