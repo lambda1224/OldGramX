@@ -695,7 +695,13 @@ public final class TgWsProxyServer {
     return found;
   }
 
-  private void schedulePoolRefill (int dc, boolean isMedia, boolean isTestDc, String targetIp) {
+  // region @MadeByLLM("gpt-5", id = "proxy-pool-shutdown")
+  private synchronized void schedulePoolRefill (
+    int dc,
+    boolean isMedia,
+    boolean isTestDc,
+    String targetIp
+  ) {
     ExecutorService exec = ioExecutor;
     if (!running.get() || exec == null || exec.isShutdown()) {
       return;
@@ -705,36 +711,34 @@ public final class TgWsProxyServer {
     if (!flag.compareAndSet(false, true)) {
       return;
     }
+    Deque<PooledWs> bucket = wsPool.computeIfAbsent(key, k -> new ArrayDeque<>());
     exec.execute(() -> {
       try {
-        Deque<PooledWs> bucket = wsPool.computeIfAbsent(key, k -> new ArrayDeque<>());
         int currentSize;
         synchronized (bucket) {
           currentSize = bucket.size();
         }
         int needed = POOL_SIZE_PER_KEY - currentSize;
-        for (int i = 0; i < needed && running.get(); i++) {
+        for (int i = 0; i < needed && running.get() && !exec.isShutdown(); i++) {
           RawWebSocket ws = connectDirectWs(targetIp, dc, isMedia, isTestDc);
           if (ws == null) {
             break;
           }
-          if (!running.get()) {
-            ws.close();
-            break;
-          }
           synchronized (bucket) {
-            if (bucket.size() < POOL_SIZE_PER_KEY) {
+            if (running.get() && !exec.isShutdown() && bucket.size() < POOL_SIZE_PER_KEY) {
               bucket.addLast(new PooledWs(ws, SystemClock.elapsedRealtime()));
-            } else {
-              ws.close();
+              continue;
             }
           }
+          ws.close();
+          break;
         }
       } finally {
         flag.set(false);
       }
     });
   }
+  // endregion
 
   private void pruneWsPool () {
     long now = SystemClock.elapsedRealtime();
