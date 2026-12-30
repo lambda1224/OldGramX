@@ -127,7 +127,13 @@ final class ForumTopicsPanel extends FrameLayout {
       else if (!loading && (failed || topics.isEmpty())) loadPage();
     });
     LayoutParams params = new LayoutParams(-1, -1);
-    params.setMarginStart(ChatView.getLeftPadding(Settings.instance().getChatListMode()) - dp(4));
+    // region @MadeByLLM("gpt-6.3-astra", id = "forum-legacy-margins")
+    if (android.os.Build.VERSION.SDK_INT >= 17) {
+      params.setMarginStart(ChatView.getLeftPadding(Settings.instance().getChatListMode()) - dp(4));
+    } else {
+      params.leftMargin = ChatView.getLeftPadding(Settings.instance().getChatListMode()) - dp(4);
+    }
+    // endregion
     addView(list, params);
     create = new CircleButton(getContext());
     create.setElevation(dp(6));
@@ -135,7 +141,13 @@ final class ForumTopicsPanel extends FrameLayout {
     create.setContentDescription(Lang.getString(R.string.OgxForumCreate));
     create.setOnClickListener(v -> createTopic());
     LayoutParams fab = new LayoutParams(dp(56), dp(56), Gravity.END | Gravity.BOTTOM);
-    fab.setMarginEnd(dp(12));
+    // region @MadeByLLM("gpt-6.3-astra", id = "forum-legacy-margins")
+    if (android.os.Build.VERSION.SDK_INT >= 17) {
+      fab.setMarginEnd(dp(12));
+    } else {
+      fab.rightMargin = dp(12);
+    }
+    // endregion
     fab.bottomMargin = dp(12);
     addView(create, fab);
     list.setClipToPadding(false);
@@ -155,7 +167,13 @@ final class ForumTopicsPanel extends FrameLayout {
     button.setContentDescription(Lang.getString(label));
     button.setOnClickListener(listener);
     LayoutParams params = new LayoutParams(dp(48), dp(48), Gravity.CENTER_VERTICAL | Gravity.END);
-    params.setMarginEnd(dp(end));
+    // region @MadeByLLM("gpt-6.3-astra", id = "forum-legacy-margins")
+    if (android.os.Build.VERSION.SDK_INT >= 17) {
+      params.setMarginEnd(dp(end));
+    } else {
+      params.rightMargin = dp(end);
+    }
+    // endregion
     header.addView(button, params);
   }
 
@@ -600,7 +618,13 @@ final class ForumTopicsPanel extends FrameLayout {
       bottom.setGravity(Gravity.CENTER_VERTICAL);
       bottom.addView(author, -2, -1);
       LinearLayout.LayoutParams thumbParams = new LinearLayout.LayoutParams(dp(18), dp(18));
-      thumbParams.setMarginEnd(dp(4));
+      // region @MadeByLLM("gpt-6.3-astra", id = "forum-legacy-margins")
+      if (android.os.Build.VERSION.SDK_INT >= 17) {
+        thumbParams.setMarginEnd(dp(4));
+      } else {
+        thumbParams.rightMargin = dp(4);
+      }
+      // endregion
       bottom.addView(thumbnail, thumbParams);
       bottom.addView(preview, new LinearLayout.LayoutParams(0, -1, 1));
       bottom.addView(unread, -2, dp(20));
