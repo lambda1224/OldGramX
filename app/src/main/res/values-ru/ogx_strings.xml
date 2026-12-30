@@ -96,6 +96,8 @@
   <string name="ProxyAlertType">Тип прокси</string>
   <string name="ProxyAlertStatus">Состояние</string>
   <string name="ProxyAlertCheck">проверить</string>
+  <!-- @MadeByLLM("gpt-6.3-astra", id = "author-cache") -->
+  <string name="EstimatedStickerAuthor">Предполагаемый автор стикера</string>
   <string name="ogx_birthdayBarSubtitle">День рождения сегодня</string>
   <string name="ogx_birthdaysTodayTitle">%1$d дней рождения сегодня</string>
   <string name="StickerShape">Форма</string>

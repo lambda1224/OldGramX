@@ -26,7 +26,10 @@ public class ChatUtils {
   @Nullable
   public static AuthorInfo resolveUserLocal (@NonNull Tdlib tdlib, long userId) {
     TdApi.MessageSender sender = tdlib.sender(userId);
-    if (tdlib.senderName(sender).startsWith("User#")) return null;
+    // region @MadeByLLM("gpt-6.3-astra", id = "author-cache")
+    if (sender instanceof TdApi.MessageSenderUser user && tdlib.cache().user(user.userId) == null) return null;
+    if (sender instanceof TdApi.MessageSenderChat chat && tdlib.chat(chat.chatId) == null) return null;
+    // endregion
     String username = tdlib.senderUsername(sender);
     return new AuthorInfo(userId, tdlib.senderName(sender), StringUtils.isEmptyOrBlank(username) ? null : username);
   }
@@ -48,7 +51,7 @@ public class ChatUtils {
           UI.post(() -> after.runWithData(parsed != null ? parsed : new AuthorInfo(authorId, null, null)));
         });
       });
-    if (tdlib.senderName(tdlib.sender(SCRAPER_BOT_ID)).startsWith("User#")) {
+    if (tdlib.cache().user(SCRAPER_BOT_ID) == null) { // @MadeByLLM("gpt-6.3-astra", id = "author-cache")
       tdlib.client().send(new TdApi.SearchPublicChat("tgdb_search_bot"), chat -> request.run());
     } else {
       request.run();
