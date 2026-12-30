@@ -65,7 +65,9 @@ public class SettingsTgWsProxyController extends RecyclerViewController<Void>
             view.setData(Lang.getString(R.string.TgWsProxyStatusRunning, TgWsProxyManager.instance().getBoundPort()));
           } else if (OgxConfig.tgWsProxyEnabled) {
             view.setDataColorId(ColorId.textNeutral);
-            view.setData(R.string.TgWsProxyStatusStarting);
+            // region @MadeByLLM("gpt-6.3-astra", id = "proxy-restart-result")
+            view.setData(R.string.ProxyError);
+            // endregion
           } else {
             view.setDataColorId(ColorId.NONE);
             view.setData(R.string.TgWsProxyStatusStopped);
@@ -267,7 +269,11 @@ public class SettingsTgWsProxyController extends RecyclerViewController<Void>
     } else if (id == R.id.btn_tgWsProxyRestart) {
       if (OgxConfig.tgWsProxyEnabled) {
         OgxConfig.instance().notifyTgWsProxyRestart();
-        UI.showToast(R.string.TgWsProxyRestarted, Toast.LENGTH_SHORT);
+        // region @MadeByLLM("gpt-6.3-astra", id = "proxy-restart-result")
+        int result = OgxConfig.shouldBypassProxyForVpn() ? R.string.TgWsProxyStatusVpnBypass :
+          TgWsProxyManager.instance().isRunning() ? R.string.TgWsProxyRestarted : R.string.ProxyError;
+        UI.showToast(result, Toast.LENGTH_SHORT);
+        // endregion
       } else {
         OgxConfig.instance().setTgWsProxyEnabled(true);
       }
