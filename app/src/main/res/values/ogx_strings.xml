@@ -108,6 +108,8 @@
   <string name="AutoPauseMediaResume">Resume after playback</string>
   <string name="ProxyAlertType">Proxy type</string>
   <string name="ProxyAlertStatus">Status</string>
+  <!-- @MadeByLLM("gpt-6.3-astra", id = "message-link-targets") -->
+  <string name="LinkedItemPosition">Linked item: %1$s of %2$s</string>
   <string name="ProxyAlertCheck">check</string>
   <string name="ProxyMtprotoFakeTls" translatable="false">(FakeTLS)</string>
   <string name="ProxyMtprotoSecure" translatable="false">(secure)</string>

@@ -407,6 +407,10 @@ public class AudioController extends BasePlaybackController implements TGAudio.P
     exoPlayer.setMediaSources(mediaSources);
     exoPlayer.prepare();
     seekTo(exoPlayer, trackIndex, mediaSources.size(), reverseMode);
+    // region @MadeByLLM("gpt-6.3-astra", id = "message-link-targets")
+    long position = tdlib.ui().takeLinkPosition(currentTrack.chatId, currentTrack.id);
+    if (position > 0) exoPlayer.seekTo(position);
+    // endregion
     exoPlayer.setPlayWhenReady(isPlaying);
   }
 

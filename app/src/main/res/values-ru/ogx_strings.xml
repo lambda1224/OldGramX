@@ -95,6 +95,8 @@
   <string name="AutoPauseMediaResume">Продолжить после воспроизведения</string>
   <string name="ProxyAlertType">Тип прокси</string>
   <string name="ProxyAlertStatus">Состояние</string>
+  <!-- @MadeByLLM("gpt-6.3-astra", id = "message-link-targets") -->
+  <string name="LinkedItemPosition">Ссылка на пункт %1$s из %2$s</string>
   <string name="ProxyAlertCheck">проверить</string>
   <string name="ogx_birthdayBarSubtitle">День рождения сегодня</string>
   <string name="ogx_birthdaysTodayTitle">%1$d дней рождения сегодня</string>

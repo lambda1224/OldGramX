@@ -377,6 +377,12 @@ public class VideoPlayerView implements Player.Listener, CallManager.CurrentCall
     } else {
       setDataSource(source);
     }
+    // region @MadeByLLM("gpt-6.3-astra", id = "message-link-targets")
+    if (!seekToSavedPosition && mediaItem.tdlib() != null) {
+      long position = mediaItem.tdlib().ui().takeLinkPosition(mediaItem.getSourceChatId(), mediaItem.getSourceMessageId());
+      if (position > 0) player.seekTo(position);
+    }
+    // endregion
     if (seekToSavedPosition) {
       seekToSavedPosition = false;
       player.seekTo(savedPosition);
