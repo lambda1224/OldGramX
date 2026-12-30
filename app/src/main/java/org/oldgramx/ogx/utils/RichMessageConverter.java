@@ -263,6 +263,7 @@ public final class RichMessageConverter {
     pendingText.reset();
   }
 
+  // region @MadeByLLM("gpt-5", id = "rich-inline-buttons")
   private static boolean containsRichTextButton (@Nullable TdApi.RichText richText) {
     if (richText == null) {
       return false;
@@ -290,26 +291,33 @@ public final class RichMessageConverter {
       case TdApi.RichTextStrikethrough.CONSTRUCTOR:
         return containsRichTextButton(((TdApi.RichTextStrikethrough) richText).text);
       case TdApi.RichTextSpoiler.CONSTRUCTOR:
-        return containsRichTextButton(((TdApi.RichTextSpoiler) richText).text);
+        // A button row cannot conceal a spoiler. Keep its label in the formatted text.
+        return false;
       default:
         return false;
     }
   }
 
-  private static void collectParagraphWithInlineButtons (
+  private static void collectInlineButtons (
     @Nullable TdApi.RichText richText,
     List<RichBlock> out,
     Builder pendingText,
-    List<TdApi.InlineButton> pendingButtons
+    List<TdApi.InlineButton> pendingButtons,
+    List<TdApi.TextEntity> styles
   ) {
     if (richText == null) {
       return;
     }
     if (richText.getConstructor() == TdApi.RichTextButton.CONSTRUCTOR) {
-      TdApi.InlineButton btn = ((TdApi.RichTextButton) richText).button;
-      if (btn != null) {
+      TdApi.InlineButton button = ((TdApi.RichTextButton) richText).button;
+      if (button != null) {
+        // Split each enclosing style at the button and resume it in the next text block.
+        for (TdApi.TextEntity style : styles) {
+          pendingText.addEntity(style.offset, pendingText.sb.length(), style.type);
+          style.offset = 0;
+        }
         flushPendingText(out, pendingText);
-        pendingButtons.add(btn);
+        pendingButtons.add(button);
       }
       return;
     }
@@ -317,19 +325,43 @@ public final class RichMessageConverter {
       TdApi.RichText[] texts = ((TdApi.RichTexts) richText).texts;
       if (texts != null) {
         for (TdApi.RichText child : texts) {
-          collectParagraphWithInlineButtons(child, out, pendingText, pendingButtons);
+          collectInlineButtons(child, out, pendingText, pendingButtons, styles);
         }
       }
       return;
     }
-    if (!Builder.isRichTextEmpty(richText)) {
+    TdApi.RichText inner;
+    TdApi.TextEntityType type;
+    if (richText instanceof TdApi.RichTextBold bold) {
+      inner = bold.text;
+      type = new TdApi.TextEntityTypeBold();
+    } else if (richText instanceof TdApi.RichTextItalic italic) {
+      inner = italic.text;
+      type = new TdApi.TextEntityTypeItalic();
+    } else if (richText instanceof TdApi.RichTextUnderline underline) {
+      inner = underline.text;
+      type = new TdApi.TextEntityTypeUnderline();
+    } else if (richText instanceof TdApi.RichTextStrikethrough strikethrough) {
+      inner = strikethrough.text;
+      type = new TdApi.TextEntityTypeStrikethrough();
+    } else {
+      if (Builder.isRichTextEmpty(richText)) {
+        return;
+      }
       if (!pendingButtons.isEmpty()) {
         out.add(RichBlock.buttonRow(pendingButtons.toArray(new TdApi.InlineButton[0]), null, true));
         pendingButtons.clear();
       }
       pendingText.appendRichText(richText, false);
+      return;
     }
+    TdApi.TextEntity style = new TdApi.TextEntity(pendingText.sb.length(), 0, type);
+    styles.add(style);
+    collectInlineButtons(inner, out, pendingText, pendingButtons, styles);
+    styles.remove(styles.size() - 1);
+    pendingText.addEntity(style.offset, pendingText.sb.length(), type);
   }
+  // endregion
 
   private static void collectMediaChildren (@Nullable TdApi.PageBlock[] blocks, List<RichBlock> mediaOut) {
     if (blocks == null) {
@@ -535,7 +567,9 @@ public final class RichMessageConverter {
           if (containsRichTextButton(text)) {
             flushPendingText(out, pendingText);
             List<TdApi.InlineButton> inlineButtons = new ArrayList<>();
-            collectParagraphWithInlineButtons(text, out, pendingText, inlineButtons);
+            // region @MadeByLLM("gpt-5", id = "rich-inline-buttons")
+            collectInlineButtons(text, out, pendingText, inlineButtons, new ArrayList<>());
+            // endregion
             if (!inlineButtons.isEmpty()) {
               out.add(RichBlock.buttonRow(inlineButtons.toArray(new TdApi.InlineButton[0]), null, true));
             }
