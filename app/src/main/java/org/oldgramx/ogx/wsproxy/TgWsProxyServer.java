@@ -146,7 +146,6 @@ public final class TgWsProxyServer {
   private final Map<String, Long> tcpRetryAfter = new ConcurrentHashMap<>();
   private final Map<String, Long> workerCooldownUntil = new ConcurrentHashMap<>();
   private final AtomicBoolean preferFrontingFirst = new AtomicBoolean(false);
-  private final AtomicBoolean workerPreferTls = new AtomicBoolean(true);
 
   private volatile ServerSocket serverSocket;
   private volatile int boundPort = -1;
@@ -440,15 +439,11 @@ public final class TgWsProxyServer {
     return null;
   }
 
+  // region @MadeByLLM("gpt-5", id = "cf-transport-setting")
   @Nullable
   private RawWebSocket connectCfWorker (String fallbackDst, int dc) {
     try {
       String path = WS_PATH + "?dst=" + URLEncoder.encode(fallbackDst, "UTF-8") + "&dc=" + dc;
-      boolean tlsFirst = workerPreferTls.get();
-      boolean[] modes = config.cfUseTls
-        ? new boolean[] {tlsFirst, !tlsFirst}
-        : new boolean[] {false};
-
       List<String> shuffled = new ArrayList<>(config.cfWorkerDomains);
       Collections.shuffle(shuffled);
       long now = SystemClock.elapsedRealtime();
@@ -458,33 +453,32 @@ public final class TgWsProxyServer {
         if (cooldown != null && now < cooldown) {
           continue;
         }
-        for (int i = 0; i < modes.length; i++) {
-          boolean secure = modes[i];
-          try {
-            RawWebSocket ws = RawWebSocket.connect(workerDomain, workerDomain, path, null, secure, 8000);
-            workerPreferTls.set(secure);
-            workerCooldownUntil.remove(workerDomain);
-            return ws;
-          } catch (java.net.SocketTimeoutException e) {
-            if (i + 1 < modes.length) {
-              continue;
-            }
-            workerCooldownUntil.put(workerDomain, SystemClock.elapsedRealtime() + WORKER_COOLDOWN_MS);
-            break;
-          } catch (RawWebSocket.HandshakeException e) {
-            if (e.statusCode == 429 || e.statusCode >= 500) {
-              workerCooldownUntil.put(workerDomain, SystemClock.elapsedRealtime() + WORKER_COOLDOWN_MS);
-            }
-            break;
-          } catch (IOException e) {
-            workerCooldownUntil.put(workerDomain, SystemClock.elapsedRealtime() + WORKER_COOLDOWN_MS);
-            break;
+        try {
+          RawWebSocket ws = RawWebSocket.connect(
+            workerDomain,
+            workerDomain,
+            path,
+            null,
+            config.cfUseTls,
+            8000
+          );
+          workerCooldownUntil.remove(workerDomain);
+          return ws;
+        } catch (RawWebSocket.HandshakeException e) {
+          if (e.statusCode != 429 && e.statusCode < 500) {
+            continue;
           }
+        } catch (IOException ignored) {
+          // Cool down this worker before trying the next one.
         }
+        workerCooldownUntil.put(workerDomain, SystemClock.elapsedRealtime() + WORKER_COOLDOWN_MS);
       }
-    } catch (Throwable ignored) { }
+    } catch (java.io.UnsupportedEncodingException e) {
+      throw new AssertionError(e);
+    }
     return null;
   }
+  // endregion
 
   @Nullable
   private Socket connectTcpFallback (String dst, int port, byte[] relayInit) {
