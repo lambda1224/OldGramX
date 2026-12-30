@@ -4152,17 +4152,12 @@ public class MessagesController extends ViewController<MessagesController.Argume
       headerCell.setForumTopic(topic);
       headerCell.setChat(tdlib, chat, null);
     }));
-    tdlib.send(new TdApi.SearchChatMessages(chat.id, messageTopicId, "", null, 0, 0, 20, null), (result, error) -> runOnUiThreadOptional(() -> {
+    tdlib.send(new TdApi.SearchChatMessages(chat.id, messageTopicId, "", null, 0, 0, 1, null), (result, error) -> runOnUiThreadOptional(() -> { // @MadeByLLM("gpt-6.3-astra", id = "forum-message-count")
       if (getArguments() != args || !isForumHeader()) return;
       int count = result != null ? result.totalCount : -1;
-      if (count > 0) {
-        for (TdApi.Message message : result.messages) {
-          if (message.content instanceof TdApi.MessageForumTopicCreated) {
-            count--;
-            break;
-          }
-        }
-      }
+      // region @MadeByLLM("gpt-6.3-astra", id = "forum-message-count")
+      // The returned page is only a sample of the messages counted by TDLib.
+      // endregion
       headerCell.setForcedSubtitle(count >= 0 ? Lang.plural(R.string.xMessages, count) : chat.title);
     }));
   }
