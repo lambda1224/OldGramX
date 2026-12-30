@@ -1761,6 +1761,17 @@ public class TGMessageRichMessage extends TGMessage {
         }
         break;
       }
+      // region @MadeByLLM("gpt-6.3-astra", id = "rich-inline-actions")
+      case TdApi.InlineKeyboardButtonTypeSwitchInline.CONSTRUCTOR:
+      case TdApi.InlineKeyboardButtonTypeCallbackWithPassword.CONSTRUCTOR: {
+        TdApi.InlineKeyboardButton button = new TdApi.InlineKeyboardButton(renderedButton.label.getText(), 0, renderedButton.button.style, type);
+        TGInlineKeyboard keyboard = new TGInlineKeyboard(this, true);
+        keyboard.setViewProvider(currentViews);
+        keyboard.set(msg.id, new TdApi.ReplyMarkupInlineKeyboard(new TdApi.InlineKeyboardButton[][] {{button}}, false), getContentWidth(), getContentWidth());
+        keyboard.clickFirstButton(view);
+        break;
+      }
+      // endregion
       case TdApi.InlineKeyboardButtonTypeUser.CONSTRUCTOR: {
         long userId = ((TdApi.InlineKeyboardButtonTypeUser) type).userId;
         if (userId != 0) {
