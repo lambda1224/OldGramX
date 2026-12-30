@@ -37,7 +37,7 @@ on:
           - release
 
 permissions:
-  contents: write
+  contents: read # @MadeByLLM("gpt-5", id = "build-job-permissions")
 
 concurrency:
   group: build-${{ github.ref }}
@@ -133,6 +133,7 @@ jobs:
         with:
           fetch-depth: 20
           lfs: true
+          persist-credentials: false # @MadeByLLM("gpt-5")
 
       - name: Fetch submodules (shallow) and LFS objects
         run: |
@@ -298,6 +299,10 @@ jobs:
   publish:
     name: Package & Publish Release
     needs: [prepare, build]
+    # region @MadeByLLM("gpt-5", id = "build-job-permissions")
+    permissions:
+      contents: write
+    # endregion
     runs-on: ubuntu-latest
     steps:
       - name: Download all built APKs
@@ -310,7 +315,8 @@ jobs:
       - name: Generate SHA-256 checksums
         run: |
           ls -lh "$RUNNER_TEMP/apks"
-          (cd "$RUNNER_TEMP/apks" && sha256sum *.apk > SHA256SUMS.txt)
+          # @MadeByLLM("gpt-5")
+          (cd "$RUNNER_TEMP/apks" && sha256sum -- *.apk > SHA256SUMS.txt)
           cat "$RUNNER_TEMP/apks/SHA256SUMS.txt"
 
       - name: Upload combined APK artifact
