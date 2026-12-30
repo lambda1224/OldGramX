@@ -11,7 +11,13 @@ CMDLINE_VERSION=$(read-property.sh version.properties version.cmdline_tools)
 
 pushd "$ANDROID_SDK_ROOT"
 if [ ! -d "$ANDROID_SDK_ROOT/cmdline-tools/latest" ]; then
-  test -f cmdline-tools.zip || (echo "Downloading cmdline-tools..." && wget -O cmdline-tools.zip "https://dl.google.com/android/repository/commandlinetools-${PLATFORM}-${CMDLINE_VERSION}_latest.zip")
+  # region @MadeByLLM("gpt-5", id = "windows-sdk-archive")
+  if [ ! -f cmdline-tools.zip ]; then
+    echo "Downloading cmdline-tools..."
+    archive="commandlinetools-${PLATFORM/windows/win}-${CMDLINE_VERSION}_latest.zip"
+    wget -O cmdline-tools.zip "https://dl.google.com/android/repository/$archive"
+  fi
+  # endregion
   echo "Installing cmdline-tools..."
   unzip cmdline-tools.zip -d cmdline-tools
   mv -f cmdline-tools/cmdline-tools cmdline-tools/latest
@@ -20,7 +26,6 @@ popd
 
 # Downloading packages
 BUILD_TOOLS_VERSION=$(read-property.sh version.properties version.build_tools)
-COMPILE_SDK_VERSION=$(read-property.sh version.properties version.sdk_compile)
 SDK_PACKAGE=$(read-property.sh version.properties version.sdk_package)
 CMAKE_VERSION=$(read-property.sh version.properties version.cmake)
 ANDROID_NDK_VERSION_PRIMARY=$(read-property.sh version.properties version.ndk_primary)
