@@ -681,47 +681,58 @@ public final class RichMessageConverter {
     } else if (s.startsWith("$") && s.endsWith("$") && s.length() > 2) {
       s = s.substring(1, s.length() - 1).trim();
     }
-    s = s.replace("\\times", "×")
-      .replace("\\cdot", "·")
-      .replace("\\div", "÷")
-      .replace("\\pm", "±")
-      .replace("\\mp", "∓")
-      .replace("\\neq", "≠")
-      .replace("\\ne", "≠")
-      .replace("\\leq", "≤")
-      .replace("\\le", "≤")
-      .replace("\\geq", "≥")
-      .replace("\\ge", "≥")
-      .replace("\\approx", "≈")
-      .replace("\\equiv", "≡")
-      .replace("\\infty", "∞")
-      .replace("\\sqrt", "√")
-      .replace("\\sum", "∑")
-      .replace("\\prod", "∏")
-      .replace("\\int", "∫")
-      .replace("\\partial", "∂")
-      .replace("\\nabla", "∇")
-      .replace("\\rightarrow", "→")
-      .replace("\\leftarrow", "←")
-      .replace("\\Rightarrow", "⇒")
-      .replace("\\Leftrightarrow", "⇔")
-      .replace("\\alpha", "α")
-      .replace("\\beta", "β")
-      .replace("\\gamma", "γ")
-      .replace("\\delta", "δ")
-      .replace("\\Delta", "Δ")
-      .replace("\\theta", "θ")
-      .replace("\\lambda", "λ")
-      .replace("\\mu", "μ")
-      .replace("\\pi", "π")
-      .replace("\\sigma", "σ")
-      .replace("\\Sigma", "Σ")
-      .replace("\\phi", "φ")
-      .replace("\\omega", "ω")
-      .replace("\\Omega", "Ω")
+    // region @MadeByLLM("gpt-6.3-astra", id = "math-command-names")
+    java.util.regex.Matcher commands = java.util.regex.Pattern.compile("\\\\[a-zA-Z]+").matcher(s);
+    StringBuffer converted = new StringBuffer();
+    while (commands.find()) {
+      String symbol = switch (commands.group()) {
+        case "\\times" -> "×";
+        case "\\cdot" -> "·";
+        case "\\div" -> "÷";
+        case "\\pm" -> "±";
+        case "\\mp" -> "∓";
+        case "\\neq" -> "≠";
+        case "\\ne" -> "≠";
+        case "\\leq" -> "≤";
+        case "\\le" -> "≤";
+        case "\\geq" -> "≥";
+        case "\\ge" -> "≥";
+        case "\\approx" -> "≈";
+        case "\\equiv" -> "≡";
+        case "\\infty" -> "∞";
+        case "\\sqrt" -> "√";
+        case "\\sum" -> "∑";
+        case "\\prod" -> "∏";
+        case "\\int" -> "∫";
+        case "\\partial" -> "∂";
+        case "\\nabla" -> "∇";
+        case "\\rightarrow" -> "→";
+        case "\\leftarrow" -> "←";
+        case "\\Rightarrow" -> "⇒";
+        case "\\Leftrightarrow" -> "⇔";
+        case "\\alpha" -> "α";
+        case "\\beta" -> "β";
+        case "\\gamma" -> "γ";
+        case "\\delta" -> "δ";
+        case "\\Delta" -> "Δ";
+        case "\\theta" -> "θ";
+        case "\\lambda" -> "λ";
+        case "\\mu" -> "μ";
+        case "\\pi" -> "π";
+        case "\\sigma" -> "σ";
+        case "\\Sigma" -> "Σ";
+        case "\\phi" -> "φ";
+        case "\\omega" -> "ω";
+        case "\\Omega" -> "Ω";
+        default -> commands.group();
+      };
+      commands.appendReplacement(converted, java.util.regex.Matcher.quoteReplacement(symbol));
+    }
+    s = commands.appendTail(converted).toString()
       .replace("\\,", " ")
       .replace("\\;", " ")
       .replace("\\ ", " ");
+    // endregion
 
     // Convert simple ^x / ^{xyz} superscripts and _x / _{xyz} subscripts
     StringBuilder out = new StringBuilder(s.length());
