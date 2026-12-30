@@ -82,8 +82,9 @@ public final class RawWebSocket implements Closeable {
     int timeoutMs
   ) throws IOException {
     int port = secure ? 443 : 80;
-    boolean fronting = sni != null && !sni.isEmpty();
-    String effectiveSni = fronting ? sni : domain;
+    // region @MadeByLLM("gpt-5", id = "proxy-tls-hostname")
+    String effectiveSni = sni != null && !sni.isEmpty() ? sni : domain;
+    // endregion
 
     Socket rawSocket = new Socket();
     Socket activeSocket = rawSocket;
@@ -99,12 +100,12 @@ public final class RawWebSocket implements Closeable {
         configureSni(sslSocket, effectiveSni);
         sslSocket.setSoTimeout(timeoutMs);
         sslSocket.startHandshake();
-        if (!fronting) {
-          HostnameVerifier verifier = HttpsURLConnection.getDefaultHostnameVerifier();
-          if (!verifier.verify(domain, sslSocket.getSession())) {
-            throw new SSLPeerUnverifiedException("Hostname verification failed for " + domain);
-          }
+        // region @MadeByLLM("gpt-5", id = "proxy-tls-hostname")
+        HostnameVerifier verifier = HttpsURLConnection.getDefaultHostnameVerifier();
+        if (!verifier.verify(effectiveSni, sslSocket.getSession())) {
+          throw new SSLPeerUnverifiedException("Hostname verification failed for " + effectiveSni);
         }
+        // endregion
       }
 
       InputStream in = new BufferedInputStream(activeSocket.getInputStream(), 65536);
