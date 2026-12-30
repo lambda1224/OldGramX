@@ -7,6 +7,7 @@ import android.graphics.Rect;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.InsetDrawable;
+import android.os.Build;
 import android.text.TextUtils;
 import android.view.View;
 
@@ -86,7 +87,13 @@ public final class ForumIconView extends View implements TdlibEmojiManager.Watch
       media.gifFile.setOptimizationMode(GifFile.OptimizationMode.NONE);
       media.gifFile.setUnique(true);
     }
-    if (host.isAttachedToWindow()) setMediaAttached(true);
+    // region @MadeByLLM("gpt-5", id = "legacy-forum-drawing")
+    boolean attached = Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT ?
+      host.isAttachedToWindow() : host.getWindowToken() != null;
+    if (attached) {
+      setMediaAttached(true);
+    }
+    // endregion
     host.invalidate();
   }
 

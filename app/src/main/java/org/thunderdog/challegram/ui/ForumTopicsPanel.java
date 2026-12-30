@@ -4,6 +4,7 @@ import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.os.Build;
 import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.MotionEvent;
@@ -18,7 +19,6 @@ import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.ProgressBar;
 import android.widget.TextView;
-import android.view.animation.DecelerateInterpolator;
 
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -40,6 +40,7 @@ import org.thunderdog.challegram.telegram.TdlibUi;
 import org.thunderdog.challegram.theme.Theme;
 import org.thunderdog.challegram.theme.ColorId;
 import org.thunderdog.challegram.theme.ThemeDeprecated;
+import org.thunderdog.challegram.tool.DrawAlgorithms;
 import org.thunderdog.challegram.tool.UI;
 import org.thunderdog.challegram.util.HapticMenuHelper;
 import org.thunderdog.challegram.util.SenderPickerDelegate;
@@ -52,12 +53,24 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 
+import me.vkryl.android.AnimatorUtils;
+import me.vkryl.android.animator.FactorAnimator;
 import tgx.td.MessageId;
 import tgx.td.Td;
 
 import static org.thunderdog.challegram.tool.Screen.dp;
 
-final class ForumTopicsPanel extends FrameLayout {
+// region @MadeByLLM("gpt-5", id = "legacy-forum-drawing")
+final class ForumTopicsPanel extends FrameLayout implements FactorAnimator.Target {
+  private final FactorAnimator slideAnimator = new FactorAnimator(
+    0,
+    this,
+    AnimatorUtils.DECELERATE_INTERPOLATOR,
+    220L
+  );
+  private Runnable onSlideFinished;
+  // endregion
+
   private final ChatsController owner;
   private final Tdlib tdlib;
   private final RecyclerView chats;
@@ -110,7 +123,6 @@ final class ForumTopicsPanel extends FrameLayout {
     addHeaderAction(R.drawable.baseline_more_vert_24, R.string.MoreChatOptions, 0, menu::openMenu);
     list = new ListView(getContext());
     list.setBackgroundColor(Theme.fillingColor());
-    list.setElevation(dp(4));
     list.setDivider(null);
     list.setAdapter(topicRows);
     list.setOnScrollListener(new AbsListView.OnScrollListener() {
@@ -130,7 +142,12 @@ final class ForumTopicsPanel extends FrameLayout {
     params.setMarginStart(ChatView.getLeftPadding(Settings.instance().getChatListMode()) - dp(4));
     addView(list, params);
     create = new CircleButton(getContext());
-    create.setElevation(dp(6));
+    // region @MadeByLLM("gpt-5", id = "legacy-forum-drawing")
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+      list.setElevation(dp(4));
+      create.setElevation(dp(6));
+    }
+    // endregion
     create.init(R.drawable.ogx_topic_add_24, 48f, 4f, ColorId.circleButtonRegular, ColorId.circleButtonRegularIcon);
     create.setContentDescription(Lang.getString(R.string.OgxForumCreate));
     create.setOnClickListener(v -> createTopic());
@@ -303,7 +320,17 @@ final class ForumTopicsPanel extends FrameLayout {
         if (!(parent.getChildAt(i) instanceof ChatView row) || row.getChat() == null) continue;
         if (row.getChatId() == chat.id) {
           float x = direction() > 0 ? 0 : parent.getWidth() - dp(4);
-          canvas.drawRoundRect(x, row.getY() + dp(8), x + dp(4), row.getY() + row.getHeight() - dp(8), dp(2), dp(2), marker);
+          // region @MadeByLLM("gpt-5", id = "legacy-forum-drawing")
+          DrawAlgorithms.drawRoundRect(
+            canvas,
+            dp(2),
+            x,
+            row.getY() + dp(8),
+            x + dp(4),
+            row.getY() + row.getHeight() - dp(8),
+            marker
+          );
+          // endregion
         }
         int mode = row.getChat().getListMode();
         int radius = ChatView.getCounterRadius();
@@ -331,10 +358,28 @@ final class ForumTopicsPanel extends FrameLayout {
 
   private int direction () { return Lang.rtl() ? -1 : 1; }
 
+  // region @MadeByLLM("gpt-5", id = "legacy-forum-drawing")
   private void slideTo (float x, Runnable end) {
-    list.animate().translationX(x).setDuration(220).setInterpolator(new DecelerateInterpolator())
-      .setUpdateListener(a -> syncSlide()).withEndAction(end).start();
+    slideAnimator.forceFactor(list.getTranslationX());
+    onSlideFinished = end;
+    slideAnimator.animateTo(x);
   }
+
+  @Override
+  public void onFactorChanged (int id, float factor, float fraction, FactorAnimator callee) {
+    list.setTranslationX(factor);
+    syncSlide();
+  }
+
+  @Override
+  public void onFactorChangeFinished (int id, float finalFactor, FactorAnimator callee) {
+    if (onSlideFinished != null) {
+      Runnable end = onSlideFinished;
+      onSlideFinished = null;
+      end.run();
+    }
+  }
+  // endregion
 
   private void syncSlide () {
     create.setTranslationX(list.getTranslationX());
@@ -369,7 +414,7 @@ final class ForumTopicsPanel extends FrameLayout {
       float dy = Math.abs(e.getY() - downY);
       if (dy > slop && dy > Math.abs(dx)) vertical = true;
       else if (dx > slop && dx > dy) {
-        list.animate().cancel();
+        slideAnimator.cancel(); // @MadeByLLM("gpt-5")
         dragging = true;
         return true;
       }
@@ -408,7 +453,7 @@ final class ForumTopicsPanel extends FrameLayout {
     };
     if (animated) slideTo(direction() * list.getWidth(), finish);
     else {
-      list.animate().cancel();
+      slideAnimator.cancel(); // @MadeByLLM("gpt-5")
       finish.run();
     }
   }
@@ -588,7 +633,7 @@ final class ForumTopicsPanel extends FrameLayout {
       title.setSingleLine(false);
       title.setMaxLines(2);
       title.setMinHeight(dp(24));
-      title.setPaddingRelative(dp(4), 0, dp(4), 0);
+      title.setPadding(dp(4), 0, dp(4), 0); // @MadeByLLM("gpt-5")
       top.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
       top.addView(checks, dp(26), dp(24));
       top.addView(pin, dp(20), dp(24));
