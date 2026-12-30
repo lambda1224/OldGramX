@@ -903,89 +903,48 @@ public final class RichMessageConverter {
     return new TdApi.FormattedText(text, entities.toArray(new TdApi.TextEntity[0]));
   }
 
+  // region @MadeByLLM("gpt-5", id = "rich-photo-spoilers")
   @Nullable
-  public static TdApi.Photo extractFirstPhoto (@Nullable TdApi.RichMessage richMessage) {
-    if (richMessage == null || richMessage.blocks == null) {
-      return null;
-    }
-    return extractFirstPhoto(richMessage.blocks);
+  public static TdApi.PageBlockPhoto extractFirstPhoto (@Nullable TdApi.RichMessage richMessage) {
+    return richMessage != null ? extractFirstPhoto(richMessage.blocks) : null;
   }
 
   @Nullable
-  private static TdApi.Photo extractFirstPhoto (@Nullable TdApi.PageBlock[] blocks) {
+  private static TdApi.PageBlockPhoto extractFirstPhoto (@Nullable TdApi.PageBlock[] blocks) {
     if (blocks == null) {
       return null;
     }
     for (TdApi.PageBlock block : blocks) {
+      while (block instanceof TdApi.PageBlockCover cover) {
+        block = cover.cover;
+      }
       if (block == null) {
         continue;
       }
-      switch (block.getConstructor()) {
-        case TdApi.PageBlockPhoto.CONSTRUCTOR: {
-          TdApi.Photo p = ((TdApi.PageBlockPhoto) block).photo;
-          if (p != null) {
-            return p;
-          }
-          break;
+      if (block instanceof TdApi.PageBlockPhoto photo && photo.photo != null) {
+        return photo;
+      }
+      TdApi.PageBlock[] children = switch (block.getConstructor()) {
+        case TdApi.PageBlockCollage.CONSTRUCTOR -> ((TdApi.PageBlockCollage) block).blocks;
+        case TdApi.PageBlockSlideshow.CONSTRUCTOR -> ((TdApi.PageBlockSlideshow) block).blocks;
+        case TdApi.PageBlockBlockQuote.CONSTRUCTOR -> ((TdApi.PageBlockBlockQuote) block).blocks;
+        case TdApi.PageBlockExpandableBlockQuote.CONSTRUCTOR ->
+          ((TdApi.PageBlockExpandableBlockQuote) block).blocks;
+        case TdApi.PageBlockDetails.CONSTRUCTOR -> ((TdApi.PageBlockDetails) block).blocks;
+        case TdApi.PageBlockEmbeddedPost.CONSTRUCTOR ->
+          ((TdApi.PageBlockEmbeddedPost) block).blocks;
+        default -> null;
+      };
+      if (children != null) {
+        TdApi.PageBlockPhoto photo = extractFirstPhoto(children);
+        if (photo != null) {
+          return photo;
         }
-        case TdApi.PageBlockCover.CONSTRUCTOR: {
-          TdApi.PageBlock cover = ((TdApi.PageBlockCover) block).cover;
-          if (cover != null) {
-            TdApi.Photo p = extractFirstPhoto(new TdApi.PageBlock[] {cover});
-            if (p != null) {
-              return p;
-            }
-          }
-          break;
-        }
-        case TdApi.PageBlockCollage.CONSTRUCTOR: {
-          TdApi.Photo p = extractFirstPhoto(((TdApi.PageBlockCollage) block).blocks);
-          if (p != null) {
-            return p;
-          }
-          break;
-        }
-        case TdApi.PageBlockSlideshow.CONSTRUCTOR: {
-          TdApi.Photo p = extractFirstPhoto(((TdApi.PageBlockSlideshow) block).blocks);
-          if (p != null) {
-            return p;
-          }
-          break;
-        }
-        case TdApi.PageBlockBlockQuote.CONSTRUCTOR: {
-          TdApi.Photo p = extractFirstPhoto(((TdApi.PageBlockBlockQuote) block).blocks);
-          if (p != null) {
-            return p;
-          }
-          break;
-        }
-        case TdApi.PageBlockExpandableBlockQuote.CONSTRUCTOR: {
-          TdApi.Photo p = extractFirstPhoto(((TdApi.PageBlockExpandableBlockQuote) block).blocks);
-          if (p != null) {
-            return p;
-          }
-          break;
-        }
-        case TdApi.PageBlockDetails.CONSTRUCTOR: {
-          TdApi.Photo p = extractFirstPhoto(((TdApi.PageBlockDetails) block).blocks);
-          if (p != null) {
-            return p;
-          }
-          break;
-        }
-        case TdApi.PageBlockEmbeddedPost.CONSTRUCTOR: {
-          TdApi.Photo p = extractFirstPhoto(((TdApi.PageBlockEmbeddedPost) block).blocks);
-          if (p != null) {
-            return p;
-          }
-          break;
-        }
-        default:
-          break;
       }
     }
     return null;
   }
+  // endregion
 
   private static boolean isBlockLevelEntity (TdApi.TextEntityType type) {
     if (type == null) {
