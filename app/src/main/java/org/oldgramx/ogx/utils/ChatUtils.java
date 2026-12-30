@@ -32,22 +32,29 @@ public class ChatUtils {
   }
 
   public static void processAuthorRequest (@NonNull Tdlib tdlib, long authorId, @NonNull RunnableData<AuthorInfo> after) {
+    // region @MadeByLLM("gpt-6.3-astra", id = "author-query-results")
+    Runnable unavailable = () -> UI.post(() -> after.runWithData(new AuthorInfo(authorId, null, null)));
     Runnable request = () ->
       tdlib.client().send(new TdApi.GetInlineQueryResults(SCRAPER_BOT_ID, tdlib.selfChatId(), null, String.valueOf(authorId), null), object -> {
-        if (object.getConstructor() != TdApi.InlineQueryResults.CONSTRUCTOR) return;
-        TdApi.InlineQueryResults results = (TdApi.InlineQueryResults) object;
-        if (results.results.length == 0) {
-          UI.post(() -> after.runWithData(new AuthorInfo(authorId, null, null)));
+        if (!(object instanceof TdApi.InlineQueryResults results) || results.results.length == 0 ||
+            !(results.results[0] instanceof TdApi.InlineQueryResultArticle article)) {
+          unavailable.run();
           return;
         }
-        String resultId = ((TdApi.InlineQueryResultArticle) results.results[0]).id;
-        tdlib.client().send(new TdApi.SendInlineQueryResultMessage(tdlib.selfChatId(), null, null, new TdApi.MessageSendOptions(null, false, false, false, false, 0, false, null, 0, 0, true), results.inlineQueryId, resultId, false), newMsg -> {
-          if (newMsg.getConstructor() != TdApi.Message.CONSTRUCTOR) return;
-          String text = ((TdApi.MessageText) ((TdApi.Message) newMsg).content).text.text;
-          AuthorInfo parsed = parseAuthorResponse(text);
-          UI.post(() -> after.runWithData(parsed != null ? parsed : new AuthorInfo(authorId, null, null)));
+        TdApi.MessageSendOptions preview = new TdApi.MessageSendOptions();
+        preview.onlyPreview = true;
+        tdlib.client().send(new TdApi.SendInlineQueryResultMessage(tdlib.selfChatId(), null, null, preview, results.inlineQueryId, article.id, false), result -> {
+          if (result instanceof TdApi.Message message && message.content instanceof TdApi.MessageText text) {
+            AuthorInfo parsed = parseAuthorResponse(text.text.text);
+            if (parsed != null && parsed.id() == authorId) {
+              UI.post(() -> after.runWithData(parsed));
+              return;
+            }
+          }
+          unavailable.run();
         });
       });
+    // endregion
     if (tdlib.senderName(tdlib.sender(SCRAPER_BOT_ID)).startsWith("User#")) {
       tdlib.client().send(new TdApi.SearchPublicChat("tgdb_search_bot"), chat -> request.run());
     } else {
@@ -61,7 +68,13 @@ public class ChatUtils {
     String username = null;
     for (String line : text.split("\n")) {
       if (line.startsWith("\uD83C\uDD94")) {
-        id = Long.parseLong(line.replaceAll("^.+?: ?", ""));
+        // region @MadeByLLM("gpt-6.3-astra", id = "author-query-results")
+        try {
+          id = Long.parseLong(line.replaceAll("^.+?: ?", "").trim());
+        } catch (NumberFormatException ignored) {
+          return null;
+        }
+        // endregion
       } else if (line.startsWith("\uD83C\uDFF7")) {
         name = line.replaceAll("^.+?: ?", "");
       } else if (line.startsWith("\uD83D\uDCE7")) {
