@@ -25,6 +25,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
 import java.util.Collections;
 import java.util.List;
+import java.util.regex.Pattern;
 
 import javax.net.ssl.HostnameVerifier;
 import javax.net.ssl.HttpsURLConnection;
@@ -33,6 +34,8 @@ import javax.net.ssl.SSLParameters;
 import javax.net.ssl.SSLPeerUnverifiedException;
 import javax.net.ssl.SSLSocket;
 import javax.net.ssl.SSLSocketFactory;
+
+import okio.ByteString;
 
 /**
  * Lightweight RFC 6455 binary WebSocket client over raw TCP/TLS sockets with custom SNI support
@@ -126,20 +129,7 @@ public final class RawWebSocket implements Closeable {
       out.write(req.getBytes(StandardCharsets.US_ASCII));
       out.flush();
 
-      String statusLine = readAsciiLine(in);
-      if (statusLine == null || statusLine.isEmpty()) {
-        throw new EOFException("Empty HTTP response during WS handshake");
-      }
-      int statusCode = parseStatusCode(statusLine);
-      while (true) {
-        String headerLine = readAsciiLine(in);
-        if (headerLine == null || headerLine.isEmpty()) {
-          break;
-        }
-      }
-      if (statusCode != 101) {
-        throw new HandshakeException(statusCode, statusLine);
-      }
+      validateUpgrade(in, wsKey); // @MadeByLLM("gpt-5")
 
       // Remove handshake read timeout for long-lived streaming sessions
       activeSocket.setSoTimeout(0);
@@ -180,39 +170,104 @@ public final class RawWebSocket implements Closeable {
     } catch (Throwable ignored) { }
   }
 
-  private static int parseStatusCode (String statusLine) {
-    String[] parts = statusLine.split(" ");
-    if (parts.length < 2) {
-      return -1;
+  // region @MadeByLLM("gpt-5", id = "websocket-upgrade")
+  private static final Pattern HEADER_NAME = Pattern.compile("[!#$%&'*+.^_`|~0-9A-Za-z-]+");
+
+  static void validateUpgrade (InputStream in, String key) throws IOException {
+    String status = readAsciiLine(in);
+    if (!status.startsWith("HTTP/1.1 ") || status.length() < 12 ||
+        (status.length() > 12 && status.charAt(12) != ' ')) {
+      throw new IOException("Invalid WebSocket status line");
     }
+    int statusCode;
     try {
-      return Integer.parseInt(parts[1]);
+      statusCode = Integer.parseInt(status.substring(9, 12));
     } catch (NumberFormatException e) {
-      return -1;
+      throw new IOException("Invalid WebSocket status code", e);
+    }
+    if (statusCode != 101) {
+      throw new HandshakeException(statusCode, status);
+    }
+
+    // RFC 6455 section 4.1 binds the upgrade response to this connection's key.
+    String expected = ByteString.encodeUtf8(key + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11")
+      .sha1()
+      .base64();
+    boolean upgrade = false;
+    boolean connection = false;
+    boolean accepted = false;
+    boolean protocol = false;
+    int remaining = 64 * 1024;
+    while (true) {
+      String header = readAsciiLine(in);
+      remaining -= header.length() + 2;
+      if (remaining < 0) {
+        throw new IOException("WebSocket headers too large");
+      }
+      if (header.isEmpty()) {
+        break;
+      }
+      int colon = header.indexOf(':');
+      if (colon <= 0 || !HEADER_NAME.matcher(header).region(0, colon).matches()) {
+        throw new IOException("Malformed WebSocket header");
+      }
+      String name = header.substring(0, colon);
+      String value = header.substring(colon + 1).trim();
+      if ("Upgrade".equalsIgnoreCase(name)) {
+        upgrade |= containsToken(value, "websocket");
+      } else if ("Connection".equalsIgnoreCase(name)) {
+        connection |= containsToken(value, "Upgrade");
+      } else if ("Sec-WebSocket-Accept".equalsIgnoreCase(name)) {
+        if (accepted || !expected.equals(value)) {
+          throw new IOException("Invalid Sec-WebSocket-Accept");
+        }
+        accepted = true;
+      } else if ("Sec-WebSocket-Protocol".equalsIgnoreCase(name)) {
+        if (protocol || !"binary".equals(value)) {
+          throw new IOException("Unexpected WebSocket subprotocol");
+        }
+        protocol = true;
+      } else if ("Sec-WebSocket-Extensions".equalsIgnoreCase(name)) {
+        throw new IOException("Unrequested WebSocket extension");
+      }
+    }
+    if (!upgrade || !connection || !accepted) {
+      throw new IOException("Incomplete WebSocket upgrade");
     }
   }
 
-  @Nullable
+  private static boolean containsToken (String value, String token) {
+    for (String item : value.split(",")) {
+      if (token.equalsIgnoreCase(item.trim())) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   private static String readAsciiLine (InputStream in) throws IOException {
     ByteArrayOutputStream buf = new ByteArrayOutputStream(128);
-    int prev = -1;
     while (true) {
       int b = in.read();
       if (b == -1) {
-        return buf.size() == 0 ? null : buf.toString("ISO-8859-1");
+        throw new EOFException("Incomplete WebSocket handshake");
       }
-      if (b == '\n') {
-        byte[] bytes = buf.toByteArray();
-        int len = (prev == '\r' && bytes.length > 0) ? bytes.length - 1 : bytes.length;
-        return new String(bytes, 0, len, StandardCharsets.ISO_8859_1);
+      if (b == '\r') {
+        if (in.read() != '\n') {
+          throw new IOException("Invalid HTTP line ending");
+        }
+        return buf.toString("ISO-8859-1");
+      }
+      if ((b < ' ' && b != '\t') || b == 0x7f) {
+        throw new IOException("Invalid HTTP control character");
       }
       buf.write(b);
-      prev = b;
       if (buf.size() > 16384) {
         throw new IOException("HTTP header line too long");
       }
     }
   }
+  // endregion
 
   public boolean isClosed () {
     return closed || socket.isClosed() || socket.isInputShutdown() || socket.isOutputShutdown();
