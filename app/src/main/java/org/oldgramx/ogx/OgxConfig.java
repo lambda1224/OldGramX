@@ -257,9 +257,11 @@ public class OgxConfig {
     config.putFloat(key, value);
   }
 
-  public void getFloat (String key, float defValue) {
-    config.getFloat(key, defValue);
+  // region @MadeByLLM("gpt-6.3-astra", id = "ogx-float-getter")
+  public float getFloat (String key, float defValue) {
+    return config.getFloat(key, defValue);
   }
+  // endregion
 
   public void putBoolean (String key, boolean value) {
     config.putBoolean(key, value);
