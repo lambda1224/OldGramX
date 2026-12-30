@@ -134,6 +134,8 @@
   <string name="NotificationsGuideKeepAlive">Эта версия OldGramX не может получать push-уведомления на этом устройстве, поэтому новые сообщения приходят, только пока приложение открыто. Включите **Фоновое соединение**, чтобы оставаться на связи с Telegram после закрытия приложения.</string>
   <string name="Passkeys">Ключи доступа</string>
   <string name="PasskeysRetry">Не удалось загрузить. Нажмите, чтобы повторить</string>
+  <!-- @MadeByLLM("gpt-6.3-astra", id = "proxy-country-consent") -->
+  <string name="ProxyCountryLookup">Отправить IP в RIPEstat</string>
   <string name="PasskeyInfo">Ключ доступа надежно хранится в вашем менеджере паролей и позволяет входить с помощью лица, отпечатка пальца или блокировки экрана.</string>
   <string name="PasskeyUnknown">Ключ доступа</string>
   <string name="PasskeyLimitReached">Вы добавили максимальное количество ключей доступа. Удалите один, чтобы добавить новый.</string>

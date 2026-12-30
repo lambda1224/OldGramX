@@ -129,6 +129,8 @@
   <string name="NotificationsGuideKeepAlive">This version of OldGramX can\'t get push notifications on this device, so new messages only arrive while the app is open. Turn on **Background connection** to stay connected to Telegram while the app is closed.</string>
   <string name="Passkeys">Passkeys</string>
   <string name="PasskeysRetry">Couldn\'t load. Tap to retry</string>
+  <!-- @MadeByLLM("gpt-6.3-astra", id = "proxy-country-consent") -->
+  <string name="ProxyCountryLookup">Send IP to RIPEstat</string>
   <string name="PasskeyInfo">Your passkey is stored securely in your password manager, and lets you log in with your face, fingerprint or screen lock.</string>
   <string name="PasskeyUnknown">Passkey</string>
   <string name="PasskeyLimitReached">You\'ve added the maximum number of passkeys. Delete one to add another.</string>

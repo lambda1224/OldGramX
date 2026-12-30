@@ -4436,7 +4436,10 @@ public class TdlibUi extends Handler {
     int port = proxy.port;
     TdApi.ProxyType type = proxy.type;
 
-    final String[] country = {Lang.getString(R.string.LoadingMessageSeen)};
+    // region @MadeByLLM("gpt-6.3-astra", id = "proxy-country-consent")
+    final String lookup = Lang.getString(R.string.ProxyCountryLookup);
+    final String[] country = {lookup};
+    // endregion
     final int[] status = {0};
     final long[] pingMs = {0};
     final OptionsLayout[] layout = {null};
@@ -4445,7 +4448,21 @@ public class TdlibUi extends Handler {
     refresh[0] = () -> {
       if (layout[0] == null) return;
       String text = buildProxyAlertText(server, port, type, country[0], status[0], pingMs[0]);
-      layout[0].setInfo(text, buildProxyAlertEntities(c, text, status[0], () -> {
+      // region @MadeByLLM("gpt-6.3-astra", id = "proxy-country-consent")
+      Runnable resolve = () -> {
+        if (layout[0] == null || !lookup.equals(country[0])) return;
+        country[0] = Lang.getString(R.string.LoadingMessageSeen);
+        refresh[0].run();
+        Background.instance().post(() -> {
+          String resolved = NetworkUtils.resolveCountryForHost(server);
+          UI.post(() -> {
+            country[0] = !StringUtils.isEmpty(resolved) ? resolved : Lang.getString(R.string.SessionLocationUnknown);
+            if (layout[0] != null) refresh[0].run();
+          });
+        });
+      };
+      layout[0].setInfo(text, buildProxyAlertEntities(c, text, status[0], lookup.equals(country[0]) ? resolve : null, () -> {
+      // endregion
         if (status[0] == 1) return;
         status[0] = 1;
         refresh[0].run();
@@ -4485,13 +4502,9 @@ public class TdlibUi extends Handler {
     refresh[0].run();
     popup.setDismissListener(p -> layout[0] = null);
 
-    Background.instance().post(() -> {
-      String resolved = NetworkUtils.resolveCountryForHost(server);
-      UI.post(() -> {
-        country[0] = !StringUtils.isEmpty(resolved) ? resolved : Lang.getString(R.string.SessionLocationUnknown);
-        refresh[0].run();
-      });
-    });
+    // region @MadeByLLM("gpt-6.3-astra", id = "proxy-country-consent")
+    // Country lookup is independent of the connection test.
+    // endregion
   }
 
   private static void pingProxyProbe (Tdlib tdlib, String server, int port, TdApi.ProxyType type, RunnableLong onResult) {
@@ -4535,7 +4548,7 @@ public class TdlibUi extends Handler {
     return sb.toString();
   }
 
-  private static TextEntity[] buildProxyAlertEntities (ViewController<?> c, String text, int status, Runnable onCheck) {
+  private static TextEntity[] buildProxyAlertEntities (ViewController<?> c, String text, int status, @Nullable Runnable onLookup, Runnable onCheck) { // @MadeByLLM("gpt-6.3-astra", id = "proxy-country-consent")
     java.util.List<TextEntity> entities = new java.util.ArrayList<>();
     String title = Lang.getString(R.string.EnableProxyAlertTitle);
     entities.add(new TextEntityCustom(c, c.tdlib(), text, 0, title.length(), TextEntityCustom.FLAG_BOLD, null));
@@ -4544,6 +4557,16 @@ public class TdlibUi extends Handler {
       int idx = text.indexOf(label);
       if (idx >= 0) entities.add(new TextEntityCustom(c, c.tdlib(), text, idx, idx + label.length(), TextEntityCustom.FLAG_BOLD, null));
     }
+    // region @MadeByLLM("gpt-6.3-astra", id = "proxy-country-consent")
+    if (onLookup != null) {
+      String label = Lang.getString(R.string.ProxyCountryLookup);
+      int start = text.indexOf(label);
+      if (start >= 0) {
+        entities.add(new TextEntityCustom(c, c.tdlib(), text, start, start + label.length(), TextEntityCustom.FLAG_CLICKABLE, null)
+          .setOnClickListener(new ClickableSpan() { @Override public void onClick (@NonNull View widget) { onLookup.run(); } }));
+      }
+    }
+    // endregion
     if (status == 0 && onCheck != null) {
       String check = Lang.getString(R.string.ProxyAlertCheck);
       String statusLabel = Lang.getString(R.string.ProxyAlertStatus) + ":";
