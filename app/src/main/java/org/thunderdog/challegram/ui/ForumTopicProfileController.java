@@ -27,7 +27,8 @@ import org.thunderdog.challegram.widget.ViewPager;
 import me.vkryl.android.widget.FrameLayoutFix;
 import static org.thunderdog.challegram.tool.Screen.dp;
 
-final class ForumTopicProfileController extends ViewPagerController<Void> {
+final class ForumTopicProfileController extends ViewPagerController<Void> implements // @MadeByLLM("gpt-6.3-astra", id = "live-forum-profile")
+    org.thunderdog.challegram.telegram.ForumTopicInfoListener, org.thunderdog.challegram.telegram.TdlibCache.ChatMemberStatusChangeListener {
   private final TdApi.Chat chat;
   private final TdApi.ForumTopic topic;
   private final TdApi.MessageTopicForum topicId;
@@ -111,18 +112,19 @@ final class ForumTopicProfileController extends ViewPagerController<Void> {
     mute = text(15, Theme.textLinkColor(), null, v -> toggleMute());
     actions.addView(mute, new LinearLayout.LayoutParams(0, -2, 1));
     updateMute();
-    TdApi.ChatMemberStatus status = tdlib.chatStatus(chat.id);
-    if (topic.info.isOutgoing || status instanceof TdApi.ChatMemberStatusCreator ||
-        (status instanceof TdApi.ChatMemberStatusAdministrator admin && admin.rights.canManageTopics)) {
-      ImageView more = new ImageView(context);
-      more.setImageResource(R.drawable.baseline_more_vert_24);
-      more.setScaleType(ImageView.ScaleType.CENTER);
-      more.setColorFilter(Theme.textAccentColor());
-      RippleSupport.setTransparentSelector(more, 24f, this);
-      more.setOnClickListener(v -> manage());
-      more.setContentDescription(Lang.getString(R.string.MoreChatOptions));
-      actions.addView(more, new LinearLayout.LayoutParams(dp(48), dp(48)));
-    }
+    // region @MadeByLLM("gpt-6.3-astra", id = "live-forum-profile")
+    more = new ImageView(context);
+    more.setImageResource(R.drawable.baseline_more_vert_24);
+    more.setScaleType(ImageView.ScaleType.CENTER);
+    more.setColorFilter(Theme.textAccentColor());
+    RippleSupport.setTransparentSelector(more, 24f, this);
+    more.setOnClickListener(v -> manage());
+    more.setContentDescription(Lang.getString(R.string.MoreChatOptions));
+    actions.addView(more, new LinearLayout.LayoutParams(dp(48), dp(48)));
+    tdlib.listeners().subscribeToForumTopicUpdates(chat.id, topicId.forumTopicId, this);
+    tdlib.cache().addChatMemberStatusListener(chat.id, this);
+    updateActions();
+    // endregion
     link = text(16, Theme.textLinkColor(), null, null);
     link.setVisibility(View.GONE);
     details.addView(link, -1, -2);
@@ -205,13 +207,47 @@ final class ForumTopicProfileController extends ViewPagerController<Void> {
     }));
   }
 
+  // region @MadeByLLM("gpt-6.3-astra", id = "live-forum-profile")
+  private ImageView more;
+
+  private void updateActions () {
+    TdApi.ChatMemberStatus status = tdlib.chatStatus(chat.id);
+    boolean canManage = topic.info.isOutgoing || status instanceof TdApi.ChatMemberStatusCreator ||
+      (status instanceof TdApi.ChatMemberStatusAdministrator admin && admin.rights.canManageTopics);
+    more.setVisibility(canManage ? View.VISIBLE : View.GONE);
+  }
+
+  @Override public void onChatMemberStatusChange (long chatId, TdApi.ChatMember member) {
+    runOnUiThreadOptional(this::updateActions);
+  }
+
+  @Override public void onForumTopicInfoChanged (TdApi.ForumTopicInfo info) {
+    runOnUiThreadOptional(() -> {
+      topic.info = info;
+      title.setText(info.name);
+      icon.bind(info);
+      updateActions();
+    });
+  }
+
+  @Override public void onForumTopicUpdated (long chatId, long id, boolean pinned, long inbox, long outbox, TdApi.ChatNotificationSettings settings) {
+    runOnUiThreadOptional(() -> {
+      topic.notificationSettings = settings;
+      updateMute();
+    });
+  }
+
+  // endregion
   private void manage () {
     int toggle = topic.info.isClosed ? R.string.OgxForumReopen : R.string.OgxForumClose;
     showOptions(topic.info.name, new int[]{R.string.OgxForumRename, toggle},
       new String[]{Lang.getString(R.string.OgxForumRename), Lang.getString(toggle)}, (view, id) -> {
         if (id == R.string.OgxForumRename) rename();
         else if (id == toggle) {
-          boolean close = !topic.info.isClosed;
+          // region @MadeByLLM("gpt-6.3-astra", id = "live-forum-profile")
+          boolean close = toggle == R.string.OgxForumClose;
+          if (topic.info.isClosed == close) return true;
+          // endregion
           tdlib.send(new TdApi.ToggleForumTopicIsClosed(chat.id, topicId.forumTopicId, close), (ok, error) -> runOnUiThreadOptional(() -> {
             if (error != null) UI.showError(error);
             else topic.info.isClosed = close;
@@ -240,6 +276,10 @@ final class ForumTopicProfileController extends ViewPagerController<Void> {
   }
 
   @Override public void destroy () {
+    // region @MadeByLLM("gpt-6.3-astra", id = "live-forum-profile")
+    tdlib.listeners().unsubscribeFromForumTopicUpdates(chat.id, topicId.forumTopicId, this);
+    tdlib.cache().removeChatMemberStatusListener(chat.id, this);
+    // endregion
     if (icon != null) icon.performDestroy();
     for (SharedBaseController<?> page : pages) {
       if (page != null && !page.isPrepared()) page.destroy();
