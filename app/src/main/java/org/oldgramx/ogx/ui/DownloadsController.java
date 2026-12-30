@@ -50,6 +50,9 @@ public class DownloadsController extends RecyclerViewController<Void> implements
 
   private SettingsAdapter adapter;
   private boolean isLoaded;
+  // region @MadeByLLM("gpt-6.3-astra", id = "download-page-errors")
+  private String failedOffset;
+  // endregion
 
   public DownloadsController (Context context, Tdlib tdlib) {
     super(context, tdlib);
@@ -92,6 +95,14 @@ public class DownloadsController extends RecyclerViewController<Void> implements
 
   private void load (String offset) {
     tdlib.send(new TdApi.SearchFileDownloads("", false, false, offset, PAGE_SIZE), (found, error) -> runOnUiThreadOptional(() -> {
+      // region @MadeByLLM("gpt-6.3-astra", id = "download-page-errors")
+      if (found == null) {
+        failedOffset = offset;
+        isLoaded = true;
+        buildCells();
+        return;
+      }
+      // endregion
       if (found != null) {
         for (TdApi.FileDownload download : found.files) {
           addDownload(download, false);
@@ -149,6 +160,12 @@ public class DownloadsController extends RecyclerViewController<Void> implements
     } else {
       list.add(download);
     }
+    // region @MadeByLLM("gpt-6.3-astra", id = "download-page-errors")
+    if (isLoaded && failedOffset != null) {
+      buildCells();
+      return;
+    }
+    // endregion
     if (isLoaded) {
       if (results.size() == 1) {
         adapter.removeItem(adapter.getItemCount() - 1);
@@ -170,6 +187,12 @@ public class DownloadsController extends RecyclerViewController<Void> implements
     ArrayList<TdApi.FileDownload> list = download.completeDate != 0 ? completed : active;
     list.remove(download);
     results.remove(fileId);
+    // region @MadeByLLM("gpt-6.3-astra", id = "download-page-errors")
+    if (isLoaded && failedOffset != null) {
+      buildCells();
+      return;
+    }
+    // endregion
     if (isLoaded) {
       if (list == active && active.isEmpty()) {
         adapter.removeRange(ACTIVE_HEADER_POSITION, 4);
@@ -216,9 +239,13 @@ public class DownloadsController extends RecyclerViewController<Void> implements
         addSection(items, active, false);
       }
       addSection(items, completed, true);
-      if (results.size() == 0) {
+      // region @MadeByLLM("gpt-6.3-astra", id = "download-page-errors")
+      if (failedOffset != null) {
+        items.add(new ListItem(ListItem.TYPE_SETTING, R.id.btn_retry, 0, R.string.PasskeysRetry));
+      } else if (results.size() == 0) {
         items.add(newEmptyItem());
       }
+      // endregion
     }
     adapter.setItems(items, false);
   }
@@ -260,6 +287,16 @@ public class DownloadsController extends RecyclerViewController<Void> implements
 
   @Override
   public void onClick (View v) {
+    // region @MadeByLLM("gpt-6.3-astra", id = "download-page-errors")
+    if (v.getId() == R.id.btn_retry && failedOffset != null) {
+      String offset = failedOffset;
+      failedOffset = null;
+      isLoaded = false;
+      adapter.setItem(adapter.indexOfViewById(R.id.btn_retry), new ListItem(ListItem.TYPE_PROGRESS));
+      load(offset);
+      return;
+    }
+    // endregion
     if (v.getId() == R.id.btn_pauseAllDownloads) {
       if (hasRunningDownloads()) {
         for (TdApi.FileDownload download : active) {
