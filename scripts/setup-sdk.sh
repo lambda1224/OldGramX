@@ -31,14 +31,21 @@ CMAKE_VERSION=$(read-property.sh version.properties version.cmake)
 ANDROID_NDK_VERSION_PRIMARY=$(read-property.sh version.properties version.ndk_primary)
 ANDROID_NDK_VERSION_LEGACY=$(read-property.sh version.properties version.ndk_legacy)
 
-yes | "$ANDROID_SDK_ROOT"/cmdline-tools/latest/bin/sdkmanager --licenses
-yes | "$ANDROID_SDK_ROOT"/cmdline-tools/latest/bin/sdkmanager --update
-yes | "$ANDROID_SDK_ROOT"/cmdline-tools/latest/bin/sdkmanager --install \
+# region @MadeByLLM("gpt-5", id = "windows-sdk-manager")
+SDK_MANAGER="$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+if [ "$PLATFORM" = windows ]; then
+  SDK_MANAGER+=.bat
+fi
+
+yes | "$SDK_MANAGER" --licenses
+yes | "$SDK_MANAGER" --update
+yes | "$SDK_MANAGER" --install \
   "platforms;$SDK_PACKAGE" \
   "build-tools;$BUILD_TOOLS_VERSION" \
   "ndk;$ANDROID_NDK_VERSION_PRIMARY" \
   "ndk;$ANDROID_NDK_VERSION_LEGACY" \
   "cmake;$CMAKE_VERSION"
+# endregion
 
 test -d "$ANDROID_SDK_ROOT" || { echo "ANDROID_SDK_ROOT ($ANDROID_SDK_ROOT) not found!" >&2; exit 1; }
 test -d "$ANDROID_SDK_ROOT/ndk/$ANDROID_NDK_VERSION_PRIMARY" || { echo "ANDROID_NDK ($ANDROID_NDK_VERSION_PRIMARY) not found!" >&2; exit 1; }
