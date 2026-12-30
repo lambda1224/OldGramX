@@ -27,8 +27,10 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Deque;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -149,6 +151,10 @@ public final class TgWsProxyServer {
   private final AtomicBoolean workerPreferTls = new AtomicBoolean(true);
 
   private volatile ServerSocket serverSocket;
+  // region @MadeByLLM("gpt-5", id = "proxy-client-shutdown")
+  // Interrupting an executor thread does not unblock a socket read.
+  private final Set<Socket> clients = new HashSet<>();
+  // endregion
   private volatile int boundPort = -1;
   private volatile Listener listener;
   private ExecutorService ioExecutor;
@@ -215,7 +221,10 @@ public final class TgWsProxyServer {
       }
     }
 
-    acceptThread = new Thread(this::acceptLoop, "TgWsProxy-Accept");
+    // region @MadeByLLM("gpt-5", id = "proxy-client-shutdown")
+    ServerSocket listeningSocket = ss;
+    acceptThread = new Thread(() -> acceptLoop(listeningSocket), "TgWsProxy-Accept");
+    // endregion
     acceptThread.setDaemon(true);
     acceptThread.start();
 
@@ -236,6 +245,12 @@ public final class TgWsProxyServer {
         ss.close();
       } catch (IOException ignored) { }
     }
+    // region @MadeByLLM("gpt-5", id = "proxy-client-shutdown")
+    for (Socket client : clients) {
+      closeQuietly(client);
+    }
+    clients.clear();
+    // endregion
     clearWsPool();
     if (scheduler != null) {
       scheduler.shutdownNow();
@@ -253,32 +268,32 @@ public final class TgWsProxyServer {
     notifyListener();
   }
 
-  private void acceptLoop () {
-    while (running.get()) {
-      ServerSocket ss = serverSocket;
-      if (ss == null || ss.isClosed()) {
-        break;
-      }
+  // region @MadeByLLM("gpt-5", id = "proxy-client-shutdown")
+  private void acceptLoop (ServerSocket listeningSocket) {
+    while (!listeningSocket.isClosed()) {
       try {
-        Socket client = ss.accept();
-        ExecutorService exec = ioExecutor;
-        if (exec != null && !exec.isShutdown()) {
-          exec.execute(() -> handleClient(client));
-        } else {
-          closeQuietly(client);
+        Socket client = listeningSocket.accept();
+        synchronized (this) {
+          if (listeningSocket != serverSocket) {
+            closeQuietly(client);
+            return;
+          }
+          clients.add(client);
+          ioExecutor.execute(() -> handleClient(client));
         }
       } catch (IOException e) {
-        if (running.get()) {
+        if (!listeningSocket.isClosed()) {
           Log.w("[TgWsProxy] Accept error: %s", e.getMessage());
         }
       }
     }
   }
+  // endregion
 
   private void handleClient (Socket clientSocket) {
     stats.activeConnections.incrementAndGet();
-    notifyListener();
     try {
+      notifyListener(); // @MadeByLLM("gpt-5")
       clientSocket.setTcpNoDelay(true);
       clientSocket.setSoTimeout(10_000);
 
@@ -396,6 +411,11 @@ public final class TgWsProxyServer {
       }
     } finally {
       closeQuietly(clientSocket);
+      // region @MadeByLLM("gpt-5", id = "proxy-client-shutdown")
+      synchronized (this) {
+        clients.remove(clientSocket);
+      }
+      // endregion
       stats.activeConnections.decrementAndGet();
       notifyListener();
     }
