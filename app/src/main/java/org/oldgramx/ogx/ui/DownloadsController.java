@@ -42,6 +42,10 @@ import tgx.td.Td;
 
 public class DownloadsController extends RecyclerViewController<Void> implements View.OnClickListener, View.OnLongClickListener, DownloadsListUpdateListener {
   private static final int PAGE_SIZE = 100;
+  // region @MadeByLLM("gpt-6.3-astra", id = "downloads-incremental")
+  private final SparseArrayCompat<TdApi.FileDownload> filesById = new SparseArrayCompat<>();
+  private String nextOffset;
+  // endregion
   private static final int ACTIVE_HEADER_POSITION = 1;
 
   private final ArrayList<TdApi.FileDownload> active = new ArrayList<>();
@@ -96,10 +100,9 @@ public class DownloadsController extends RecyclerViewController<Void> implements
         for (TdApi.FileDownload download : found.files) {
           addDownload(download, false);
         }
-        if (found.files.length > 0 && !StringUtils.isEmpty(found.nextOffset)) {
-          load(found.nextOffset);
-          return;
-        }
+        // region @MadeByLLM("gpt-6.3-astra", id = "downloads-incremental")
+        nextOffset = offset.equals(found.nextOffset) ? null : found.nextOffset;
+        // endregion
       }
       Collections.sort(completed, (a, b) -> Integer.compare(b.completeDate, a.completeDate));
       isLoaded = true;
@@ -129,9 +132,14 @@ public class DownloadsController extends RecyclerViewController<Void> implements
     }
     ArrayList<TdApi.FileDownload> list = download.completeDate != 0 ? completed : active;
     TdApi.FileDownload previous = findDownload(download.fileId);
-    int previousIndex = list.indexOf(previous);
+    // region @MadeByLLM("gpt-6.3-astra", id = "downloads-incremental")
+    int previousIndex = previous != null ? list.indexOf(previous) : -1;
+    // endregion
     if (previousIndex != -1) {
       list.set(previousIndex, download);
+      // region @MadeByLLM("gpt-6.3-astra", id = "downloads-incremental")
+      filesById.put(download.fileId, download);
+      // endregion
       results.put(download.fileId, result);
       if (isLoaded) {
         int position = adapter.indexOfViewByIdAndValue(R.id.btn_file, download.fileId);
@@ -144,6 +152,9 @@ public class DownloadsController extends RecyclerViewController<Void> implements
       removeDownload(download.fileId);
     }
     results.put(download.fileId, result);
+    // region @MadeByLLM("gpt-6.3-astra", id = "downloads-incremental")
+    filesById.put(download.fileId, download);
+    // endregion
     if (atTop) {
       list.add(0, download);
     } else {
@@ -151,7 +162,9 @@ public class DownloadsController extends RecyclerViewController<Void> implements
     }
     if (isLoaded) {
       if (results.size() == 1) {
-        adapter.removeItem(adapter.getItemCount() - 1);
+        // region @MadeByLLM("gpt-6.3-astra", id = "downloads-incremental")
+        adapter.removeItem(adapter.getItemCount() - (StringUtils.isEmpty(nextOffset) ? 1 : 2));
+        // endregion
       }
       ListItem item = newDownloadItem(download);
       if (list == active && active.size() == 1) {
@@ -168,6 +181,9 @@ public class DownloadsController extends RecyclerViewController<Void> implements
     TdApi.FileDownload download = findDownload(fileId);
     if (download == null) return;
     ArrayList<TdApi.FileDownload> list = download.completeDate != 0 ? completed : active;
+    // region @MadeByLLM("gpt-6.3-astra", id = "downloads-incremental")
+    filesById.remove(fileId);
+    // endregion
     list.remove(download);
     results.remove(fileId);
     if (isLoaded) {
@@ -177,24 +193,18 @@ public class DownloadsController extends RecyclerViewController<Void> implements
         adapter.removeItem(adapter.indexOfViewByIdAndValue(R.id.btn_file, fileId));
       }
       if (results.size() == 0) {
-        adapter.addItem(adapter.getItemCount(), newEmptyItem());
+        // region @MadeByLLM("gpt-6.3-astra", id = "downloads-incremental")
+        adapter.addItem(adapter.getItemCount() - (StringUtils.isEmpty(nextOffset) ? 0 : 1), newEmptyItem());
+        // endregion
       }
       updatePauseAllButton();
     }
   }
 
   private @Nullable TdApi.FileDownload findDownload (int fileId) {
-    for (TdApi.FileDownload download : active) {
-      if (download.fileId == fileId) {
-        return download;
-      }
-    }
-    for (TdApi.FileDownload download : completed) {
-      if (download.fileId == fileId) {
-        return download;
-      }
-    }
-    return null;
+    // region @MadeByLLM("gpt-6.3-astra", id = "downloads-incremental")
+    return filesById.get(fileId);
+    // endregion
   }
 
   private boolean hasRunningDownloads () {
@@ -220,6 +230,11 @@ public class DownloadsController extends RecyclerViewController<Void> implements
         items.add(newEmptyItem());
       }
     }
+    // region @MadeByLLM("gpt-6.3-astra", id = "downloads-incremental")
+    if (isLoaded && !StringUtils.isEmpty(nextOffset)) {
+      items.add(new ListItem(ListItem.TYPE_SETTING, R.id.btn_showMore, 0, R.string.MoreDownloads));
+    }
+    // endregion
     adapter.setItems(items, false);
   }
 
@@ -260,6 +275,16 @@ public class DownloadsController extends RecyclerViewController<Void> implements
 
   @Override
   public void onClick (View v) {
+    // region @MadeByLLM("gpt-6.3-astra", id = "downloads-incremental")
+    if (v.getId() == R.id.btn_showMore && !StringUtils.isEmpty(nextOffset)) {
+      String offset = nextOffset;
+      nextOffset = null;
+      isLoaded = false;
+      adapter.setItem(adapter.indexOfViewById(R.id.btn_showMore), new ListItem(ListItem.TYPE_PROGRESS));
+      load(offset);
+      return;
+    }
+    // endregion
     if (v.getId() == R.id.btn_pauseAllDownloads) {
       if (hasRunningDownloads()) {
         for (TdApi.FileDownload download : active) {

@@ -150,6 +150,8 @@
   <string name="NoOtherTelegramApp">Другие приложения Telegram не установлены</string>
   <string name="DownloadsActive">Загружаются</string>
   <string name="RecentlyDownloaded">Недавно загруженные</string>
+  <!-- @MadeByLLM("gpt-6.3-astra", id = "downloads-incremental") -->
+  <string name="MoreDownloads">Загрузить предыдущие записи</string>
   <string name="PauseAll">Приостановить все</string>
   <string name="ResumeAll">Возобновить все</string>
   <string name="RemoveFromDownloads">Убрать из загрузок</string>

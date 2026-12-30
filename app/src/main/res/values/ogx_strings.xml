@@ -162,6 +162,8 @@
   <string name="NoOtherTelegramApp">No other Telegram app is installed</string>
   <string name="DownloadsActive">Downloading</string>
   <string name="RecentlyDownloaded">Recently downloaded</string>
+  <!-- @MadeByLLM("gpt-6.3-astra", id = "downloads-incremental") -->
+  <string name="MoreDownloads">Load earlier downloads</string>
   <string name="PauseAll">Pause all</string>
   <string name="ResumeAll">Resume all</string>
   <string name="RemoveFromDownloads">Remove from downloads</string>
