@@ -2555,6 +2555,14 @@ public class TdlibUi extends Handler {
     if (messageLink.message != null) {
       // TODO support for album, media timestamp, etc
       MessageId messageId = new MessageId(messageLink.message.chatId, messageLink.message.id);
+      // region @MadeByLLM("gpt-6.3-astra", id = "forum-message-links")
+      if (messageLink.topicId instanceof TdApi.MessageTopicForum) {
+        ChatOpenParameters params = new ChatOpenParameters().keepStack().highlightMessage(messageId).ensureHighlightAvailable().urlOpenParameters(openParameters);
+        params.messageTopicId = messageLink.topicId;
+        openChat(context, messageLink.chatId, params);
+        return;
+      }
+      // endregion
       if (Td.messageThreadId(messageLink.topicId) != 0) {
         // FIXME TDLib/Server: need GetMessageThread alternative that accepts (chatId, messageThreadId)
         context.tdlib().send(new TdApi.GetMessageThread(messageId.getChatId(), messageId.getMessageId()), (messageThreadInfo, error) -> {
