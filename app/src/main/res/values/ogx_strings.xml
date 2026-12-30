@@ -192,6 +192,8 @@
   <string name="TgWsProxyCfDomains">Custom CF proxy domains</string>
   <string name="TgWsProxyDomainsAuto">Auto (built-in pool)</string>
   <string name="TgWsProxyDomainsPlaceholder">example.com, proxy.example.org</string>
+  <!-- @MadeByLLM("gpt-5", id = "proxy-domain-selection") -->
+  <string name="TgWsProxyDomainsInvalid">Enter domain names separated by commas.</string>
   <string name="TgWsProxyCfWorkers">Cloudflare Worker domains</string>
   <string name="TgWsProxyWorkersPlaceholder">worker.example.workers.dev</string>
   <string name="TgWsProxyCfTls">Use TLS for CF fallback</string>

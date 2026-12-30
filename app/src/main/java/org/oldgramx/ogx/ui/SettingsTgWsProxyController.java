@@ -236,6 +236,11 @@ public class SettingsTgWsProxyController extends RecyclerViewController<Void>
         current,
         (inputView, result) -> {
           String trimmed = result != null ? result.trim() : "";
+          // region @MadeByLLM("gpt-5", id = "proxy-domain-selection")
+          if (!validateDomains(trimmed)) {
+            return false;
+          }
+          // endregion
           OgxConfig.instance().setTgWsProxyCfDomains(trimmed);
           adapter.updateValuedSettingById(R.id.btn_tgWsProxyCfDomains);
           return true;
@@ -252,6 +257,11 @@ public class SettingsTgWsProxyController extends RecyclerViewController<Void>
         current,
         (inputView, result) -> {
           String trimmed = result != null ? result.trim() : "";
+          // region @MadeByLLM("gpt-5", id = "proxy-domain-selection")
+          if (!validateDomains(trimmed)) {
+            return false;
+          }
+          // endregion
           OgxConfig.instance().setTgWsProxyCfWorkers(trimmed);
           adapter.updateValuedSettingById(R.id.btn_tgWsProxyCfWorkers);
           return true;
@@ -294,4 +304,14 @@ public class SettingsTgWsProxyController extends RecyclerViewController<Void>
       UI.showToast(R.string.TgWsProxyResetDone, Toast.LENGTH_SHORT);
     }
   }
+
+  // region @MadeByLLM("gpt-5", id = "proxy-domain-selection")
+  private static boolean validateDomains (String input) {
+    if (TgWsProxyManager.isValidDomainListInput(input)) {
+      return true;
+    }
+    UI.showToast(R.string.TgWsProxyDomainsInvalid, Toast.LENGTH_SHORT);
+    return false;
+  }
+  // endregion
 }

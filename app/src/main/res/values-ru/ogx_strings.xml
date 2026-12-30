@@ -176,6 +176,8 @@
   <string name="TgWsProxyCfDomains">Свои домены CF-прокси</string>
   <string name="TgWsProxyDomainsAuto">Авто (встроенный пул)</string>
   <string name="TgWsProxyDomainsPlaceholder">example.com, proxy.example.org</string>
+  <!-- @MadeByLLM("gpt-5", id = "proxy-domain-selection") -->
+  <string name="TgWsProxyDomainsInvalid">Укажите доменные имена через запятую.</string>
   <string name="TgWsProxyCfWorkers">Домены Cloudflare Worker</string>
   <string name="TgWsProxyWorkersPlaceholder">worker.example.workers.dev</string>
   <string name="TgWsProxyCfTls">Использовать TLS для CF</string>
