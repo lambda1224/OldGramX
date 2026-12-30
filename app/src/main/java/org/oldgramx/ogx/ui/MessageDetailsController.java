@@ -525,7 +525,13 @@ public class MessageDetailsController extends RecyclerViewController<MessageDeta
             tdlib.senderName(sender));
         } else if (itemId == R.id.btn_authorDetails) {
           view.setData(Lang.getString(R.string.LoadingInformation));
-          fetchAuthor(info -> view.setData(info != null && info.name() != null ? info.name() : Lang.getString(R.string.PhoneNumberUnknown)));
+          // region @MadeByLLM("gpt-6.3-astra", id = "author-row-binding")
+          fetchAuthor(info -> {
+            if (!isDestroyed() && view.getTag() == item) {
+              view.setData(info != null && info.name() != null ? info.name() : Lang.getString(R.string.PhoneNumberUnknown));
+            }
+          });
+          // endregion
         } else if (itemId == R.id.btn_filePath) {
           view.setData(R.string.Open);
         } else if (itemId == R.id.btn_size) {
