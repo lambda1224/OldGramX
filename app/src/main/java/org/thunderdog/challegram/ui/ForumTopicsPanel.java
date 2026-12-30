@@ -78,6 +78,9 @@ final class ForumTopicsPanel extends FrameLayout {
   private float downX, downY;
   private final int slop;
   private int generation;
+  // region @MadeByLLM("gpt-6.3-astra", id = "forum-pagination")
+  private final java.util.Set<String> seenOffsets = new java.util.HashSet<>();
+  // endregion
 
   static boolean canShow (Tdlib tdlib, TdApi.Chat chat) {
     return chat != null && tdlib.isForum(chat.id) && !tdlib.hasPasscode(chat) &&
@@ -464,13 +467,18 @@ final class ForumTopicsPanel extends FrameLayout {
           ids.clear();
           topics.clear();
         }
-        int previousCount = ids.size();
+        // region @MadeByLLM("gpt-6.3-astra", id = "forum-pagination")
+        if (start == null) {
+          seenOffsets.clear();
+        }
+        // endregion
         for (TdApi.ForumTopic topic : page.topics) {
           if (ids.add(topic.info.forumTopicId) && !topic.info.isHidden) topics.add(topic);
         }
-        boolean advanced = start == null || start.nextOffsetDate != page.nextOffsetDate ||
-          start.nextOffsetMessageId != page.nextOffsetMessageId || start.nextOffsetForumTopicId != page.nextOffsetForumTopicId;
-        cursor = advanced && ids.size() > previousCount && page.nextOffsetForumTopicId != 0 ? page : null;
+        // region @MadeByLLM("gpt-6.3-astra", id = "forum-pagination")
+        String offset = page.nextOffsetDate + ":" + page.nextOffsetMessageId + ":" + page.nextOffsetForumTopicId;
+        cursor = page.nextOffsetForumTopicId != 0 && seenOffsets.add(offset) ? page : null;
+        // endregion
         if (cursor != null) list.post(this::loadNextIfNeeded);
       }
       topicRows.notifyDataSetChanged();
