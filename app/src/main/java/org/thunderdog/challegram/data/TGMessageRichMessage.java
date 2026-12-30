@@ -270,6 +270,9 @@ public class TGMessageRichMessage extends TGMessage {
     if (fullLoadRequested || currentRichMessage == null || currentRichMessage.isFull || msg.id == 0) {
       return;
     }
+    // region @MadeByLLM("gpt-6.3-astra", id = "rich-message-revision")
+    TdApi.RichMessage requestedVersion = currentRichMessage;
+    // endregion
     fullLoadRequested = true;
     final long chatId = msg.chatId;
     final long messageId = msg.id;
@@ -279,6 +282,11 @@ public class TGMessageRichMessage extends TGMessage {
           if (isDestroyed() || msg.id != messageId) {
             return;
           }
+          // region @MadeByLLM("gpt-6.3-astra", id = "rich-message-revision")
+          if (currentRichMessage != requestedVersion) {
+            return;
+          }
+          // endregion
           currentRichMessage = fullRichMessage;
           if (msg.content != null && msg.content.getConstructor() == TdApi.MessageRichMessage.CONSTRUCTOR) {
             ((TdApi.MessageRichMessage) msg.content).message = fullRichMessage;
