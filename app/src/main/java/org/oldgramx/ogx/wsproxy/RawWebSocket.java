@@ -21,6 +21,7 @@ import java.io.OutputStream;
 import java.lang.reflect.Method;
 import java.net.InetSocketAddress;
 import java.net.Socket;
+import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
 import java.util.Collections;
@@ -296,6 +297,7 @@ public final class RawWebSocket implements Closeable {
       // endregion
 
       if (opcode == OP_CLOSE) {
+        validateClose(payload); // @MadeByLLM("gpt-5")
         closed = true;
         try {
           synchronized (writeLock) {
@@ -338,6 +340,23 @@ public final class RawWebSocket implements Closeable {
     }
     return null;
   }
+
+  // region @MadeByLLM("gpt-5", id = "websocket-close-payload")
+  private static void validateClose (byte[] payload) throws IOException {
+    if (payload.length == 0) {
+      return;
+    }
+    // RFC 6455 sections 7.4 and 8.1. No extensions were negotiated.
+    int code = ((payload[0] & 0xff) << 8) | (payload[1] & 0xff);
+    if (code < 1000 || (code >= 1004 && code <= 1006) ||
+        (code >= 1015 && code < 3000) || code >= 5000) {
+      throw new IOException("Invalid WebSocket close code: " + code);
+    }
+    if (payload.length > 2) {
+      StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(payload, 2, payload.length - 2));
+    }
+  }
+  // endregion
 
   private byte[] readExact (int len) throws IOException {
     byte[] buf = new byte[len];

@@ -17,6 +17,7 @@ import me.vkryl.annotation.MadeByLLM;
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertThrows;
 
 @MadeByLLM(value = "gpt-5", id = "websocket-frame-tests")
@@ -46,6 +47,27 @@ public final class WebSocketFrameTest {
     reject(0x88, 1, 0);
     reject(0x82, 126, 0, 1, 42);
     reject(0x82, 127, 0, 0, 0, 0, 0, 0, 0, 1, 42);
+  }
+
+  @Test
+  @MadeByLLM(value = "gpt-5", id = "websocket-close-payload")
+  public void rejectsInvalidCloseCodesAndReasons () {
+    for (int code : new int[] {999, 1004, 1005, 1006, 1015, 2999, 5000}) {
+      reject(0x88, 2, code >> 8, code);
+    }
+    reject(0x88, 4, 3, 232, 0xe2, 0x82);
+    reject(0x88, 3, 3, 232, 0xff);
+  }
+
+  @Test
+  @MadeByLLM(value = "gpt-5", id = "websocket-close-payload")
+  public void acceptsAnEmptyCloseAndPrivateCodesWithUtf8Reasons () throws IOException {
+    try (RawWebSocket socket = socket(0x88, 0)) {
+      assertNull(socket.recv());
+    }
+    try (RawWebSocket socket = socket(0x88, 5, 0x0f, 0xa0, 0xe2, 0x82, 0xac)) {
+      assertNull(socket.recv());
+    }
   }
 
   @Test
