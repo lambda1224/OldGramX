@@ -1,10 +1,18 @@
 #!/bin/bash
 set -e
 
-STYLE_END="$(tput sgr0)"
-STYLE_ERROR="$(tput bold)$(tput setaf 1)"
-STYLE_WARN="$(tput setaf 3)"
-STYLE_INFO="$(tput setaf 6)"
+# region @MadeByLLM("gpt-5", id = "optional-setup-colors")
+STYLE_END=
+STYLE_ERROR=
+STYLE_WARN=
+STYLE_INFO=
+if [[ -t 1 ]] && [[ $(tput colors 2>/dev/null) -ge 8 ]]; then
+  STYLE_END="$(tput sgr0)"
+  STYLE_ERROR="$(tput bold)$(tput setaf 1)"
+  STYLE_WARN="$(tput setaf 3)"
+  STYLE_INFO="$(tput setaf 6)"
+fi
+# endregion
 
 test -f version.properties || { echo -e "${STYLE_ERROR}You must call this script from the root folder.${STYLE_END}" >&2; exit 1; }
 
