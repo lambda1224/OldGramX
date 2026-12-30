@@ -1283,8 +1283,8 @@ dependencies {
   compileOnly(libs.annotations.jsr305)
   compileOnly(libs.annotations.kotlin)
 
+  testImplementation(libs.bundles.unit.test) // @MadeByLLM("gpt-5")
   if (hasTests) {
-    testImplementation(libs.bundles.unit.test)
     androidTestImplementation(project(":tests:core"))
   }
 }
