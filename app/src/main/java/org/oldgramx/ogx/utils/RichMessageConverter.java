@@ -881,6 +881,12 @@ public final class RichMessageConverter {
       }
     }
     map[full.text.length()] = sb.length();
+    // region @MadeByLLM("gpt-6.3-astra", id = "preview-entity-trim")
+    int leading = 0;
+    while (leading < sb.length() && sb.charAt(leading) <= ' ') {
+      leading++;
+    }
+    // endregion
     String text = sb.toString().trim();
     if (text.length() > 200) {
       text = text.substring(0, 200);
@@ -893,8 +899,10 @@ public final class RichMessageConverter {
         }
         int start = Math.max(0, Math.min(e.offset, full.text.length()));
         int end = Math.max(start, Math.min(e.offset + e.length, full.text.length()));
-        int newStart = map[start];
-        int newEnd = Math.min(map[end], text.length());
+        // region @MadeByLLM("gpt-6.3-astra", id = "preview-entity-trim")
+        int newStart = Math.max(0, map[start] - leading);
+        int newEnd = Math.min(map[end] - leading, text.length());
+        // endregion
         if (newEnd > newStart) {
           entities.add(new TdApi.TextEntity(newStart, newEnd - newStart, e.type));
         }
