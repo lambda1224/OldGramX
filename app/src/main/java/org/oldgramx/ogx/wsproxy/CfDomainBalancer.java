@@ -254,6 +254,7 @@ public final class CfDomainBalancer {
     int effectiveDc = (dc == 203) ? 2 : dc;
 
     for (String base : getDomainsForDc(dc)) {
+      if (Thread.currentThread().isInterrupted()) return null;
       String host = "kws" + effectiveDc + "." + base;
 
       String key = base + "|" + (useTls ? "tls" : "plain");

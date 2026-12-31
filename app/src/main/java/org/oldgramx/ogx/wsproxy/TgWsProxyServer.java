@@ -355,6 +355,9 @@ public final class TgWsProxyServer {
         }
       }
 
+      // Stopping the server also closes this session. A pending connect may
+      // finish after shutdown, even if a new listener has already started.
+      if (clientSocket.isClosed()) return;
       // 2. Custom Cloudflare Worker fallback
       String fallbackDst = (hs.isTestDc ? DC_TEST_IPS : DC_DEFAULT_IPS).get(hs.dcId);
       if (!config.cfWorkerDomains.isEmpty() && fallbackDst != null) {
@@ -372,6 +375,7 @@ public final class TgWsProxyServer {
         }
       }
 
+      if (clientSocket.isClosed()) return;
       // 3. Cloudflare proxy fallback (non-test DCs)
       if (config.cfProxyFallback && !hs.isTestDc) {
         CfDomainBalancer.ConnectResult cfRes = cfBalancer.connectForDc(hs.dcId, config.cfUseTls);
@@ -388,6 +392,7 @@ public final class TgWsProxyServer {
         }
       }
 
+      if (clientSocket.isClosed()) return;
       // 4. Direct TCP fallback
       if (config.tcpFallback && fallbackDst != null) {
         Socket remote = connectTcpFallback(fallbackDst, 443, relayInit);
@@ -439,7 +444,7 @@ public final class TgWsProxyServer {
 
     for (String domain : domains) {
       for (boolean fronted : modes) {
-        if (!running.get()) {
+        if (!running.get() || Thread.currentThread().isInterrupted()) {
           return null;
         }
         try {
@@ -469,6 +474,7 @@ public final class TgWsProxyServer {
       long now = SystemClock.elapsedRealtime();
 
       for (String workerDomain : shuffled) {
+        if (!running.get() || Thread.currentThread().isInterrupted()) return null;
         Long cooldown = workerCooldownUntil.get(workerDomain);
         if (cooldown != null && now < cooldown) {
           continue;

@@ -279,46 +279,27 @@ public class TGMessageRichMessage extends TGMessage {
     if (fullLoadRequested || currentRichMessage == null || currentRichMessage.isFull || msg.id == 0) {
       return;
     }
-    // region @MadeByLLM("gpt-6.3-astra", id = "rich-message-revision")
     TdApi.RichMessage requestedVersion = currentRichMessage;
-    // endregion
     fullLoadRequested = true;
     final long chatId = msg.chatId;
     final long messageId = msg.id;
-    // region @MadeByLLM("gpt-6.3-astra", id = "retry-rich-message")
-    TdApi.RichMessage pending = currentRichMessage;
-    // endregion
-    tdlib.send(new TdApi.GetFullRichMessage(chatId, messageId), (fullRichMessage, error) -> {
-      // region @MadeByLLM("gpt-6.3-astra", id = "retry-rich-message")
+    tdlib.send(new TdApi.GetFullRichMessage(chatId, messageId), (fullRichMessage, error) -> tdlib.ui().post(() -> {
+      if (isDestroyed() || msg.chatId != chatId || msg.id != messageId || currentRichMessage != requestedVersion) {
+        return;
+      }
       if (fullRichMessage == null) {
-        tdlib.ui().post(() -> {
-          if (!isDestroyed() && currentRichMessage == pending) {
-            fullLoadRequested = false;
-          }
-        });
+        fullLoadRequested = false;
+        return;
       }
-      // endregion
-      if (fullRichMessage != null && !isDestroyed()) {
-        tdlib.ui().post(() -> {
-          if (isDestroyed() || msg.id != messageId) {
-            return;
-          }
-          // region @MadeByLLM("gpt-6.3-astra", id = "rich-message-revision")
-          if (currentRichMessage != requestedVersion) {
-            return;
-          }
-          // endregion
-          currentRichMessage = fullRichMessage;
-          if (msg.content != null && msg.content.getConstructor() == TdApi.MessageRichMessage.CONSTRUCTOR) {
-            ((TdApi.MessageRichMessage) msg.content).message = fullRichMessage;
-          }
-          rebuildRenderedBlocks(fullRichMessage);
-          rebuildAndUpdateContent();
-          invalidateContentReceiver();
-          invalidateTextMediaReceiver();
-        });
+      currentRichMessage = fullRichMessage;
+      if (msg.content instanceof TdApi.MessageRichMessage content) {
+        content.message = fullRichMessage;
       }
-    });
+      rebuildRenderedBlocks(fullRichMessage);
+      rebuildAndUpdateContent();
+      invalidateContentReceiver();
+      invalidateTextMediaReceiver();
+    }));
   }
 
   private void destroyBlockList (@Nullable List<RenderedBlock> list) {
@@ -1769,15 +1750,6 @@ public class TGMessageRichMessage extends TGMessage {
         }
         break;
       }
-      // region @MadeByLLM("gpt-6.3-astra", id = "rich-login-buttons")
-      case TdApi.InlineKeyboardButtonTypeLoginUrl.CONSTRUCTOR: {
-        TdApi.InlineKeyboardButton button = new TdApi.InlineKeyboardButton(renderedButton.label.getText(), 0, renderedButton.button.style, type);
-        TGInlineKeyboard keyboard = new TGInlineKeyboard(this, true);
-        keyboard.setViewProvider(currentViews);
-        keyboard.set(msg.id, new TdApi.ReplyMarkupInlineKeyboard(new TdApi.InlineKeyboardButton[][] {{button}}, false), getContentWidth(), getContentWidth());
-        keyboard.clickFirstButton(view);
-        break;
-      }
       case TdApi.InlineKeyboardButtonTypeWebApp.CONSTRUCTOR: {
         String url = ((TdApi.InlineKeyboardButtonTypeWebApp) type).url;
         if (!StringUtils.isEmpty(url) && controller() != null) {
@@ -1790,7 +1762,6 @@ public class TGMessageRichMessage extends TGMessage {
         }
         break;
       }
-      // endregion
       case TdApi.InlineKeyboardButtonTypeCopyText.CONSTRUCTOR: {
         String text = ((TdApi.InlineKeyboardButtonTypeCopyText) type).text;
         if (!StringUtils.isEmpty(text)) {
@@ -1798,7 +1769,8 @@ public class TGMessageRichMessage extends TGMessage {
         }
         break;
       }
-      // region @MadeByLLM("gpt-6.3-astra", id = "rich-inline-actions")
+      case TdApi.InlineKeyboardButtonTypeLoginUrl.CONSTRUCTOR:
+      case TdApi.InlineKeyboardButtonTypeCallback.CONSTRUCTOR:
       case TdApi.InlineKeyboardButtonTypeSwitchInline.CONSTRUCTOR:
       case TdApi.InlineKeyboardButtonTypeCallbackWithPassword.CONSTRUCTOR: {
         TdApi.InlineKeyboardButton button = new TdApi.InlineKeyboardButton(renderedButton.label.getText(), 0, renderedButton.button.style, type);
@@ -1808,7 +1780,6 @@ public class TGMessageRichMessage extends TGMessage {
         keyboard.clickFirstButton(view);
         break;
       }
-      // endregion
       case TdApi.InlineKeyboardButtonTypeUser.CONSTRUCTOR: {
         long userId = ((TdApi.InlineKeyboardButtonTypeUser) type).userId;
         if (userId != 0) {
@@ -1816,16 +1787,6 @@ public class TGMessageRichMessage extends TGMessage {
         }
         break;
       }
-      // region @MadeByLLM("gpt-6.3-astra", id = "rich-callback-answers")
-      case TdApi.InlineKeyboardButtonTypeCallback.CONSTRUCTOR: {
-        TdApi.InlineKeyboardButton button = new TdApi.InlineKeyboardButton(renderedButton.label.getText(), 0, renderedButton.button.style, type);
-        TGInlineKeyboard keyboard = new TGInlineKeyboard(this, true);
-        keyboard.setViewProvider(currentViews);
-        keyboard.set(msg.id, new TdApi.ReplyMarkupInlineKeyboard(new TdApi.InlineKeyboardButton[][] {{button}}, false), getContentWidth(), getContentWidth());
-        keyboard.clickFirstButton(view);
-        break;
-      }
-      // endregion
     }
   }
 
