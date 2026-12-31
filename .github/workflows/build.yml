@@ -279,9 +279,9 @@ jobs:
         env:
           FLAVOR: ${{ matrix.flavor }}
           ABI: ${{ matrix.abi }}
-          BUILD_TYPE: ${{ needs.prepare.outputs.build_type }}
         run: |
-          ./gradlew ":app:test${FLAVOR^}${BUILD_TYPE}UnitTest" -Pabi="$ABI" --no-daemon --max-workers=2
+          # AGP creates unit tests for the tested build type (debug) by default.
+          ./gradlew ":app:test${FLAVOR^}DebugUnitTest" -Pabi="$ABI" --no-daemon --max-workers=2
           python3 - <<'PY'
           from pathlib import Path
           from xml.etree import ElementTree as ET
