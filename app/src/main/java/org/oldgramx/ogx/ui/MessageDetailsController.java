@@ -354,7 +354,10 @@ public class MessageDetailsController extends RecyclerViewController<MessageDeta
     if (localInfo != null) {
       after.runWithData(localInfo);
     } else {
-      ChatUtils.processAuthorRequest(tdlib, getAuthorId(), after);
+      // region @MadeByLLM("gpt-6.3-astra", id = "confirm-author-query")
+      showConfirm(Lang.getString(R.string.ConfirmAuthorQuery, String.valueOf(getAuthorId())), Lang.getString(R.string.Search),
+        () -> ChatUtils.processAuthorRequest(tdlib, getAuthorId(), after));
+      // endregion
     }
   }
 
@@ -531,8 +534,10 @@ public class MessageDetailsController extends RecyclerViewController<MessageDeta
             hasSignature ? args.msg.authorSignature : tdlib.senderName(sender) :
             tdlib.senderName(sender));
         } else if (itemId == R.id.btn_authorDetails) {
-          view.setData(Lang.getString(R.string.LoadingInformation));
-          fetchAuthor(info -> view.setData(info != null && info.name() != null ? info.name() : Lang.getString(R.string.PhoneNumberUnknown)));
+          // region @MadeByLLM("gpt-6.3-astra", id = "confirm-author-query")
+          ChatUtils.AuthorInfo author = ChatUtils.resolveUserLocal(tdlib, getAuthorId());
+          view.setData(author != null && author.name() != null ? author.name() : String.valueOf(getAuthorId()));
+          // endregion
         } else if (itemId == R.id.btn_filePath) {
           view.setData(R.string.Open);
         } else if (itemId == R.id.btn_size) {

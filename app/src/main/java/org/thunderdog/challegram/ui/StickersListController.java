@@ -247,7 +247,10 @@ public class StickersListController extends ViewController<StickersListControlle
         if (localInfo != null) {
           showAuthorMenu.runWithData(localInfo);
         } else {
-          ChatUtils.processAuthorRequest(tdlib, authorId, showAuthorMenu);
+          // region @MadeByLLM("gpt-6.3-astra", id = "confirm-author-query")
+          showConfirm(Lang.getString(R.string.ConfirmAuthorQuery, String.valueOf(authorId)), Lang.getString(R.string.Search),
+            () -> ChatUtils.processAuthorRequest(tdlib, authorId, showAuthorMenu));
+          // endregion
         }
       }
     } else if (id == R.id.btn_copyLink) {
