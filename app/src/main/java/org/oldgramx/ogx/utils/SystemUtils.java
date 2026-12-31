@@ -87,32 +87,28 @@ public class SystemUtils {
         return;
       }
       Background.instance().post(() -> {
+        // region @MadeByLLM("gpt-6.3-astra", id = "gallery-result")
         int savedCount = 0;
+        boolean savedPhoto = false;
         for (TD.DownloadedFile file : files) {
-          if (file.getMimeType().startsWith("image/")) {
-            if (U.copyToGalleryImpl(file.getPath(), U.TYPE_PHOTO, null)) {
-              savedCount++;
-            }
-          } else if (file.getMimeType().startsWith("video/")) {
-            if (U.copyToGalleryImpl(file.getPath(), U.TYPE_VIDEO, null)) {
-              savedCount++;
-            }
+          String mime = file.getMimeType();
+          boolean photo = mime != null && mime.startsWith("image/");
+          if (!photo && (mime == null || !mime.startsWith("video/"))) {
+            continue;
+          }
+          if (U.copyToGalleryImpl(file.getPath(), photo ? U.TYPE_PHOTO : U.TYPE_VIDEO, null)) {
+            savedPhoto = photo;
+            savedCount++;
           }
         }
-        if (savedCount > 0) {
-          if (savedCount == 1) {
-            String mime = files.get(0).getMimeType();
-            if (mime.startsWith("image/")) {
-              UI.showToast(R.string.PhotoHasBeenSavedToGallery, Toast.LENGTH_SHORT);
-            } else if (mime.startsWith("video/")) {
-              UI.showToast(R.string.VideoHasBeenSavedToGallery, Toast.LENGTH_SHORT);
-            } else {
-              UI.showToast(R.string.GifHasBeenSavedToGallery, Toast.LENGTH_SHORT);
-            }
-          } else {
-            UI.showToast(Lang.pluralBold(R.string.SavedXFiles, savedCount), Toast.LENGTH_SHORT);
-          }
+        if (savedCount == 0) {
+          UI.showToast(R.string.Error, Toast.LENGTH_SHORT);
+        } else if (savedCount == 1) {
+          UI.showToast(savedPhoto ? R.string.PhotoHasBeenSavedToGallery : R.string.VideoHasBeenSavedToGallery, Toast.LENGTH_SHORT);
+        } else {
+          UI.showToast(Lang.pluralBold(R.string.SavedXFiles, savedCount), Toast.LENGTH_SHORT);
         }
+        // endregion
       });
     } catch (Exception e) {
       Log.e(e);
