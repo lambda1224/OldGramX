@@ -190,7 +190,6 @@ import org.thunderdog.challegram.support.ViewSupport;
 import org.thunderdog.challegram.telegram.ChatListener;
 import org.thunderdog.challegram.telegram.DateChangeListener;
 import org.thunderdog.challegram.telegram.EmojiMediaType;
-import org.thunderdog.challegram.telegram.ForumTopicInfoListener; // @MadeByLLM("gpt-6.3-astra")
 import org.thunderdog.challegram.telegram.GlobalAccountListener;
 import org.thunderdog.challegram.telegram.ListManager;
 import org.thunderdog.challegram.telegram.MessageListManager;
@@ -305,7 +304,7 @@ public class MessagesController extends ViewController<MessagesController.Argume
   ActivityResultHandler, MoreDelegate, CommandKeyboardLayout.Callback, MediaCollectorDelegate, SelectDelegate,
   ReplyBarView.Callback, RaiseHelper.Listener,
   TGLegacyManager.EmojiLoadListener, ChatHeaderView.Callback, DateChangeListener,
-  ChatListener, ForumTopicInfoListener, NotificationSettingsListener, EmojiLayout.Listener, // @MadeByLLM("gpt-6.3-astra")
+  ChatListener, NotificationSettingsListener, EmojiLayout.Listener,
   MessageThreadListener, TdlibSingleUnreadReactionsManager.UnreadSingleReactionListener,
   TdlibCache.SupergroupDataChangeListener, TdlibCache.BasicGroupDataChangeListener, TdlibCache.SecretChatDataChangeListener,
   TdlibCache.UserDataChangeListener,
@@ -2526,6 +2525,9 @@ public class MessagesController extends ViewController<MessagesController.Argume
     public final @Nullable ThreadInfo messageThread;
     public final @Nullable TdApi.MessageTopic messageTopicId;
     public @Nullable TdApi.ForumTopic forumTopic;
+    // region @MadeByLLM("gpt-6.3-astra", id = "forum-loading-composer")
+    private boolean topicLoadFailed;
+    // endregion
 
     public Referrer referrer;
     public TdApi.InternalLinkTypeVideoChat videoChatOrLiveStreamInvitation;
@@ -3354,6 +3356,11 @@ public class MessagesController extends ViewController<MessagesController.Argume
         } else {
           showActionDeleteChatButton();
         }
+      // region @MadeByLLM("gpt-6.3-astra", id = "forum-loading-composer")
+      } else if (isForumHeader() && getArgumentsStrict().forumTopic == null) {
+        boolean failed = getArgumentsStrict().topicLoadFailed;
+        showActionButton(Lang.getString(failed ? R.string.OgxForumRetry : R.string.LoadingInformation), failed ? ACTION_RETRY_TOPIC : ACTION_LOADING_TOPIC, failed);
+      // endregion
       } else if (tdlib.isBotChat(chat) && (chat.lastMessage == null || botStartArgument != null)) {
         showActionBotButton();
       // region @MadeByLLM("gpt-6.3-astra", id = "closed-forum-topic-composer")
@@ -4161,6 +4168,7 @@ public class MessagesController extends ViewController<MessagesController.Argume
         TdApi.ForumTopic topic = getArgumentsStrict().forumTopic;
         if (topic != null) {
           topic.info = info;
+          headerCell.setForumTopic(topic);
           updateBottomBar(true);
         }
       }
@@ -4172,12 +4180,18 @@ public class MessagesController extends ViewController<MessagesController.Argume
     if (!isForumHeader()) return;
     Arguments args = getArgumentsStrict();
     int id = ((TdApi.MessageTopicForum) messageTopicId).forumTopicId;
-    tdlib.listeners().subscribeToForumTopicUpdates(chat.id, id, this); // @MadeByLLM("gpt-6.3-astra")
     if (args.forumTopic != null) headerCell.setForumTopic(args.forumTopic);
     tdlib.send(new TdApi.GetForumTopic(chat.id, id), (topic, error) -> runOnUiThreadOptional(() -> {
+      // region @MadeByLLM("gpt-6.3-astra", id = "forum-loading-composer")
+      if (getArguments() == args && isForumHeader() && topic == null && args.forumTopic == null) {
+        args.topicLoadFailed = true;
+        updateBottomBar(true);
+      }
+      // endregion
       if (getArguments() != args || !isForumHeader() || topic == null) return;
       args.forumTopic = topic;
-      updateBottomBar(true); // @MadeByLLM("gpt-6.3-astra")
+      args.topicLoadFailed = false;
+      updateBottomBar(true);
       headerCell.setForumTopic(topic);
       headerCell.setChat(tdlib, chat, null);
     }));
@@ -4387,11 +4401,6 @@ public class MessagesController extends ViewController<MessagesController.Argume
 
   @Override
   public void onBlur () {
-    // region @MadeByLLM("gpt-6.3-astra", id = "closed-forum-topic-composer")
-    if (isForumHeader()) {
-      tdlib.listeners().unsubscribeFromForumTopicUpdates(chat.id, ((TdApi.MessageTopicForum) messageTopicId).forumTopicId, this);
-    }
-    // endregion
     saveDraft();
 
     super.onBlur();
@@ -6311,6 +6320,8 @@ public class MessagesController extends ViewController<MessagesController.Argume
   private static final int ACTION_EVENT_LOG_SETTINGS = 7;
   private static final int ACTION_AWAITING_REPLY = 8;
   private static final int ACTION_TOPIC_CLOSED = 9; // @MadeByLLM("gpt-6.3-astra")
+  private static final int ACTION_RETRY_TOPIC = 10;
+  private static final int ACTION_LOADING_TOPIC = 11;
 
   private FrameLayoutFix actionButtonWrap;
   private TextView actionButton;
@@ -6442,7 +6453,7 @@ public class MessagesController extends ViewController<MessagesController.Argume
     if (inputView != null) {
       inputView.setVisibility(View.GONE);
       // region @MadeByLLM("gpt-6.3-astra", id = "closed-forum-topic-composer")
-      if (mode != ACTION_TOPIC_CLOSED) {
+      if (mode != ACTION_TOPIC_CLOSED && mode != ACTION_LOADING_TOPIC && mode != ACTION_RETRY_TOPIC) {
         inputView.setInput("", false, false);
       }
       // endregion
@@ -6532,6 +6543,13 @@ public class MessagesController extends ViewController<MessagesController.Argume
         tdlib.unblockSender(tdlib.sender(chat.id), tdlib.okHandler());
         break;
       }
+      // region @MadeByLLM("gpt-6.3-astra", id = "forum-loading-composer")
+      case ACTION_RETRY_TOPIC:
+        getArgumentsStrict().topicLoadFailed = false;
+        updateBottomBar(true);
+        updateForumHeader();
+        break;
+      // endregion
       case ACTION_EMPTY:
       case ACTION_AWAITING_REPLY: {
         // Nothing to do
