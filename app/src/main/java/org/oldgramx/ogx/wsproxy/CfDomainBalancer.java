@@ -24,7 +24,6 @@ import java.util.Map;
 import java.util.Random;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Manages Cloudflare proxy fallback domains, periodic GitHub pool refreshes,
@@ -77,8 +76,6 @@ public final class CfDomainBalancer {
   private volatile List<String> domains = Collections.emptyList();
   private final Map<Integer, String> dcToDomain = new ConcurrentHashMap<>();
   private final Map<String, Long> timeoutUntil = new ConcurrentHashMap<>();
-  private final AtomicInteger tlsSuccessCount = new AtomicInteger();
-  private final AtomicInteger plainSuccessCount = new AtomicInteger();
 
   public CfDomainBalancer () {
     updateDomains(getDefaultDomains());
@@ -189,8 +186,6 @@ public final class CfDomainBalancer {
 
   public void reset () {
     timeoutUntil.clear();
-    tlsSuccessCount.set(0);
-    plainSuccessCount.set(0);
   }
 
   public void refreshFromGitHub () {
@@ -252,28 +247,14 @@ public final class CfDomainBalancer {
     dcToDomain.put(dc, domain);
   }
 
+  // region @MadeByLLM("gpt-5", id = "cf-transport-setting")
   @Nullable
-  public ConnectResult connectForDc (int dc, boolean secureAllowed) {
-    List<String> candidates = new ArrayList<>(getDomainsForDc(dc));
-    if (candidates.isEmpty()) {
-      return null;
-    }
-    boolean retrySingle = secureAllowed && candidates.size() == 1;
-    if (retrySingle) {
-      candidates.add(candidates.get(0));
-    }
-
+  public ConnectResult connectForDc (int dc, boolean useTls) {
     int timeouts = 0;
-    boolean tlsFirst = tlsSuccessCount.get() >= plainSuccessCount.get();
     int effectiveDc = (dc == 203) ? 2 : dc;
 
-    for (int i = 0; i < candidates.size(); i++) {
-      String base = candidates.get(i);
+    for (String base : getDomainsForDc(dc)) {
       String host = "kws" + effectiveDc + "." + base;
-      boolean useTls = secureAllowed && (tlsFirst != ((timeouts & 1) == 1));
-      if (retrySingle && i == 1 && timeouts == 0) {
-        useTls = !tlsFirst;
-      }
 
       String key = base + "|" + (useTls ? "tls" : "plain");
       long now = SystemClock.elapsedRealtime();
@@ -282,15 +263,10 @@ public final class CfDomainBalancer {
         continue;
       }
 
-      int attemptTimeout = CF_CONNECT_TIMEOUTS_MS[Math.min(timeouts, CF_CONNECT_TIMEOUTS_MS.length - 1)];
+      int attemptTimeout = CF_CONNECT_TIMEOUTS_MS[timeouts];
       try {
         RawWebSocket ws = RawWebSocket.connect(host, host, "/apiws", null, useTls, attemptTimeout);
         timeoutUntil.remove(key);
-        if (useTls) {
-          tlsSuccessCount.incrementAndGet();
-        } else {
-          plainSuccessCount.incrementAndGet();
-        }
         setActiveDomainForDc(dc, base);
         return new ConnectResult(ws, base);
       } catch (java.net.SocketTimeoutException e) {
@@ -299,12 +275,11 @@ public final class CfDomainBalancer {
         if (timeouts >= CF_CONNECT_TIMEOUTS_MS.length) {
           break;
         }
-      } catch (Throwable ignored) {
-        if (retrySingle) {
-          break;
-        }
+      } catch (java.io.IOException ignored) {
+        // Try the next domain with the same transport.
       }
     }
     return null;
   }
+  // endregion
 }
