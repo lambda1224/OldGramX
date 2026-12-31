@@ -328,8 +328,13 @@ jobs:
             "$tools/aapt2" dump badging "$apk" > "$RUNNER_TEMP/badging.txt"
             grep -F "package: name='$package'" "$RUNNER_TEMP/badging.txt"
             if [[ "$FLAVOR" == lollipop ]]; then
-              grep -Fx "sdkVersion:'21'" "$RUNNER_TEMP/badging.txt"
-              if grep -q '^maxSdkVersion:' "$RUNNER_TEMP/badging.txt"; then exit 1; fi
+              grep -E '^(minSdkVersion|sdkVersion|targetSdkVersion|maxSdkVersion|native-code):' "$RUNNER_TEMP/badging.txt"
+              # aapt2 37 calls the minimum API minSdkVersion; older versions used sdkVersion.
+              if ! grep -Ex "(minSdkVersion|sdkVersion):'21'" "$RUNNER_TEMP/badging.txt" ||
+                 grep -q '^maxSdkVersion:' "$RUNNER_TEMP/badging.txt"; then
+                echo '::error::Expected Android API 21 with no upper SDK limit.'
+                exit 1
+              fi
               version=$(scripts/read-property.sh version.properties version.name)
               if [[ "$GITHUB_EVENT_NAME" == push ]]; then [[ "$GITHUB_REF_NAME" == "v$version" ]]; fi
               grep -F "versionName='$version'" "$RUNNER_TEMP/badging.txt"
