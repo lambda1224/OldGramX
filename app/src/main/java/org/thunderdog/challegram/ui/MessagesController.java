@@ -4189,6 +4189,12 @@ public class MessagesController extends ViewController<MessagesController.Argume
       }
       // endregion
       if (getArguments() != args || !isForumHeader() || topic == null) return;
+      // region @MadeByLLM("gpt-6.3-astra", id = "restore-forum-draft")
+      if (args.forumTopic == null && topic.draftMessage != null && inputView != null && inputView.isEmpty() &&
+          !inputView.textChangedSinceChatOpened() && getCurrentReplyId() == null && tdlib.canSendBasicMessage(chat)) {
+        updateDraftMessage(chat.id, topic.draftMessage);
+      }
+      // endregion
       args.forumTopic = topic;
       args.topicLoadFailed = false;
       updateBottomBar(true);
