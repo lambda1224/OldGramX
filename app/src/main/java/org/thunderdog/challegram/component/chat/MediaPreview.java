@@ -328,8 +328,12 @@ public abstract class MediaPreview implements ListAnimator.Measurable {
         break;
       }
       case TdApi.MessageRichMessage.CONSTRUCTOR: {
-        TdApi.Photo photo = RichMessageConverter.extractFirstPhoto(((TdApi.MessageRichMessage) message.content).message);
-        return photo != null ? valueOf(tdlib, photo, size, cornerRadius, false) : null;
+        // region @MadeByLLM("gpt-5", id = "rich-photo-spoilers")
+        TdApi.MessageRichMessage content = (TdApi.MessageRichMessage) message.content;
+        TdApi.PageBlockPhoto block = RichMessageConverter.extractFirstPhoto(content.message);
+        return block != null ?
+          valueOf(tdlib, block.photo, size, cornerRadius, block.hasSpoiler) : null;
+        // endregion
       }
       case TdApi.MessagePhoto.CONSTRUCTOR: {
         TdApi.MessagePhoto messagePhoto = (TdApi.MessagePhoto) message.content;
