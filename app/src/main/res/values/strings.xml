@@ -4299,7 +4299,8 @@
   <string name="LinkGroup">Add a group chat for comments</string>
 
   <string name="GroupChannelInfo">This group is linked as the discussion board for %1$s.\n\nAll new messages posted there are forwarded to the group.</string>
-  <string name="GroupChannelUnlink">Unlink Channel</string>ew
+  <!-- @MadeByLLM("gpt-5", id = "resource-text-node") -->
+  <string name="GroupChannelUnlink">Unlink Channel</string>
 
   <string name="ChannelGroupNew">Create new group</string>
   <string name="ChannelGroupExisting">Choose existing</string>
