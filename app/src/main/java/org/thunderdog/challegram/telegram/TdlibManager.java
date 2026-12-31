@@ -353,6 +353,16 @@ public class TdlibManager implements Iterable<TdlibAccount>, UI.StateListener {
 
   private void applyProxyToAllAccounts (int proxyId, @Nullable TdApi.Proxy proxy) {
     TdApi.Proxy wsProxy = TgWsProxyManager.instance().getActiveTdApiProxy();
+    // region @MadeByLLM("gpt-6.3-astra", id = "ws-startup-failure")
+    if (wsProxy == null && OgxConfig.tgWsProxyEnabled && !OgxConfig.shouldBypassProxyForVpn()) {
+      for (TdlibAccount account : TdlibManager.this) {
+        if (account.tdlib != null) {
+          account.tdlib.suspendForProxyFailure();
+        }
+      }
+      return;
+    }
+    // endregion
     final int effectiveProxyId;
     final TdApi.Proxy effectiveProxy;
     if (wsProxy != null) {
@@ -615,11 +625,7 @@ public class TdlibManager implements Iterable<TdlibAccount>, UI.StateListener {
     if (isEmulator) {
       client.send(new TdApi.SetOption("is_emulator", new TdApi.OptionValueBoolean(true)), tdlib.okHandler());
     }
-    if (networkType != null) {
-      client.send(new TdApi.SetNetworkType(networkType), tdlib.okHandler());
-    } else if (Settings.instance().forceDisableNetwork()) {
-      client.send(new TdApi.SetNetworkType(new TdApi.NetworkTypeNone()), tdlib.okHandler());
-    }
+    tdlib.initializeNetwork(client, networkType);
   }
 
   // Counters
@@ -786,7 +792,7 @@ public class TdlibManager implements Iterable<TdlibAccount>, UI.StateListener {
 
   // Network type
 
-  private TdApi.NetworkType networkType;
+  private volatile TdApi.NetworkType networkType;
 
   public void setNetworkType (TdApi.NetworkType networkType) {
     this.networkType = networkType;

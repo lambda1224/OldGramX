@@ -343,6 +343,12 @@ public class Tdlib implements TdlibProvider, Settings.SettingsChangeListener, Da
       client.send(startup, (result) -> {
         boolean bypassForVpn = OgxConfig.shouldBypassProxyForVpn();
         TdApi.Proxy wsProxy = TgWsProxyManager.instance().getActiveTdApiProxy();
+        // region @MadeByLLM("gpt-6.3-astra", id = "ws-startup-failure")
+        if (wsProxy == null && OgxConfig.tgWsProxyEnabled && !bypassForVpn) {
+          tdlib.suspendForProxyFailure(client);
+          return;
+        }
+        // endregion
         if (result.getConstructor() == TdApi.AddedProxies.CONSTRUCTOR) {
           TdApi.AddedProxy[] proxies = ((TdApi.AddedProxies) result).proxies;
           boolean foundEnabledProxy = false;
@@ -359,7 +365,7 @@ public class Tdlib implements TdlibProvider, Settings.SettingsChangeListener, Da
           if (wsProxy != null) {
             tdlib.setProxy(client, Settings.PROXY_ID_TG_WS, wsProxy);
           } else if (!foundEnabledProxy) {
-            tdlib.setEffectiveProxyId(Settings.PROXY_ID_NONE);
+            tdlib.setProxy(client, Settings.PROXY_ID_NONE, null);
           } else if (bypassForVpn) {
             tdlib.setProxy(client, Settings.PROXY_ID_NONE, null);
           }
@@ -6427,23 +6433,75 @@ public class Tdlib implements TdlibProvider, Settings.SettingsChangeListener, Da
     }
   }
 
+  private final Object proxyLock = new Object();
+  private Client networkClient;
+  private boolean waitingForProxy;
+  private long proxyRevision;
+
+  // Called before SetTdlibParameters. Keep the actual network type for reconnects.
+  void initializeNetwork (Client client, @Nullable TdApi.NetworkType type) {
+    synchronized (proxyLock) {
+      networkClient = client;
+      proxyRevision++;
+      networkType = type;
+      waitingForProxy = OgxConfig.tgWsProxyEnabled;
+      applyNetworkType(client);
+    }
+  }
+
+  private void applyNetworkType (Client client) {
+    TdApi.NetworkType type = waitingForProxy || Settings.instance().forceDisableNetwork() ?
+      new TdApi.NetworkTypeNone() : networkType != null ? networkType : new TdApi.NetworkTypeOther();
+    client.send(new TdApi.SetNetworkType(type), okHandler());
+  }
+
+  void suspendForProxyFailure () {
+    performOptional(this::suspendForProxyFailure, null);
+  }
+
+  private void suspendForProxyFailure (Client client) {
+    synchronized (proxyLock) {
+      if (networkClient != client) return;
+      proxyRevision++;
+      waitingForProxy = true;
+      applyNetworkType(client);
+    }
+  }
+
+  private void onProxyApplied (Client client, long revision, int proxyId) {
+    synchronized (proxyLock) {
+      if (networkClient != client || revision != proxyRevision) return;
+      if (waitingForProxy) {
+        waitingForProxy = false;
+        applyNetworkType(client);
+      }
+    }
+    setEffectiveProxyId(proxyId);
+  }
+
   public void setProxy (int proxyId, @Nullable TdApi.Proxy proxy) {
     setProxy(client(), proxyId, proxy);
   }
 
   private void setProxy (Client client, int proxyId, @Nullable TdApi.Proxy proxy) {
-    if (proxy != null) {
-      send(client, new TdApi.AddProxy(proxy, true, ""), (addedProxy, error) -> {
-        if (addedProxy != null) {
-          setEffectiveProxyId(proxyId);
-        }
-      });
-    } else {
-      send(client, new TdApi.DisableProxy(), (ok, error) -> {
-        if (ok != null) {
-          setEffectiveProxyId(Settings.PROXY_ID_NONE);
-        }
-      });
+    boolean requireWs = OgxConfig.tgWsProxyEnabled && !OgxConfig.shouldBypassProxyForVpn();
+    synchronized (proxyLock) {
+      if (networkClient != client) return;
+      long revision = ++proxyRevision;
+      if (requireWs) {
+        waitingForProxy = true;
+        applyNetworkType(client);
+        if (proxy == null || proxyId != Settings.PROXY_ID_TG_WS) return;
+      }
+      if (proxy != null) {
+        send(client, new TdApi.AddProxy(proxy, true, ""), (addedProxy, error) -> {
+          if (addedProxy != null && addedProxy.isEnabled) onProxyApplied(client, revision, proxyId);
+        });
+      } else {
+        send(client, new TdApi.DisableProxy(), (ok, error) -> {
+          if (ok != null) onProxyApplied(client, revision, Settings.PROXY_ID_NONE);
+        });
+      }
     }
   }
 
@@ -6573,12 +6631,15 @@ public class Tdlib implements TdlibProvider, Settings.SettingsChangeListener, Da
     clientHolder().init();
   }
 
-  private TdApi.NetworkType networkType;
+  private volatile TdApi.NetworkType networkType;
 
   public void setNetworkType (TdApi.NetworkType networkType) {
     this.networkType = networkType;
-    performOptional(client ->
-      client.send(new TdApi.SetNetworkType(networkType), okHandler()), null);
+    performOptional(client -> {
+      synchronized (proxyLock) {
+        if (networkClient == client) applyNetworkType(client);
+      }
+    }, null);
     listeners().updateConnectionType(networkType);
   }
 
