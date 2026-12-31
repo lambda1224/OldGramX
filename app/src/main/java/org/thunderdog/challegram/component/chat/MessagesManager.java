@@ -3848,6 +3848,10 @@ public class MessagesManager implements Client.ResultHandler, MessagesSearchMana
     if (lastSubscribedChatId != 0) {
       controller.unsubscribeFromUpdates(lastSubscribedChatId);
       tdlib.listeners().unsubscribeFromMessageUpdates(lastSubscribedChatId, this);
+      // region @MadeByLLM("gpt-6.3-astra", id = "chat-listener-cleanup")
+      tdlib.listeners().unsubscribeFromMessageEditUpdates(lastSubscribedChatId, this);
+      tdlib.cache().removeChatMemberStatusListener(lastSubscribedChatId, this);
+      // endregion
       lastSubscribedChatId = 0;
     }
     if (lastSubscribedMessageThread != null) {
