@@ -78,6 +78,9 @@ final class ForumTopicsPanel extends FrameLayout {
   private float downX, downY;
   private final int slop;
   private int generation;
+  // region @MadeByLLM("gpt-6.3-astra", id = "forum-return-refresh")
+  private int returnPosition = -1, returnOffset;
+  // endregion
 
   static boolean canShow (Tdlib tdlib, TdApi.Chat chat) {
     return chat != null && tdlib.isForum(chat.id) && !tdlib.hasPasscode(chat) &&
@@ -427,13 +430,27 @@ final class ForumTopicsPanel extends FrameLayout {
 
   void onReturn () {
     updateActions();
-    if (!loading && cursor == null && topics.size() <= 50) loadPage();
+    // region @MadeByLLM("gpt-6.3-astra", id = "forum-return-refresh")
+    if (closing) {
+      return;
+    }
+    generation++;
+    cursor = null;
+    if (list.getFirstVisiblePosition() > 0) {
+      returnPosition = list.getFirstVisiblePosition();
+      returnOffset = list.getChildAt(0) != null ? list.getChildAt(0).getTop() : 0;
+    }
+    loadPage();
+    // endregion
   }
 
   private void refresh () {
     updateActions();
     generation++;
     topics.clear();
+    // region @MadeByLLM("gpt-6.3-astra", id = "forum-return-refresh")
+    returnPosition = -1;
+    // endregion
     ids.clear();
     cursor = null;
     list.setSelection(0);
@@ -471,6 +488,20 @@ final class ForumTopicsPanel extends FrameLayout {
         boolean advanced = start == null || start.nextOffsetDate != page.nextOffsetDate ||
           start.nextOffsetMessageId != page.nextOffsetMessageId || start.nextOffsetForumTopicId != page.nextOffsetForumTopicId;
         cursor = advanced && ids.size() > previousCount && page.nextOffsetForumTopicId != 0 ? page : null;
+        // region @MadeByLLM("gpt-6.3-astra", id = "forum-return-refresh")
+        if (returnPosition >= 0) {
+          if (cursor != null && returnPosition >= topics.size()) {
+            loadPage();
+            return;
+          }
+          int position = Math.min(returnPosition, topics.size() - 1);
+          returnPosition = -1;
+          topicRows.notifyDataSetChanged();
+          if (position >= 0) {
+            list.setSelectionFromTop(position, returnOffset);
+          }
+        }
+        // endregion
         if (cursor != null) list.post(this::loadNextIfNeeded);
       }
       topicRows.notifyDataSetChanged();
