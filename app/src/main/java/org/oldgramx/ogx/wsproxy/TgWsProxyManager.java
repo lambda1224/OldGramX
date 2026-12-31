@@ -12,6 +12,7 @@ import org.oldgramx.ogx.OgxConfig;
 import org.thunderdog.challegram.Log;
 
 import java.io.IOException;
+import java.net.IDN;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -142,15 +143,22 @@ public final class TgWsProxyManager {
       if (secretBytes == null) {
         return false;
       }
+      // region @MadeByLLM("gpt-5", id = "proxy-domain-selection")
+      String rawDomains = OgxConfig.instance().getTgWsProxyCfDomains();
+      List<String> domains = parseDomainList(rawDomains);
+      // Only a blank setting opts into the built-in pool.
+      boolean useFallback = OgxConfig.tgWsProxyCfFallback &&
+        (rawDomains.trim().isEmpty() || !domains.isEmpty());
       TgWsProxyServer.Config cfg = new TgWsProxyServer.Config(
         secretBytes,
         parseDcRedirects(OgxConfig.instance().getTgWsProxyDcIps()),
-        OgxConfig.tgWsProxyCfFallback,
-        parseDomainList(OgxConfig.instance().getTgWsProxyCfDomains()),
+        useFallback,
+        domains,
         parseDomainList(OgxConfig.instance().getTgWsProxyCfWorkers()),
         OgxConfig.tgWsProxyCfTls,
         OgxConfig.tgWsProxyTcpFallback
       );
+      // endregion
       TgWsProxyServer newServer = new TgWsProxyServer(cfg, this::notifyListeners);
       newServer.start(DEFAULT_PORT);
       activeSecretHex = secretHex;
@@ -220,9 +228,20 @@ public final class TgWsProxyManager {
     return true;
   }
 
+  // region @MadeByLLM("gpt-5", id = "proxy-domain-selection")
+  public static boolean isValidDomainListInput (String raw) {
+    return parseDomainList(raw, true) != null;
+  }
+
   @NonNull
   public static List<String> parseDomainList (@Nullable String raw) {
-    if (StringUtils.isEmpty(raw)) {
+    List<String> domains = parseDomainList(raw, false);
+    return domains != null ? domains : Collections.emptyList();
+  }
+
+  @Nullable
+  private static List<String> parseDomainList (@Nullable String raw, boolean strict) {
+    if (raw == null || raw.trim().isEmpty()) {
       return Collections.emptyList();
     }
     Set<String> seen = new LinkedHashSet<>();
@@ -238,12 +257,22 @@ public final class TgWsProxyManager {
       if (slash != -1) {
         clean = clean.substring(0, slash);
       }
-      if (CfDomainBalancer.isValidDomain(clean)) {
-        seen.add(clean);
+      try {
+        String domain = IDN.toASCII(clean, IDN.USE_STD3_ASCII_RULES).toLowerCase(Locale.US);
+        if (CfDomainBalancer.isValidDomain(domain)) {
+          seen.add(domain);
+          continue;
+        }
+      } catch (IllegalArgumentException ignored) {
+        // Older settings may contain invalid entries alongside usable domains.
+      }
+      if (strict) {
+        return null;
       }
     }
     return new ArrayList<>(seen);
   }
+  // endregion
 
   private static boolean isValidIpv4 (String ip) {
     String[] parts = ip.split("\\.");
