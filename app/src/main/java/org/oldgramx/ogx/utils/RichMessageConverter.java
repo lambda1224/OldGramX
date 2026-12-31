@@ -889,7 +889,10 @@ public final class RichMessageConverter {
     // endregion
     String text = sb.toString().trim();
     if (text.length() > 200) {
-      text = text.substring(0, 200);
+      // region @MadeByLLM("gpt-6.3-astra", id = "preview-surrogate")
+      int end = Character.isSurrogatePair(text.charAt(199), text.charAt(200)) ? 199 : 200;
+      text = text.substring(0, end);
+      // endregion
     }
     List<TdApi.TextEntity> entities = new ArrayList<>();
     if (full.entities != null) {
