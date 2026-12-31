@@ -4168,7 +4168,7 @@ public class MessagesController extends ViewController<MessagesController.Argume
         TdApi.ForumTopic topic = getArgumentsStrict().forumTopic;
         if (topic != null) {
           topic.info = info;
-          headerCell.setForumTopic(topic);
+          if (headerCell != null) headerCell.setForumTopic(topic);
           updateBottomBar(true);
         }
       }
@@ -4176,12 +4176,38 @@ public class MessagesController extends ViewController<MessagesController.Argume
   }
   // endregion
 
+  @Override
+  public void onForumDraftUpdated (long chatId, int topicId, TdApi.DraftMessage draft) {
+    runOnUiThreadOptional(() -> {
+      if (!isForumHeader() || chat.id != chatId || ((TdApi.MessageTopicForum) messageTopicId).forumTopicId != topicId) return;
+      TdApi.ForumTopic topic = getArgumentsStrict().forumTopic;
+      if (topic == null) return;
+      TdApi.DraftMessage previous = topic.draftMessage;
+      topic.draftMessage = draft;
+      applyForumDraft(previous, draft);
+    });
+  }
+
+  private void applyForumDraft (@Nullable TdApi.DraftMessage previous, @Nullable TdApi.DraftMessage draft) {
+    if (Td.equalsTo(previous, draft) || inputView == null || inputView.textChangedSinceChatOpened() ||
+        isEditingMessage() || hasAttachedFiles() || !tdlib.canSendBasicMessage(chat) ||
+        (previous == null && !inputView.isEmpty()) ||
+        (getCurrentReplyId() != null && (previous == null || previous.replyTo == null))) return;
+    if (draft == null || draft.content instanceof TdApi.DraftMessageContentText) {
+      updateDraftMessage(chat.id, draft);
+    }
+  }
+
+  private int forumHeaderRequest;
+
   private void updateForumHeader () {
     if (!isForumHeader()) return;
+    int request = ++forumHeaderRequest;
     Arguments args = getArgumentsStrict();
     int id = ((TdApi.MessageTopicForum) messageTopicId).forumTopicId;
     if (args.forumTopic != null) headerCell.setForumTopic(args.forumTopic);
     tdlib.send(new TdApi.GetForumTopic(chat.id, id), (topic, error) -> runOnUiThreadOptional(() -> {
+      if (request != forumHeaderRequest) return;
       // region @MadeByLLM("gpt-6.3-astra", id = "forum-loading-composer")
       if (getArguments() == args && isForumHeader() && topic == null && args.forumTopic == null) {
         args.topicLoadFailed = true;
@@ -4189,20 +4215,16 @@ public class MessagesController extends ViewController<MessagesController.Argume
       }
       // endregion
       if (getArguments() != args || !isForumHeader() || topic == null) return;
-      // region @MadeByLLM("gpt-6.3-astra", id = "restore-forum-draft")
-      if (args.forumTopic == null && topic.draftMessage != null && inputView != null && inputView.isEmpty() &&
-          !inputView.textChangedSinceChatOpened() && getCurrentReplyId() == null && tdlib.canSendBasicMessage(chat)) {
-        updateDraftMessage(chat.id, topic.draftMessage);
-      }
-      // endregion
+      TdApi.DraftMessage previous = getDraftMessage();
       args.forumTopic = topic;
+      applyForumDraft(previous, topic.draftMessage);
       args.topicLoadFailed = false;
       updateBottomBar(true);
       headerCell.setForumTopic(topic);
       headerCell.setChat(tdlib, chat, null);
     }));
     tdlib.send(new TdApi.SearchChatMessages(chat.id, messageTopicId, "", null, 0, 0, 20, null), (result, error) -> runOnUiThreadOptional(() -> {
-      if (getArguments() != args || !isForumHeader()) return;
+      if (request != forumHeaderRequest || getArguments() != args || !isForumHeader()) return;
       int count = result != null ? result.totalCount : -1;
       if (count > 0) {
         for (TdApi.Message message : result.messages) {
