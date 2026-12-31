@@ -266,7 +266,6 @@ public class TGMessageRichMessage extends TGMessage {
     maybeLoadFullRichMessage();
   }
 
-  // region @MadeByLLM("gpt-6.3-astra", id = "retry-rich-message")
   @Override
   protected void onMessageAttachedToView (@NonNull MessageView view, boolean attached) {
     if (attached) {
@@ -274,7 +273,6 @@ public class TGMessageRichMessage extends TGMessage {
     }
   }
 
-  // endregion
   private void maybeLoadFullRichMessage () {
     if (fullLoadRequested || currentRichMessage == null || currentRichMessage.isFull || msg.id == 0) {
       return;

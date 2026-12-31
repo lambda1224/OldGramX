@@ -69,7 +69,7 @@ public final class RawWebSocket implements Closeable {
   private final Object writeLock = new Object();
   private volatile boolean closed;
 
-  RawWebSocket (Socket socket, InputStream in, OutputStream out) { // @MadeByLLM("gpt-5")
+  RawWebSocket (Socket socket, InputStream in, OutputStream out) {
     this.socket = socket;
     this.in = in;
     this.out = out;
@@ -85,9 +85,7 @@ public final class RawWebSocket implements Closeable {
     int timeoutMs
   ) throws IOException {
     int port = secure ? 443 : 80;
-    // region @MadeByLLM("gpt-5", id = "proxy-tls-hostname")
     String effectiveSni = sni != null && !sni.isEmpty() ? sni : domain;
-    // endregion
 
     Socket rawSocket = new Socket();
     Socket activeSocket = rawSocket;
@@ -103,12 +101,10 @@ public final class RawWebSocket implements Closeable {
         configureSni(sslSocket, effectiveSni);
         sslSocket.setSoTimeout(timeoutMs);
         sslSocket.startHandshake();
-        // region @MadeByLLM("gpt-5", id = "proxy-tls-hostname")
         HostnameVerifier verifier = HttpsURLConnection.getDefaultHostnameVerifier();
-        if (!verifier.verify(effectiveSni, sslSocket.getSession())) {
-          throw new SSLPeerUnverifiedException("Hostname verification failed for " + effectiveSni);
+        if (!verifier.verify(domain, sslSocket.getSession())) {
+          throw new SSLPeerUnverifiedException("Hostname verification failed for " + domain);
         }
-        // endregion
       }
 
       InputStream in = new BufferedInputStream(activeSocket.getInputStream(), 65536);
@@ -130,7 +126,7 @@ public final class RawWebSocket implements Closeable {
       out.write(req.getBytes(StandardCharsets.US_ASCII));
       out.flush();
 
-      validateUpgrade(in, wsKey); // @MadeByLLM("gpt-5")
+      validateUpgrade(in, wsKey);
 
       // Remove handshake read timeout for long-lived streaming sessions
       activeSocket.setSoTimeout(0);
@@ -171,7 +167,6 @@ public final class RawWebSocket implements Closeable {
     } catch (Throwable ignored) { }
   }
 
-  // region @MadeByLLM("gpt-5", id = "websocket-upgrade")
   private static final Pattern HEADER_NAME = Pattern.compile("[!#$%&'*+.^_`|~0-9A-Za-z-]+");
 
   static void validateUpgrade (InputStream in, String key) throws IOException {
@@ -268,7 +263,6 @@ public final class RawWebSocket implements Closeable {
       }
     }
   }
-  // endregion
 
   public boolean isClosed () {
     return closed || socket.isClosed() || socket.isInputShutdown() || socket.isOutputShutdown();
@@ -298,7 +292,6 @@ public final class RawWebSocket implements Closeable {
 
   @Nullable
   public byte[] recv () throws IOException {
-    // region @MadeByLLM("gpt-5", id = "websocket-frame-validation")
     ByteArrayOutputStream fragments = null;
     while (!closed) {
       int b0 = in.read();
@@ -350,10 +343,9 @@ public final class RawWebSocket implements Closeable {
       }
 
       byte[] payload = readExact((int) length);
-      // endregion
 
       if (opcode == OP_CLOSE) {
-        validateClose(payload); // @MadeByLLM("gpt-5")
+        validateClose(payload);
         closed = true;
         try {
           synchronized (writeLock) {
@@ -381,7 +373,6 @@ public final class RawWebSocket implements Closeable {
         continue;
       }
 
-      // region @MadeByLLM("gpt-5", id = "websocket-frame-validation")
       if (fragments == null) {
         if (fin) {
           return payload;
@@ -392,12 +383,10 @@ public final class RawWebSocket implements Closeable {
       if (fin) {
         return fragments.toByteArray();
       }
-      // endregion
     }
     return null;
   }
 
-  // region @MadeByLLM("gpt-5", id = "websocket-close-payload")
   private static void validateClose (byte[] payload) throws IOException {
     if (payload.length == 0) {
       return;
@@ -412,7 +401,6 @@ public final class RawWebSocket implements Closeable {
       StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(payload, 2, payload.length - 2));
     }
   }
-  // endregion
 
   private byte[] readExact (int len) throws IOException {
     byte[] buf = new byte[len];

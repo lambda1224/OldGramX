@@ -74,9 +74,7 @@ public class KeepAliveHelper {
         state = STATE_STARTING;
         currentTaskId--;
         if (!BaseForegroundService.startForegroundService(context, newStartIntent(context, currentTaskId), currentTaskId, TdlibAccount.NO_ID)) {
-          // region @MadeByLLM("gpt-6.3-astra", id = "keep-alive-start-failure")
           BaseForegroundService.cancelStartCallback(currentTaskId, TdlibAccount.NO_ID);
-          // endregion
           state = STATE_STOPPED;
         }
       }

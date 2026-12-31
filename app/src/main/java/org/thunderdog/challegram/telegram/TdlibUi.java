@@ -1787,7 +1787,6 @@ public class TdlibUi extends Handler {
   private static final int CHAT_OPTION_OPEN_DIRECT_MESSAGES_CHAT = 1 << 8;
   private static final int CHAT_OPTION_START_CALL = 1 << 9;
 
-  // region @MadeByLLM("gpt-6.3-astra", id = "forum-navigation")
   private static boolean sameForumTopic (MessagesController screen, @Nullable TdApi.MessageTopic target) {
     TdApi.MessageTopic current = screen.getMessageTopicId();
     if (current instanceof TdApi.MessageTopicForum || target instanceof TdApi.MessageTopicForum) {
@@ -1796,7 +1795,6 @@ public class TdlibUi extends Handler {
     return true;
   }
 
-  // endregion
   public static class ChatOpenParameters {
     public int options;
     public RunnableLong after;
@@ -2235,7 +2233,7 @@ public class TdlibUi extends Handler {
 
     boolean doneOpen = false;
     if (context instanceof MessagesController && !((MessagesController) context).inPreviewMode() && ((MessagesController) context).compareChat(chat.id, messageThread, onlyScheduled) &&
-        sameForumTopic((MessagesController) context, messageTopicId)) { // @MadeByLLM("gpt-6.3-astra", id = "forum-navigation")
+        sameForumTopic((MessagesController) context, messageTopicId)) {
       boolean doneSomething = false;
       if (highlightMode == MessagesManager.HIGHLIGHT_MODE_NORMAL && highlightMessageId != null) {
         ((MessagesController) context).highlightMessage(highlightMessageId, urlOpenParameters);
@@ -2268,7 +2266,7 @@ public class TdlibUi extends Handler {
     if (!doneOpen && highlightMode == MessagesManager.HIGHLIGHT_MODE_NORMAL && highlightMessageId != null) {
       ViewController<?> c = context.context().navigation().getCurrentStackItem();
       if (c != null && c != context && c.tdlib() == context.tdlib() && c instanceof MessagesController && !((MessagesController) c).inPreviewMode() && ((MessagesController) c).compareChat(chat.id, messageThread, onlyScheduled) &&
-          sameForumTopic((MessagesController) c, messageTopicId)) { // @MadeByLLM("gpt-6.3-astra", id = "forum-navigation")
+          sameForumTopic((MessagesController) c, messageTopicId)) {
         ((MessagesController) c).highlightMessage(highlightMessageId, urlOpenParameters);
         doneOpen = true;
       }
@@ -2563,7 +2561,6 @@ public class TdlibUi extends Handler {
     openChat(context, chatId, new ChatOpenParameters().keepStack().highlightMessage(messageId).ensureHighlightAvailable().messageThread(messageThread).urlOpenParameters(openParameters));
   }
 
-  // region @MadeByLLM("gpt-6.3-astra", id = "message-link-targets")
   private long linkedChatId, linkedMessageId, linkedAt;
   private int linkedSeconds;
 
@@ -2603,9 +2600,7 @@ public class TdlibUi extends Handler {
     UI.showToast(Lang.getString(R.string.LinkedItemPosition, String.valueOf(index + 1), String.valueOf(count)), android.widget.Toast.LENGTH_LONG);
   }
 
-  // endregion
   public void openMessage (final TdlibDelegate context, final TdApi.MessageLinkInfo messageLink, final @Nullable UrlOpenParameters openParameters) {
-    // region @MadeByLLM("gpt-6.3-astra", id = "forum-topic-links")
     if (messageLink.message == null && messageLink.topicId instanceof TdApi.MessageTopicForum) {
       ChatOpenParameters params = new ChatOpenParameters().keepStack().urlOpenParameters(openParameters);
       params.messageTopicId = messageLink.topicId;
@@ -2613,20 +2608,15 @@ public class TdlibUi extends Handler {
       openChat(context, messageLink.chatId, params);
       return;
     }
-    // endregion
     if (messageLink.message != null) {
-      // region @MadeByLLM("gpt-6.3-astra", id = "message-link-targets")
       rememberLinkTarget(messageLink);
-      // endregion
       MessageId messageId = new MessageId(messageLink.message.chatId, messageLink.message.id);
-      // region @MadeByLLM("gpt-6.3-astra", id = "forum-message-links")
       if (messageLink.topicId instanceof TdApi.MessageTopicForum) {
         ChatOpenParameters params = new ChatOpenParameters().keepStack().highlightMessage(messageId).ensureHighlightAvailable().urlOpenParameters(openParameters);
         params.messageTopicId = messageLink.topicId;
         openChat(context, messageLink.chatId, params);
         return;
       }
-      // endregion
       if (Td.messageThreadId(messageLink.topicId) != 0) {
         // FIXME TDLib/Server: need GetMessageThread alternative that accepts (chatId, messageThreadId)
         context.tdlib().send(new TdApi.GetMessageThread(messageId.getChatId(), messageId.getMessageId()), (messageThreadInfo, error) -> {
@@ -4183,14 +4173,12 @@ public class TdlibUi extends Handler {
               break;
             }
             case TdApi.SettingsSectionDataAndStorage.CONSTRUCTOR: {
-              // region @MadeByLLM("gpt-6", id = "storage-usage-settings-link")
               String subsection = ((TdApi.SettingsSectionDataAndStorage) section).subsection;
               if (subsection != null && (subsection.equals("storage") || subsection.startsWith("storage/"))) {
                 result = new SettingsCacheController(context.context(), context.tdlib());
               } else {
                 result = new SettingsDataController(context.context(), context.tdlib());
               }
-              // endregion
               break;
             }
             case TdApi.SettingsSectionQrCode.CONSTRUCTOR:
@@ -4508,10 +4496,8 @@ public class TdlibUi extends Handler {
     int port = proxy.port;
     TdApi.ProxyType type = proxy.type;
 
-    // region @MadeByLLM("gpt-6.3-astra", id = "proxy-country-consent")
     final String lookup = Lang.getString(R.string.ProxyCountryLookup);
     final String[] country = {lookup};
-    // endregion
     final int[] status = {0};
     final long[] pingMs = {0};
     final OptionsLayout[] layout = {null};
@@ -4520,7 +4506,6 @@ public class TdlibUi extends Handler {
     refresh[0] = () -> {
       if (layout[0] == null) return;
       String text = buildProxyAlertText(server, port, type, country[0], status[0], pingMs[0]);
-      // region @MadeByLLM("gpt-6.3-astra", id = "proxy-country-consent")
       Runnable resolve = () -> {
         if (layout[0] == null || !lookup.equals(country[0])) return;
         country[0] = Lang.getString(R.string.LoadingMessageSeen);
@@ -4534,7 +4519,6 @@ public class TdlibUi extends Handler {
         });
       };
       layout[0].setInfo(text, buildProxyAlertEntities(c, text, status[0], lookup.equals(country[0]) ? resolve : null, () -> {
-      // endregion
         if (status[0] == 1) return;
         status[0] = 1;
         refresh[0].run();
@@ -4574,9 +4558,7 @@ public class TdlibUi extends Handler {
     refresh[0].run();
     popup.setDismissListener(p -> layout[0] = null);
 
-    // region @MadeByLLM("gpt-6.3-astra", id = "proxy-country-consent")
     // Country lookup is independent of the connection test.
-    // endregion
   }
 
   private static void pingProxyProbe (Tdlib tdlib, String server, int port, TdApi.ProxyType type, RunnableLong onResult) {
@@ -4620,7 +4602,7 @@ public class TdlibUi extends Handler {
     return sb.toString();
   }
 
-  private static TextEntity[] buildProxyAlertEntities (ViewController<?> c, String text, int status, @Nullable Runnable onLookup, Runnable onCheck) { // @MadeByLLM("gpt-6.3-astra", id = "proxy-country-consent")
+  private static TextEntity[] buildProxyAlertEntities (ViewController<?> c, String text, int status, @Nullable Runnable onLookup, Runnable onCheck) {
     java.util.List<TextEntity> entities = new java.util.ArrayList<>();
     String title = Lang.getString(R.string.EnableProxyAlertTitle);
     entities.add(new TextEntityCustom(c, c.tdlib(), text, 0, title.length(), TextEntityCustom.FLAG_BOLD, null));
@@ -4629,7 +4611,6 @@ public class TdlibUi extends Handler {
       int idx = text.indexOf(label);
       if (idx >= 0) entities.add(new TextEntityCustom(c, c.tdlib(), text, idx, idx + label.length(), TextEntityCustom.FLAG_BOLD, null));
     }
-    // region @MadeByLLM("gpt-6.3-astra", id = "proxy-country-consent")
     if (onLookup != null) {
       String label = Lang.getString(R.string.ProxyCountryLookup);
       int start = text.indexOf(label);
@@ -4638,7 +4619,6 @@ public class TdlibUi extends Handler {
           .setOnClickListener(new ClickableSpan() { @Override public void onClick (@NonNull View widget) { onLookup.run(); } }));
       }
     }
-    // endregion
     if (status == 0 && onCheck != null) {
       String check = Lang.getString(R.string.ProxyAlertCheck);
       String statusLabel = Lang.getString(R.string.ProxyAlertStatus) + ":";

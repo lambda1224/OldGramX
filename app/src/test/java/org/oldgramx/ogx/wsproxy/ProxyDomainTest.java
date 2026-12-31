@@ -9,13 +9,11 @@ import org.junit.Test;
 import java.util.Arrays;
 import java.util.Collections;
 
-import me.vkryl.annotation.MadeByLLM;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
-@MadeByLLM(value = "gpt-5", id = "proxy-domain-selection")
 public final class ProxyDomainTest {
   @Test
   public void acceptsBlankSettingsAndNormalizesDomains () {

@@ -2526,9 +2526,7 @@ public class MessagesController extends ViewController<MessagesController.Argume
     public final @Nullable ThreadInfo messageThread;
     public final @Nullable TdApi.MessageTopic messageTopicId;
     public @Nullable TdApi.ForumTopic forumTopic;
-    // region @MadeByLLM("gpt-6.3-astra", id = "forum-loading-composer")
     private boolean topicLoadFailed;
-    // endregion
 
     public Referrer referrer;
     public TdApi.InternalLinkTypeVideoChat videoChatOrLiveStreamInvitation;
@@ -3357,18 +3355,14 @@ public class MessagesController extends ViewController<MessagesController.Argume
         } else {
           showActionDeleteChatButton();
         }
-      // region @MadeByLLM("gpt-6.3-astra", id = "forum-loading-composer")
       } else if (isForumHeader() && getArgumentsStrict().forumTopic == null) {
         boolean failed = getArgumentsStrict().topicLoadFailed;
         showActionButton(Lang.getString(failed ? R.string.OgxForumRetry : R.string.LoadingInformation), failed ? ACTION_RETRY_TOPIC : ACTION_LOADING_TOPIC, failed);
-      // endregion
       } else if (tdlib.isBotChat(chat) && (chat.lastMessage == null || botStartArgument != null)) {
         showActionBotButton();
-      // region @MadeByLLM("gpt-6.3-astra", id = "closed-forum-topic-composer")
       } else if (isForumHeader() && isTopicReadOnly(getArgumentsStrict().forumTopic, status)) {
         saveDraft();
         showActionButton(Lang.getString(R.string.OgxForumClosed), ACTION_TOPIC_CLOSED, false);
-      // endregion
       } else {
         CharSequence restrictionStatus = tdlib.getBasicMessageRestrictionText(chat);
         if (restrictionStatus != null && !hasSendSomeMediaPermission()) {
@@ -4155,7 +4149,6 @@ public class MessagesController extends ViewController<MessagesController.Argume
       messageTopicId instanceof TdApi.MessageTopicForum && getArguments() != null && chat != null;
   }
 
-  // region @MadeByLLM("gpt-6.3-astra", id = "closed-forum-topic-composer")
   private static boolean isTopicReadOnly (@Nullable TdApi.ForumTopic topic, @Nullable TdApi.ChatMemberStatus status) {
     return topic != null && topic.info.isClosed && !topic.info.isOutgoing &&
       !(status instanceof TdApi.ChatMemberStatusCreator) &&
@@ -4175,7 +4168,6 @@ public class MessagesController extends ViewController<MessagesController.Argume
       }
     });
   }
-  // endregion
 
   @Override
   public void onForumDraftUpdated (long chatId, int topicId, TdApi.DraftMessage draft) {
@@ -4209,12 +4201,10 @@ public class MessagesController extends ViewController<MessagesController.Argume
     if (args.forumTopic != null) headerCell.setForumTopic(args.forumTopic);
     tdlib.send(new TdApi.GetForumTopic(chat.id, id), (topic, error) -> runOnUiThreadOptional(() -> {
       if (request != forumHeaderRequest) return;
-      // region @MadeByLLM("gpt-6.3-astra", id = "forum-loading-composer")
       if (getArguments() == args && isForumHeader() && topic == null && args.forumTopic == null) {
         args.topicLoadFailed = true;
         updateBottomBar(true);
       }
-      // endregion
       if (getArguments() != args || !isForumHeader() || topic == null) return;
       TdApi.DraftMessage previous = getDraftMessage();
       args.forumTopic = topic;
@@ -6348,7 +6338,7 @@ public class MessagesController extends ViewController<MessagesController.Argume
   private static final int ACTION_EMPTY = 6;
   private static final int ACTION_EVENT_LOG_SETTINGS = 7;
   private static final int ACTION_AWAITING_REPLY = 8;
-  private static final int ACTION_TOPIC_CLOSED = 9; // @MadeByLLM("gpt-6.3-astra")
+  private static final int ACTION_TOPIC_CLOSED = 9;
   private static final int ACTION_RETRY_TOPIC = 10;
   private static final int ACTION_LOADING_TOPIC = 11;
 
@@ -6481,11 +6471,9 @@ public class MessagesController extends ViewController<MessagesController.Argume
 
     if (inputView != null) {
       inputView.setVisibility(View.GONE);
-      // region @MadeByLLM("gpt-6.3-astra", id = "closed-forum-topic-composer")
       if (mode != ACTION_TOPIC_CLOSED && mode != ACTION_LOADING_TOPIC && mode != ACTION_RETRY_TOPIC) {
         inputView.setInput("", false, false);
       }
-      // endregion
     }
 
     hideAttachButtons();
@@ -6572,13 +6560,11 @@ public class MessagesController extends ViewController<MessagesController.Argume
         tdlib.unblockSender(tdlib.sender(chat.id), tdlib.okHandler());
         break;
       }
-      // region @MadeByLLM("gpt-6.3-astra", id = "forum-loading-composer")
       case ACTION_RETRY_TOPIC:
         getArgumentsStrict().topicLoadFailed = false;
         updateBottomBar(true);
         updateForumHeader();
         break;
-      // endregion
       case ACTION_EMPTY:
       case ACTION_AWAITING_REPLY: {
         // Nothing to do

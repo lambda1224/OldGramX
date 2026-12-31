@@ -49,20 +49,16 @@ abstract class AppConfigurationSource : ValueSource<ApplicationConfig, AppConfig
       require(it == "none" || it == "hms")
     }
 
-    // region @MadeByLLM("gpt-6.3-astra", id = "release-api-pair")
     val hasId = !properties.getProperty("telegram.api_id").isNullOrBlank()
     val hasHash = !properties.getProperty("telegram.api_hash").isNullOrBlank()
     require(hasId == hasHash) { "Set telegram.api_id and telegram.api_hash together" }
-    // endregion
     val sampleApiId = defaults.getIntOrThrow("telegram.api_id")
     val apiId = properties.getProperty("telegram.api_id").takeIf { !it.isNullOrEmpty() }?.toInt() ?: sampleApiId
     val apiHash = getOrDefault(properties, "telegram.api_hash", defaults)
 
-    // region @MadeByLLM("gpt-6.3-astra", id = "release-api-pair")
     val sampleHash = defaults.getProperty("telegram.api_hash")
     require((apiId == sampleApiId) == (apiHash == sampleHash)) { "Do not mix sample and custom Telegram API credentials" }
     require(keystoreFilePath == null || apiId != sampleApiId) { "Signed builds require Telegram API credentials" }
-    // endregion
     if (apiId == sampleApiId) {
       Logging.getLogger(AppConfigurationSource::class.java).apply {
         warn("""

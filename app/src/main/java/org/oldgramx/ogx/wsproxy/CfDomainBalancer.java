@@ -247,7 +247,6 @@ public final class CfDomainBalancer {
     dcToDomain.put(dc, domain);
   }
 
-  // region @MadeByLLM("gpt-5", id = "cf-transport-setting")
   @Nullable
   public ConnectResult connectForDc (int dc, boolean useTls) {
     int timeouts = 0;
@@ -282,5 +281,4 @@ public final class CfDomainBalancer {
     }
     return null;
   }
-  // endregion
 }

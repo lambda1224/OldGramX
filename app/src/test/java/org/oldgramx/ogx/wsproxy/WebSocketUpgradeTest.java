@@ -9,12 +9,10 @@ import org.junit.Test;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 
-import me.vkryl.annotation.MadeByLLM;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertThrows;
 
-@MadeByLLM(value = "gpt-5", id = "websocket-upgrade-tests")
 public final class WebSocketUpgradeTest {
   // RFC 6455 section 1.3
   private static final String KEY = "dGhlIHNhbXBsZSBub25jZQ==";

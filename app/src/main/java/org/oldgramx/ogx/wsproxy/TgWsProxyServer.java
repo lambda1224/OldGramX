@@ -150,10 +150,8 @@ public final class TgWsProxyServer {
   private final AtomicBoolean preferFrontingFirst = new AtomicBoolean(false);
 
   private volatile ServerSocket serverSocket;
-  // region @MadeByLLM("gpt-5", id = "proxy-client-shutdown")
   // Interrupting an executor thread does not unblock a socket read.
   private final Set<Socket> clients = new HashSet<>();
-  // endregion
   private volatile int boundPort = -1;
   private volatile Listener listener;
   private ExecutorService ioExecutor;
@@ -220,10 +218,8 @@ public final class TgWsProxyServer {
       }
     }
 
-    // region @MadeByLLM("gpt-5", id = "proxy-client-shutdown")
     ServerSocket listeningSocket = ss;
     acceptThread = new Thread(() -> acceptLoop(listeningSocket), "TgWsProxy-Accept");
-    // endregion
     acceptThread.setDaemon(true);
     acceptThread.start();
 
@@ -244,12 +240,10 @@ public final class TgWsProxyServer {
         ss.close();
       } catch (IOException ignored) { }
     }
-    // region @MadeByLLM("gpt-5", id = "proxy-client-shutdown")
     for (Socket client : clients) {
       closeQuietly(client);
     }
     clients.clear();
-    // endregion
     clearWsPool();
     if (scheduler != null) {
       scheduler.shutdownNow();
@@ -267,7 +261,6 @@ public final class TgWsProxyServer {
     notifyListener();
   }
 
-  // region @MadeByLLM("gpt-5", id = "proxy-client-shutdown")
   private void acceptLoop (ServerSocket listeningSocket) {
     while (!listeningSocket.isClosed()) {
       try {
@@ -287,12 +280,11 @@ public final class TgWsProxyServer {
       }
     }
   }
-  // endregion
 
   private void handleClient (Socket clientSocket) {
     stats.activeConnections.incrementAndGet();
     try {
-      notifyListener(); // @MadeByLLM("gpt-5")
+      notifyListener();
       clientSocket.setTcpNoDelay(true);
       clientSocket.setSoTimeout(10_000);
 
@@ -415,11 +407,9 @@ public final class TgWsProxyServer {
       }
     } finally {
       closeQuietly(clientSocket);
-      // region @MadeByLLM("gpt-5", id = "proxy-client-shutdown")
       synchronized (this) {
         clients.remove(clientSocket);
       }
-      // endregion
       stats.activeConnections.decrementAndGet();
       notifyListener();
     }
@@ -464,7 +454,6 @@ public final class TgWsProxyServer {
     return null;
   }
 
-  // region @MadeByLLM("gpt-5", id = "cf-transport-setting")
   @Nullable
   private RawWebSocket connectCfWorker (String fallbackDst, int dc) {
     try {
@@ -504,7 +493,6 @@ public final class TgWsProxyServer {
     }
     return null;
   }
-  // endregion
 
   @Nullable
   private Socket connectTcpFallback (String dst, int port, byte[] relayInit) {
@@ -695,7 +683,6 @@ public final class TgWsProxyServer {
     return found;
   }
 
-  // region @MadeByLLM("gpt-5", id = "proxy-pool-shutdown")
   private synchronized void schedulePoolRefill (
     int dc,
     boolean isMedia,
@@ -738,7 +725,6 @@ public final class TgWsProxyServer {
       }
     });
   }
-  // endregion
 
   private void pruneWsPool () {
     long now = SystemClock.elapsedRealtime();

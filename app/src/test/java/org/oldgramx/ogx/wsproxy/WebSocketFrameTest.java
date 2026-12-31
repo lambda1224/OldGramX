@@ -12,7 +12,6 @@ import java.io.EOFException;
 import java.io.IOException;
 import java.net.Socket;
 
-import me.vkryl.annotation.MadeByLLM;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
@@ -20,7 +19,6 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertThrows;
 
-@MadeByLLM(value = "gpt-5", id = "websocket-frame-tests")
 public final class WebSocketFrameTest {
   private final ByteArrayOutputStream output = new ByteArrayOutputStream();
 
@@ -50,7 +48,6 @@ public final class WebSocketFrameTest {
   }
 
   @Test
-  @MadeByLLM(value = "gpt-5", id = "websocket-close-payload")
   public void rejectsInvalidCloseCodesAndReasons () {
     for (int code : new int[] {999, 1004, 1005, 1006, 1015, 2999, 5000}) {
       reject(0x88, 2, code >> 8, code);
@@ -60,7 +57,6 @@ public final class WebSocketFrameTest {
   }
 
   @Test
-  @MadeByLLM(value = "gpt-5", id = "websocket-close-payload")
   public void acceptsAnEmptyCloseAndPrivateCodesWithUtf8Reasons () throws IOException {
     try (RawWebSocket socket = socket(0x88, 0)) {
       assertNull(socket.recv());

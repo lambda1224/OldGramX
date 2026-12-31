@@ -353,7 +353,6 @@ public class TdlibManager implements Iterable<TdlibAccount>, UI.StateListener {
 
   private void applyProxyToAllAccounts (int proxyId, @Nullable TdApi.Proxy proxy) {
     TdApi.Proxy wsProxy = TgWsProxyManager.instance().getActiveTdApiProxy();
-    // region @MadeByLLM("gpt-6.3-astra", id = "ws-startup-failure")
     if (wsProxy == null && OgxConfig.tgWsProxyEnabled && !OgxConfig.shouldBypassProxyForVpn()) {
       for (TdlibAccount account : TdlibManager.this) {
         if (account.tdlib != null) {
@@ -362,7 +361,6 @@ public class TdlibManager implements Iterable<TdlibAccount>, UI.StateListener {
       }
       return;
     }
-    // endregion
     final int effectiveProxyId;
     final TdApi.Proxy effectiveProxy;
     if (wsProxy != null) {
@@ -2251,11 +2249,9 @@ public class TdlibManager implements Iterable<TdlibAccount>, UI.StateListener {
     TdlibAccount account = accounts.get(accountId);
     boolean changed = account.isUnauthorized() != isUnauthorized;
     if (account.setUnauthorized(isUnauthorized, userId)) {
-      // region @MadeByLLM("gpt-6.3-astra", id = "recent-channel-account")
       if (isUnauthorized) {
         org.oldgramx.ogx.utils.RecentChannelsTracker.clear(account.id);
       }
-      // endregion
       saveAccount(account, ACCOUNT_AUTHORIZATION_CHANGED);
       checkPushErrors();
     }

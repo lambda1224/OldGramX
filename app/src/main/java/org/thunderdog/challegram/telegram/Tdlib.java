@@ -343,12 +343,10 @@ public class Tdlib implements TdlibProvider, Settings.SettingsChangeListener, Da
       client.send(startup, (result) -> {
         boolean bypassForVpn = OgxConfig.shouldBypassProxyForVpn();
         TdApi.Proxy wsProxy = TgWsProxyManager.instance().getActiveTdApiProxy();
-        // region @MadeByLLM("gpt-6.3-astra", id = "ws-startup-failure")
         if (wsProxy == null && OgxConfig.tgWsProxyEnabled && !bypassForVpn) {
           tdlib.suspendForProxyFailure(client);
           return;
         }
-        // endregion
         if (result.getConstructor() == TdApi.AddedProxies.CONSTRUCTOR) {
           TdApi.AddedProxy[] proxies = ((TdApi.AddedProxies) result).proxies;
           boolean foundEnabledProxy = false;

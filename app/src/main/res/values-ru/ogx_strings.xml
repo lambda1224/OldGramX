@@ -62,7 +62,6 @@
   <string name="MsgDetails">Подробности</string>
   <string name="Date">Дата</string>
   <string name="SetId">Автор</string>
-  <!-- @MadeByLLM("gpt-6.3-astra", id = "confirm-author-query") -->
   <string name="ConfirmAuthorQuery">Отправить предполагаемый ID автора %1$s боту @tgdb_search_bot для поиска аккаунта?</string>
   <string name="FilePath">Расположение</string>
   <string name="FileSize">Размер</string>
@@ -96,13 +95,10 @@
   <string name="AutoPauseMediaHint">Приостанавливать музыку или другие аудио из других приложений, когда голосовое сообщение или видео проигрывается в OldGramX.</string>
   <string name="AutoPauseMediaResume">Продолжить после воспроизведения</string>
   <string name="ProxyAlertType">Тип прокси</string>
-  <!-- @MadeByLLM("gpt-6.3-astra", id = "rich-login-buttons") -->
   <string name="WebAppBrowserFallback">Мини-приложения пока недоступны. Открыть ссылку в браузере?</string>
   <string name="ProxyAlertStatus">Состояние</string>
-  <!-- @MadeByLLM("gpt-6.3-astra", id = "message-link-targets") -->
   <string name="LinkedItemPosition">Ссылка на пункт %1$s из %2$s</string>
   <string name="ProxyAlertCheck">проверить</string>
-  <!-- @MadeByLLM("gpt-6.3-astra", id = "author-cache") -->
   <string name="EstimatedStickerAuthor">Предполагаемый автор стикера</string>
   <string name="ogx_birthdayBarSubtitle">День рождения сегодня</string>
   <string name="ogx_birthdaysTodayTitle">%1$d дней рождения сегодня</string>
@@ -142,7 +138,6 @@
   <string name="NotificationsGuideKeepAlive">Эта версия OldGramX не может получать push-уведомления на этом устройстве, поэтому новые сообщения приходят, только пока приложение открыто. Включите **Фоновое соединение**, чтобы оставаться на связи с Telegram после закрытия приложения.</string>
   <string name="Passkeys">Ключи доступа</string>
   <string name="PasskeysRetry">Не удалось загрузить. Нажмите, чтобы повторить</string>
-  <!-- @MadeByLLM("gpt-6.3-astra", id = "proxy-country-consent") -->
   <string name="ProxyCountryLookup">Отправить IP в RIPEstat</string>
   <string name="PasskeyInfo">Ключ доступа надежно хранится в вашем менеджере паролей и позволяет входить с помощью лица, отпечатка пальца или блокировки экрана.</string>
   <string name="PasskeyUnknown">Ключ доступа</string>
@@ -160,7 +155,6 @@
   <string name="NoOtherTelegramApp">Другие приложения Telegram не установлены</string>
   <string name="DownloadsActive">Загружаются</string>
   <string name="RecentlyDownloaded">Недавно загруженные</string>
-  <!-- @MadeByLLM("gpt-6.3-astra", id = "downloads-incremental") -->
   <string name="MoreDownloads">Загрузить предыдущие записи</string>
   <string name="PauseAll">Приостановить все</string>
   <string name="ResumeAll">Возобновить все</string>
@@ -188,7 +182,6 @@
   <string name="TgWsProxyCfDomains">Свои домены CF-прокси</string>
   <string name="TgWsProxyDomainsAuto">Авто (встроенный пул)</string>
   <string name="TgWsProxyDomainsPlaceholder">example.com, proxy.example.org</string>
-  <!-- @MadeByLLM("gpt-5", id = "proxy-domain-selection") -->
   <string name="TgWsProxyDomainsInvalid">Укажите доменные имена через запятую.</string>
   <string name="TgWsProxyCfWorkers">Домены Cloudflare Worker</string>
   <string name="TgWsProxyWorkersPlaceholder">worker.example.workers.dev</string>

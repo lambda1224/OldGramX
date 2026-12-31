@@ -429,7 +429,6 @@ final class ForumTopicsPanel extends FrameLayout {
 
   void onReturn () {
     updateActions();
-    // region @MadeByLLM("gpt-6.3-astra", id = "forum-return-refresh")
     if (closing) {
       return;
     }
@@ -441,16 +440,13 @@ final class ForumTopicsPanel extends FrameLayout {
       returnOffset = list.getChildAt(0) != null ? list.getChildAt(0).getTop() : 0;
     }
     loadPage();
-    // endregion
   }
 
   private void refresh () {
     updateActions();
     generation++;
     topics.clear();
-    // region @MadeByLLM("gpt-6.3-astra", id = "forum-return-refresh")
     returnPosition = -1;
-    // endregion
     ids.clear();
     cursor = null;
     list.setSelection(0);

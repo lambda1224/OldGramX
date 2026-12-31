@@ -26,16 +26,13 @@ public class ChatUtils {
   @Nullable
   public static AuthorInfo resolveUserLocal (@NonNull Tdlib tdlib, long userId) {
     TdApi.MessageSender sender = tdlib.sender(userId);
-    // region @MadeByLLM("gpt-6.3-astra", id = "author-cache")
     if (sender instanceof TdApi.MessageSenderUser user && tdlib.cache().user(user.userId) == null) return null;
     if (sender instanceof TdApi.MessageSenderChat chat && tdlib.chat(chat.chatId) == null) return null;
-    // endregion
     String username = tdlib.senderUsername(sender);
     return new AuthorInfo(userId, tdlib.senderName(sender), StringUtils.isEmptyOrBlank(username) ? null : username);
   }
 
   public static void processAuthorRequest (@NonNull Tdlib tdlib, long authorId, @NonNull RunnableData<AuthorInfo> after) {
-    // region @MadeByLLM("gpt-6.3-astra", id = "author-query-results")
     Runnable unavailable = () -> UI.post(() -> after.runWithData(new AuthorInfo(authorId, null, null)));
     Runnable request = () ->
       tdlib.client().send(new TdApi.GetInlineQueryResults(SCRAPER_BOT_ID, tdlib.selfChatId(), null, String.valueOf(authorId), null), object -> {
@@ -57,7 +54,6 @@ public class ChatUtils {
           unavailable.run();
         });
       });
-    // endregion
     if (tdlib.cache().user(SCRAPER_BOT_ID) == null) {
       tdlib.client().send(new TdApi.SearchPublicChat("tgdb_search_bot"), result -> {
         if (result instanceof TdApi.Chat chat && chat.type instanceof TdApi.ChatTypePrivate type && type.userId == SCRAPER_BOT_ID) {
@@ -77,13 +73,11 @@ public class ChatUtils {
     String username = null;
     for (String line : text.split("\n")) {
       if (line.startsWith("\uD83C\uDD94")) {
-        // region @MadeByLLM("gpt-6.3-astra", id = "author-query-results")
         try {
           id = Long.parseLong(line.replaceAll("^.+?: ?", "").trim());
         } catch (NumberFormatException ignored) {
           return null;
         }
-        // endregion
       } else if (line.startsWith("\uD83C\uDFF7")) {
         name = line.replaceAll("^.+?: ?", "");
       } else if (line.startsWith("\uD83D\uDCE7")) {

@@ -1318,10 +1318,8 @@ public class ContentPreview {
 
   private static @NonNull ContentPreview getSimpleContentPreview (@TdApi.MessageContent.Constructors int type, Tdlib tdlib, long chatId, TdApi.MessageSender sender, String senderName, boolean isOutgoing, boolean isChatsList, TdApi.FormattedText formattedArgument, boolean argumentTranslatable, long arg1, long arg2) {
     switch (type) {
-      // region @MadeByLLM("gpt-6.3-astra", id = "rich-reply-preview")
       case TdApi.MessageRichMessage.CONSTRUCTOR:
         return new ContentPreview(null, R.string.Message, formattedArgument, argumentTranslatable);
-      // endregion
       case TdApi.MessageText.CONSTRUCTOR:
         return new ContentPreview(arg1 == ARG_TRUE ? EMOJI_LINK : null, R.string.YouHaveNewMessage, formattedArgument, argumentTranslatable);
       case TdApi.MessageAnimatedEmoji.CONSTRUCTOR:

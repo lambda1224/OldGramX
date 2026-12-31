@@ -406,14 +406,12 @@ public abstract class BaseForegroundService extends Service {
     }
   }
 
-  // region @MadeByLLM("gpt-6.3-astra", id = "keep-alive-start-failure")
   public static void cancelStartCallback (long pushId, int accountId) {
     synchronized (callbacks) {
       callbacks.remove(keyOf(accountId, pushId));
     }
   }
 
-  // endregion
   private static final Map<String, RunnableBool> callbacks = new LinkedHashMap<>();
   private static RunnableBool putCallback (String key, RunnableBool callback) {
     synchronized (callbacks) {

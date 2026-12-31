@@ -143,7 +143,6 @@ public final class TgWsProxyManager {
       if (secretBytes == null) {
         return false;
       }
-      // region @MadeByLLM("gpt-5", id = "proxy-domain-selection")
       String rawDomains = OgxConfig.instance().getTgWsProxyCfDomains();
       List<String> domains = parseDomainList(rawDomains);
       // Only a blank setting opts into the built-in pool.
@@ -158,7 +157,6 @@ public final class TgWsProxyManager {
         OgxConfig.tgWsProxyCfTls,
         OgxConfig.tgWsProxyTcpFallback
       );
-      // endregion
       TgWsProxyServer newServer = new TgWsProxyServer(cfg, this::notifyListeners);
       newServer.start(DEFAULT_PORT);
       activeSecretHex = secretHex;
@@ -228,7 +226,6 @@ public final class TgWsProxyManager {
     return true;
   }
 
-  // region @MadeByLLM("gpt-5", id = "proxy-domain-selection")
   public static boolean isValidDomainListInput (String raw) {
     return parseDomainList(raw, true) != null;
   }
@@ -272,9 +269,7 @@ public final class TgWsProxyManager {
     }
     return new ArrayList<>(seen);
   }
-  // endregion
 
-  // region @MadeByLLM("gpt-5", id = "redirect-ipv4")
   private static boolean isValidIpv4 (String ip) {
     String[] parts = ip.split("\\.", 5);
     if (parts.length != 4) {
@@ -298,7 +293,6 @@ public final class TgWsProxyManager {
     }
     return true;
   }
-  // endregion
 
   @NonNull
   public static String formatBytes (long bytes) {

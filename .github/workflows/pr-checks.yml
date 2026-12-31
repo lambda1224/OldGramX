@@ -1,4 +1,3 @@
-# @MadeByLLM("gpt-6.3-astra", id = "pull-request-checks")
 name: Pull request checks
 on:
   pull_request:

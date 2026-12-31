@@ -263,7 +263,6 @@ public final class RichMessageConverter {
     pendingText.reset();
   }
 
-  // region @MadeByLLM("gpt-5", id = "rich-inline-buttons")
   private static boolean containsRichTextButton (@Nullable TdApi.RichText richText) {
     if (richText == null) {
       return false;
@@ -361,7 +360,6 @@ public final class RichMessageConverter {
     styles.remove(styles.size() - 1);
     pendingText.addEntity(style.offset, pendingText.sb.length(), type);
   }
-  // endregion
 
   private static void collectMediaChildren (@Nullable TdApi.PageBlock[] blocks, List<RichBlock> mediaOut) {
     if (blocks == null) {
@@ -567,9 +565,7 @@ public final class RichMessageConverter {
           if (containsRichTextButton(text)) {
             flushPendingText(out, pendingText);
             List<TdApi.InlineButton> inlineButtons = new ArrayList<>();
-            // region @MadeByLLM("gpt-5", id = "rich-inline-buttons")
             collectInlineButtons(text, out, pendingText, inlineButtons, new ArrayList<>());
-            // endregion
             if (!inlineButtons.isEmpty()) {
               out.add(RichBlock.buttonRow(inlineButtons.toArray(new TdApi.InlineButton[0]), null, true));
             }
@@ -715,7 +711,6 @@ public final class RichMessageConverter {
     } else if (s.startsWith("$") && s.endsWith("$") && s.length() > 2) {
       s = s.substring(1, s.length() - 1).trim();
     }
-    // region @MadeByLLM("gpt-6.3-astra", id = "math-command-names")
     java.util.regex.Matcher commands = java.util.regex.Pattern.compile("\\\\[a-zA-Z]+").matcher(s);
     StringBuffer converted = new StringBuffer();
     while (commands.find()) {
@@ -766,7 +761,6 @@ public final class RichMessageConverter {
       .replace("\\,", " ")
       .replace("\\;", " ")
       .replace("\\ ", " ");
-    // endregion
 
     // Convert simple ^x / ^{xyz} superscripts and _x / _{xyz} subscripts
     StringBuilder out = new StringBuilder(s.length());
@@ -926,18 +920,14 @@ public final class RichMessageConverter {
       }
     }
     map[full.text.length()] = sb.length();
-    // region @MadeByLLM("gpt-6.3-astra", id = "preview-entity-trim")
     int leading = 0;
     while (leading < sb.length() && sb.charAt(leading) <= ' ') {
       leading++;
     }
-    // endregion
     String text = sb.toString().trim();
     if (text.length() > 200) {
-      // region @MadeByLLM("gpt-6.3-astra", id = "preview-surrogate")
       int end = Character.isSurrogatePair(text.charAt(199), text.charAt(200)) ? 199 : 200;
       text = text.substring(0, end);
-      // endregion
     }
     List<TdApi.TextEntity> entities = new ArrayList<>();
     if (full.entities != null) {
@@ -947,10 +937,8 @@ public final class RichMessageConverter {
         }
         int start = Math.max(0, Math.min(e.offset, full.text.length()));
         int end = Math.max(start, Math.min(e.offset + e.length, full.text.length()));
-        // region @MadeByLLM("gpt-6.3-astra", id = "preview-entity-trim")
         int newStart = Math.max(0, map[start] - leading);
         int newEnd = Math.min(map[end] - leading, text.length());
-        // endregion
         if (newEnd > newStart) {
           entities.add(new TdApi.TextEntity(newStart, newEnd - newStart, e.type));
         }
@@ -959,7 +947,6 @@ public final class RichMessageConverter {
     return new TdApi.FormattedText(text, entities.toArray(new TdApi.TextEntity[0]));
   }
 
-  // region @MadeByLLM("gpt-5", id = "rich-photo-spoilers")
   @Nullable
   public static TdApi.PageBlockPhoto extractFirstPhoto (@Nullable TdApi.RichMessage richMessage) {
     return richMessage != null ? extractFirstPhoto(richMessage.blocks) : null;
@@ -1000,7 +987,6 @@ public final class RichMessageConverter {
     }
     return null;
   }
-  // endregion
 
   private static boolean isBlockLevelEntity (TdApi.TextEntityType type) {
     if (type == null) {

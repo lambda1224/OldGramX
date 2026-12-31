@@ -1338,12 +1338,10 @@ public class TdlibListeners {
   // updateForumTopic
 
   void updateForumTopic (TdApi.UpdateForumTopic update) {
-    // region @MadeByLLM("gpt-6.3-astra", id = "forum-draft-updates")
     runForumUpdate(update.chatId, update.forumTopicId, listener -> {
       listener.onForumTopicUpdated(update.chatId, update.forumTopicId, update.isPinned, update.lastReadInboxMessageId, update.lastReadOutboxMessageId, update.notificationSettings);
       listener.onForumDraftUpdated(update.chatId, update.forumTopicId, update.draftMessage);
     });
-    // endregion
   }
 
   // updateChatViewAsTopics

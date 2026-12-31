@@ -149,9 +149,7 @@ public class StickersListController extends ViewController<StickersListControlle
         icons.append(R.drawable.baseline_forward_24);
 
         ids.append(R.id.btn_authorDetails);
-        // region @MadeByLLM("gpt-6.3-astra", id = "author-cache")
         strings.append(R.string.EstimatedStickerAuthor);
-        // endregion
         icons.append(R.drawable.baseline_person_24);
       }
 
@@ -249,10 +247,8 @@ public class StickersListController extends ViewController<StickersListControlle
         if (localInfo != null) {
           showAuthorMenu.runWithData(localInfo);
         } else {
-          // region @MadeByLLM("gpt-6.3-astra", id = "confirm-author-query")
           showConfirm(Lang.getString(R.string.ConfirmAuthorQuery, String.valueOf(authorId)), Lang.getString(R.string.Search),
             () -> ChatUtils.processAuthorRequest(tdlib, authorId, showAuthorMenu));
-          // endregion
         }
       }
     } else if (id == R.id.btn_copyLink) {

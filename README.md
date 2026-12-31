@@ -81,7 +81,6 @@ An Android Telegram client forked from [moeGramX](https://github.com/moeCrafters
    Windows). For a debug build, copy [`local.properties.sample`](local.properties.sample) to
    `local.properties` if it is missing. Set `sdk.dir` to an SDK path without whitespace and
    `rust.dir` to the path printed in step 2. Leave `keystore.file` empty to use the debug key.
-   <!-- @MadeByLLM("gpt-5", id = "debug-setup-instructions") -->
 4. Open the project in Android Studio or build a debug APK directly:
 
    ```sh
@@ -90,12 +89,10 @@ An Android Telegram client forked from [moeGramX](https://github.com/moeCrafters
 
 ### Release Configuration
 
-<!-- region @MadeByLLM("gpt-5", id = "debug-setup-instructions") -->
 For interactive setup, `scripts/setup.sh` installs the SDK and NDK and asks for Telegram API
 credentials and a signing properties file when `local.properties` is missing. A configured
 keystore signs both debug and release builds. To use the debug key while keeping the path, set
 `app.disable_signing=true` in `local.properties` and remove it before building a release.
-<!-- endregion -->
 
 1. [Obtain Telegram API credentials](https://core.telegram.org/api/obtaining_api_id) and set `telegram.api_id` and `telegram.api_hash` in `local.properties`. Set `app.id` to your package name (for example, `org.oldgramx.ogx`) and `app.name=OldGramX`.
 2. Create a signing properties file outside the repository and point `keystore.file` in `local.properties` to its absolute path:

@@ -660,11 +660,9 @@ public class TdlibNotificationManager implements UI.StateListener, Passcode.Lock
    * @return whether this build's push service is available on the device
    */
   public static boolean hasRemotePushService () {
-    // region @MadeByLLM("gpt-6.3-astra", id = "push-provider-availability")
     var retriever = DeviceTokenRetrieverInstance.get();
     return (!(retriever instanceof org.thunderdog.challegram.push.FirebaseDeviceTokenRetriever) || org.thunderdog.challegram.BuildConfig.FIREBASE_MESSAGING_ENABLED) &&
       retriever.isAvailable(AppContext.get());
-    // endregion
   }
 
   private boolean isHuaweiPushWorking () {

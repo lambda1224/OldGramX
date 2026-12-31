@@ -55,6 +55,9 @@ import org.thunderdog.challegram.v.CustomRecyclerView;
 import tgx.td.MessageId;
 
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
 
@@ -65,9 +68,9 @@ import org.oldgramx.ogx.utils.ChatUtils;
 import org.oldgramx.ogx.utils.SystemUtils;
 
 public class MessageDetailsController extends RecyclerViewController<MessageDetailsController.Args> implements View.OnClickListener {
-  private static final Set<String> SKIPPED_FIELDS = Set.of(
+  private static final Set<String> SKIPPED_FIELDS = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
     "outline", "data", "waveform", "minithumbnail", "id", "uniqueId", "remote"
-  );
+  )));
 
   public static final Gson gson = new GsonBuilder().addSerializationExclusionStrategy(new ExclusionStrategy() {
     @Override
@@ -152,14 +155,12 @@ public class MessageDetailsController extends RecyclerViewController<MessageDeta
       case TdApi.MessagePhoto.CONSTRUCTOR: {
         TdApi.MessagePhoto messagePhoto = (TdApi.MessagePhoto) msg.content;
         TdApi.PhotoSize[] sizes = messagePhoto.photo.sizes;
-        // region @MadeByLLM("gpt-6.3-astra", id = "photo-variant")
         text = messagePhoto.caption.text;
         if (sizes.length == 0) {
           break;
         }
         TdApi.File file = sizes[sizes.length - 1].photo;
         TdApi.PhotoSize photoSize = sizes[sizes.length - 1];
-        // endregion
         path = file.local.path;
         formattedSize = formatSize(file.expectedSize);
         mime = U.resolveMimeType(file.local.path);
@@ -167,9 +168,7 @@ public class MessageDetailsController extends RecyclerViewController<MessageDeta
         if (probeFiles) {
           platform = SystemUtils.identifyFileHeader(path, 64);
         }
-        // region @MadeByLLM("gpt-6.3-astra", id = "photo-variant")
         int dcId = SystemUtils.getDcIdFromRemoteId(file.remote.id);
-        // endregion
         dcName = dcId != 0 ? "DC" + dcId + ", " + ChatUtils.getDCName(dcId) : "";
         break;
       }
@@ -354,10 +353,8 @@ public class MessageDetailsController extends RecyclerViewController<MessageDeta
     if (localInfo != null) {
       after.runWithData(localInfo);
     } else {
-      // region @MadeByLLM("gpt-6.3-astra", id = "confirm-author-query")
       showConfirm(Lang.getString(R.string.ConfirmAuthorQuery, String.valueOf(getAuthorId())), Lang.getString(R.string.Search),
         () -> ChatUtils.processAuthorRequest(tdlib, getAuthorId(), after));
-      // endregion
     }
   }
 
@@ -534,10 +531,8 @@ public class MessageDetailsController extends RecyclerViewController<MessageDeta
             hasSignature ? args.msg.authorSignature : tdlib.senderName(sender) :
             tdlib.senderName(sender));
         } else if (itemId == R.id.btn_authorDetails) {
-          // region @MadeByLLM("gpt-6.3-astra", id = "confirm-author-query")
           ChatUtils.AuthorInfo author = ChatUtils.resolveUserLocal(tdlib, getAuthorId());
           view.setData(author != null && author.name() != null ? author.name() : String.valueOf(getAuthorId()));
-          // endregion
         } else if (itemId == R.id.btn_filePath) {
           view.setData(R.string.Open);
         } else if (itemId == R.id.btn_size) {
@@ -651,10 +646,8 @@ public class MessageDetailsController extends RecyclerViewController<MessageDeta
       items.add(new ListItem(ListItem.TYPE_SEPARATOR_FULL));
     }
     if (hasAuthor()) {
-      // region @MadeByLLM("gpt-6.3-astra", id = "author-cache")
       int label = getConstructor() == TdApi.MessageStory.CONSTRUCTOR ? R.string.SetId : R.string.EstimatedStickerAuthor;
       items.add(new ListItem(ListItem.TYPE_INFO_SETTING, R.id.btn_authorDetails, R.drawable.baseline_info_24, label));
-      // endregion
       items.add(new ListItem(ListItem.TYPE_SEPARATOR_FULL));
     }
     if (!StringUtils.isEmptyOrBlank(contentInfo.storyId)) {

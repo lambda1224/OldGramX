@@ -6,13 +6,11 @@ package org.oldgramx.ogx.wsproxy;
 
 import org.junit.Test;
 
-import me.vkryl.annotation.MadeByLLM;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
-@MadeByLLM(value = "gpt-5", id = "redirect-ipv4")
 public final class ProxyRedirectTest {
   @Test
   public void acceptsFourDecimalOctets () {

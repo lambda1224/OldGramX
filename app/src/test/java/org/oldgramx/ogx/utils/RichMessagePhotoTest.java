@@ -6,12 +6,10 @@ package org.oldgramx.ogx.utils;
 import org.drinkless.tdlib.TdApi;
 import org.junit.Test;
 
-import me.vkryl.annotation.MadeByLLM;
 
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 
-@MadeByLLM(value = "gpt-5", id = "rich-photo-spoiler-tests")
 public final class RichMessagePhotoTest {
   private static TdApi.RichMessage message (TdApi.PageBlock... blocks) {
     return new TdApi.RichMessage(blocks, false, true);

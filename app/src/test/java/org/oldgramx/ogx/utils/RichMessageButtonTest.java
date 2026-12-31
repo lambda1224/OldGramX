@@ -9,13 +9,11 @@ import org.oldgramx.ogx.utils.RichMessageConverter.RichBlock;
 
 import java.util.List;
 
-import me.vkryl.annotation.MadeByLLM;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
-@MadeByLLM(value = "gpt-5", id = "rich-inline-buttons")
 public final class RichMessageButtonTest {
   private static TdApi.RichTextButton button (String label) {
     return new TdApi.RichTextButton(new TdApi.InlineButton(

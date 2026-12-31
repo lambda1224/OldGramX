@@ -65,9 +65,7 @@ public class SettingsTgWsProxyController extends RecyclerViewController<Void>
             view.setData(Lang.getString(R.string.TgWsProxyStatusRunning, TgWsProxyManager.instance().getBoundPort()));
           } else if (OgxConfig.tgWsProxyEnabled) {
             view.setDataColorId(ColorId.textNeutral);
-            // region @MadeByLLM("gpt-6.3-astra", id = "proxy-restart-result")
             view.setData(R.string.ProxyError);
-            // endregion
           } else {
             view.setDataColorId(ColorId.NONE);
             view.setData(R.string.TgWsProxyStatusStopped);
@@ -238,11 +236,9 @@ public class SettingsTgWsProxyController extends RecyclerViewController<Void>
         current,
         (inputView, result) -> {
           String trimmed = result != null ? result.trim() : "";
-          // region @MadeByLLM("gpt-5", id = "proxy-domain-selection")
           if (!validateDomains(trimmed)) {
             return false;
           }
-          // endregion
           OgxConfig.instance().setTgWsProxyCfDomains(trimmed);
           adapter.updateValuedSettingById(R.id.btn_tgWsProxyCfDomains);
           return true;
@@ -259,11 +255,9 @@ public class SettingsTgWsProxyController extends RecyclerViewController<Void>
         current,
         (inputView, result) -> {
           String trimmed = result != null ? result.trim() : "";
-          // region @MadeByLLM("gpt-5", id = "proxy-domain-selection")
           if (!validateDomains(trimmed)) {
             return false;
           }
-          // endregion
           OgxConfig.instance().setTgWsProxyCfWorkers(trimmed);
           adapter.updateValuedSettingById(R.id.btn_tgWsProxyCfWorkers);
           return true;
@@ -279,11 +273,9 @@ public class SettingsTgWsProxyController extends RecyclerViewController<Void>
     } else if (id == R.id.btn_tgWsProxyRestart) {
       if (OgxConfig.tgWsProxyEnabled) {
         OgxConfig.instance().notifyTgWsProxyRestart();
-        // region @MadeByLLM("gpt-6.3-astra", id = "proxy-restart-result")
         int result = OgxConfig.shouldBypassProxyForVpn() ? R.string.TgWsProxyStatusVpnBypass :
           TgWsProxyManager.instance().isRunning() ? R.string.TgWsProxyRestarted : R.string.ProxyError;
         UI.showToast(result, Toast.LENGTH_SHORT);
-        // endregion
       } else {
         OgxConfig.instance().setTgWsProxyEnabled(true);
       }
@@ -311,7 +303,6 @@ public class SettingsTgWsProxyController extends RecyclerViewController<Void>
     }
   }
 
-  // region @MadeByLLM("gpt-5", id = "proxy-domain-selection")
   private static boolean validateDomains (String input) {
     if (TgWsProxyManager.isValidDomainListInput(input)) {
       return true;
@@ -319,5 +310,4 @@ public class SettingsTgWsProxyController extends RecyclerViewController<Void>
     UI.showToast(R.string.TgWsProxyDomainsInvalid, Toast.LENGTH_SHORT);
     return false;
   }
-  // endregion
 }
