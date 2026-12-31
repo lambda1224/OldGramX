@@ -99,6 +99,8 @@
   <!-- @MadeByLLM("gpt-6.3-astra", id = "rich-login-buttons") -->
   <string name="WebAppBrowserFallback">Мини-приложения пока недоступны. Открыть ссылку в браузере?</string>
   <string name="ProxyAlertStatus">Состояние</string>
+  <!-- @MadeByLLM("gpt-6.3-astra", id = "message-link-targets") -->
+  <string name="LinkedItemPosition">Ссылка на пункт %1$s из %2$s</string>
   <string name="ProxyAlertCheck">проверить</string>
   <!-- @MadeByLLM("gpt-6.3-astra", id = "author-cache") -->
   <string name="EstimatedStickerAuthor">Предполагаемый автор стикера</string>

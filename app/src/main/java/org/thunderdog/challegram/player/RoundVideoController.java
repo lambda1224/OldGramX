@@ -251,6 +251,12 @@ public class RoundVideoController extends BasePlaybackController implements
     if (source != null) {
       exoPlayer.setMediaSource(source);
       exoPlayer.prepare();
+      // region @MadeByLLM("gpt-6.3-astra", id = "message-link-targets")
+      if (object != null && tdlib != null) {
+        long position = tdlib.ui().takeLinkPosition(object.chatId, object.id);
+        if (position > 0) exoPlayer.seekTo(position);
+      }
+      // endregion
     }
     setPlayProgress(0f, -1, -1);
   }

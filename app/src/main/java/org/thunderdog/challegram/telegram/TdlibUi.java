@@ -2563,6 +2563,47 @@ public class TdlibUi extends Handler {
     openChat(context, chatId, new ChatOpenParameters().keepStack().highlightMessage(messageId).ensureHighlightAvailable().messageThread(messageThread).urlOpenParameters(openParameters));
   }
 
+  // region @MadeByLLM("gpt-6.3-astra", id = "message-link-targets")
+  private long linkedChatId, linkedMessageId, linkedAt;
+  private int linkedSeconds;
+
+  public synchronized long takeLinkPosition (long chatId, long messageId) {
+    if (linkedSeconds <= 0 || chatId != linkedChatId || messageId != linkedMessageId ||
+        android.os.SystemClock.elapsedRealtime() - linkedAt > 60000) return 0;
+    long position = linkedSeconds * 1000L;
+    linkedSeconds = 0;
+    return position;
+  }
+
+  private synchronized void rememberLinkTarget (TdApi.MessageLinkInfo link) {
+    linkedChatId = link.message.chatId;
+    linkedMessageId = link.message.id;
+    linkedSeconds = link.mediaTimestamp;
+    linkedAt = android.os.SystemClock.elapsedRealtime();
+    if (link.checklistTaskId != 0 && link.message.content instanceof TdApi.MessageChecklist checklist) {
+      TdApi.ChecklistTask[] tasks = checklist.list.tasks;
+      for (int i = 0; i < tasks.length; i++) {
+        if (tasks[i].id == link.checklistTaskId) {
+          showLinkedPosition(i, tasks.length);
+          break;
+        }
+      }
+    } else if (!StringUtils.isEmpty(link.pollOptionId) && link.message.content instanceof TdApi.MessagePoll poll) {
+      TdApi.PollOption[] options = poll.poll.options;
+      for (int i = 0; i < options.length; i++) {
+        if (link.pollOptionId.equals(options[i].id)) {
+          showLinkedPosition(i, options.length);
+          break;
+        }
+      }
+    }
+  }
+
+  private static void showLinkedPosition (int index, int count) {
+    UI.showToast(Lang.getString(R.string.LinkedItemPosition, String.valueOf(index + 1), String.valueOf(count)), android.widget.Toast.LENGTH_LONG);
+  }
+
+  // endregion
   public void openMessage (final TdlibDelegate context, final TdApi.MessageLinkInfo messageLink, final @Nullable UrlOpenParameters openParameters) {
     // region @MadeByLLM("gpt-6.3-astra", id = "forum-topic-links")
     if (messageLink.message == null && messageLink.topicId instanceof TdApi.MessageTopicForum) {
@@ -2574,7 +2615,9 @@ public class TdlibUi extends Handler {
     }
     // endregion
     if (messageLink.message != null) {
-      // TODO support for album, media timestamp, etc
+      // region @MadeByLLM("gpt-6.3-astra", id = "message-link-targets")
+      rememberLinkTarget(messageLink);
+      // endregion
       MessageId messageId = new MessageId(messageLink.message.chatId, messageLink.message.id);
       // region @MadeByLLM("gpt-6.3-astra", id = "forum-message-links")
       if (messageLink.topicId instanceof TdApi.MessageTopicForum) {
