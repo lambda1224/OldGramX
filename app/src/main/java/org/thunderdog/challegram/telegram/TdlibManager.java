@@ -2245,6 +2245,11 @@ public class TdlibManager implements Iterable<TdlibAccount>, UI.StateListener {
     TdlibAccount account = accounts.get(accountId);
     boolean changed = account.isUnauthorized() != isUnauthorized;
     if (account.setUnauthorized(isUnauthorized, userId)) {
+      // region @MadeByLLM("gpt-6.3-astra", id = "recent-channel-account")
+      if (isUnauthorized) {
+        org.oldgramx.ogx.utils.RecentChannelsTracker.clear(account.id);
+      }
+      // endregion
       saveAccount(account, ACCOUNT_AUTHORIZATION_CHANGED);
       checkPushErrors();
     }

@@ -17,6 +17,14 @@ public final class RecentChannelsTracker {
 
   private RecentChannelsTracker () {}
 
+  // region @MadeByLLM("gpt-6.3-astra", id = "recent-channel-account")
+  public static void clear (int accountId) {
+    synchronized (RECENT_CHANNELS_HISTORY) {
+      RECENT_CHANNELS_HISTORY.remove(accountId);
+    }
+  }
+
+  // endregion
   public static void onChatOpened (@NonNull Tdlib tdlib, long chatId) {
     if (chatId == 0 || !tdlib.isChannel(chatId)) {
       return;
