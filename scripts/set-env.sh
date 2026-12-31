@@ -1,10 +1,18 @@
 #!/bin/bash
 set -e
 
-STYLE_END="$(tput sgr0)"
-STYLE_ERROR="$(tput bold)$(tput setaf 1)"
-STYLE_WARN="$(tput setaf 3)"
-STYLE_INFO="$(tput setaf 6)"
+# region @MadeByLLM("gpt-5", id = "optional-setup-colors")
+STYLE_END=
+STYLE_ERROR=
+STYLE_WARN=
+STYLE_INFO=
+if [[ -t 1 ]] && [[ $(tput colors 2>/dev/null) -ge 8 ]]; then
+  STYLE_END="$(tput sgr0)"
+  STYLE_ERROR="$(tput bold)$(tput setaf 1)"
+  STYLE_WARN="$(tput setaf 3)"
+  STYLE_INFO="$(tput setaf 6)"
+fi
+# endregion
 
 test -f version.properties || { echo -e "${STYLE_ERROR}You must call this script from the root folder.${STYLE_END}" >&2; exit 1; }
 
@@ -39,16 +47,17 @@ case "${PLATFORM}" in
     ;;
 esac
 
-ANDROID_SDK_PATH=$ANDROID_SDK_ROOT
+# region @MadeByLLM("gpt-5", id = "sdk-root-selection")
 if [ ! "$IGNORE_SDK" ]; then
+  ANDROID_SDK_ROOT=${ANDROID_SDK_ROOT:-$ANDROID_HOME}
   if [[ ! -d ${ANDROID_SDK_ROOT} ]]; then
     if [[ "$1" == "--default-sdk-root" ]]; then
-      ANDROID_SDK_ROOT=$DEFAULT_ANDROID_SDK
+      ANDROID_SDK_ROOT=$DEFAULT_ANDROID_SDK_ROOT
     else
       while true; do
         read -r -p "ANDROID_SDK_ROOT is not set. Default is ${DEFAULT_ANDROID_SDK_ROOT}. Proceed with default? [Y/n]: " yn
         case $yn in
-          [Yy]* ) ANDROID_SDK_ROOT=$DEFAULT_ANDROID_SDK_ROOT; break;;
+          ""|[Yy]* ) ANDROID_SDK_ROOT=$DEFAULT_ANDROID_SDK_ROOT; break;;
           [Nn]* ) exit;;
           * ) echo "Please answer yes or no.";;
         esac
@@ -56,10 +65,12 @@ if [ ! "$IGNORE_SDK" ]; then
     fi
   fi
 
-  if [ "$PLATFORM" = windows ] && [ -n "$ANDROID_SDK_ROOT" ]; then
+  ANDROID_SDK_PATH=$ANDROID_SDK_ROOT
+  if [ "$PLATFORM" = windows ]; then
     # PATH of MSYS2 separates folders with colons, so it needs POSIX paths
     ANDROID_SDK_PATH=$(cygpath -u "$ANDROID_SDK_ROOT")
   fi
+  # endregion
 
   CMAKE_VERSION=$(scripts/./read-property.sh version.properties version.cmake)
   if [[ ! "$CMAKE_VERSION" =~ ^[_0-9\.]+$ ]]; then
@@ -74,6 +85,7 @@ if [ ! "$IGNORE_SDK" ]; then
   test -d "$ANDROID_SDK_ROOT/ndk/$ANDROID_NDK_VERSION_LEGACY" || echo -e "${STYLE_WARN}Android NDK $ANDROID_NDK_VERSION_LEGACY is not installed.${STYLE_END}"
 
   PATH="$ANDROID_SDK_PATH/cmake/$CMAKE_VERSION/bin:$ANDROID_SDK_PATH/tools/bin:$ANDROID_SDK_PATH/platform-tools:$PATH"
+  PATH="$ANDROID_SDK_PATH/cmdline-tools/latest/bin:$PATH" # @MadeByLLM("gpt-5")
 
   test -d "$ANDROID_SDK_ROOT" || echo -e "${STYLE_WARN}Android SDK is not installed.${STYLE_END}"
 fi
@@ -101,7 +113,7 @@ export STYLE_INFO
 THIRDPARTY_LIBRARIES="$(pwd)/app/jni/third_party"
 export THIRDPARTY_LIBRARIES
 
-PATH="$ANDROID_SDK_PATH/cmdline-tools/latest/bin:$(pwd)/scripts:$(pwd)/scripts/private:$PATH"
+PATH="$(pwd)/scripts:$(pwd)/scripts/private:$PATH" # @MadeByLLM("gpt-5")
 export PATH
 
 export WIN_PATCH_REQUIRED
