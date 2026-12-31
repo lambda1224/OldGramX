@@ -78,9 +78,8 @@ final class ForumTopicsPanel extends FrameLayout {
   private float downX, downY;
   private final int slop;
   private int generation;
-  // region @MadeByLLM("gpt-6.3-astra", id = "forum-return-refresh")
   private int returnPosition = -1, returnOffset;
-  // endregion
+  private final java.util.Set<String> seenOffsets = new java.util.HashSet<>();
 
   static boolean canShow (Tdlib tdlib, TdApi.Chat chat) {
     return chat != null && tdlib.isForum(chat.id) && !tdlib.hasPasscode(chat) &&
@@ -436,6 +435,7 @@ final class ForumTopicsPanel extends FrameLayout {
     }
     generation++;
     cursor = null;
+    returnPosition = -1;
     if (list.getFirstVisiblePosition() > 0) {
       returnPosition = list.getFirstVisiblePosition();
       returnOffset = list.getChildAt(0) != null ? list.getChildAt(0).getTop() : 0;
@@ -480,31 +480,25 @@ final class ForumTopicsPanel extends FrameLayout {
         if (start == null) {
           ids.clear();
           topics.clear();
+          seenOffsets.clear();
         }
-        int previousCount = ids.size();
         for (TdApi.ForumTopic topic : page.topics) {
           if (ids.add(topic.info.forumTopicId) && !topic.info.isHidden) topics.add(topic);
         }
-        boolean advanced = start == null || start.nextOffsetDate != page.nextOffsetDate ||
-          start.nextOffsetMessageId != page.nextOffsetMessageId || start.nextOffsetForumTopicId != page.nextOffsetForumTopicId;
-        cursor = advanced && ids.size() > previousCount && page.nextOffsetForumTopicId != 0 ? page : null;
-        // region @MadeByLLM("gpt-6.3-astra", id = "forum-return-refresh")
-        if (returnPosition >= 0) {
-          if (cursor != null && returnPosition >= topics.size()) {
-            loadPage();
-            return;
-          }
-          int position = Math.min(returnPosition, topics.size() - 1);
-          returnPosition = -1;
-          topicRows.notifyDataSetChanged();
-          if (position >= 0) {
-            list.setSelectionFromTop(position, returnOffset);
-          }
+        String offset = page.nextOffsetDate + ":" + page.nextOffsetMessageId + ":" + page.nextOffsetForumTopicId;
+        cursor = page.nextOffsetForumTopicId != 0 && seenOffsets.add(offset) ? page : null;
+        if (cursor != null && returnPosition >= topics.size()) {
+          loadPage();
+          return;
         }
-        // endregion
-        if (cursor != null) list.post(this::loadNextIfNeeded);
       }
       topicRows.notifyDataSetChanged();
+      if (!failed && returnPosition >= 0) {
+        int position = Math.min(returnPosition, topics.size() - 1);
+        returnPosition = -1;
+        if (position >= 0) list.setSelectionFromTop(position, returnOffset);
+      }
+      if (!failed && cursor != null) list.post(this::loadNextIfNeeded);
     }));
   }
 
