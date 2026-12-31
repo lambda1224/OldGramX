@@ -152,9 +152,14 @@ public class MessageDetailsController extends RecyclerViewController<MessageDeta
       case TdApi.MessagePhoto.CONSTRUCTOR: {
         TdApi.MessagePhoto messagePhoto = (TdApi.MessagePhoto) msg.content;
         TdApi.PhotoSize[] sizes = messagePhoto.photo.sizes;
-        TdApi.PhotoSize photoSize = sizes[sizes.length - 1];
-        TdApi.File file = photoSize.photo;
+        // region @MadeByLLM("gpt-6.3-astra", id = "photo-variant")
         text = messagePhoto.caption.text;
+        if (sizes.length == 0) {
+          break;
+        }
+        TdApi.File file = sizes[sizes.length - 1].photo;
+        TdApi.PhotoSize photoSize = sizes[sizes.length - 1];
+        // endregion
         path = file.local.path;
         formattedSize = formatSize(file.expectedSize);
         mime = U.resolveMimeType(file.local.path);
@@ -162,7 +167,9 @@ public class MessageDetailsController extends RecyclerViewController<MessageDeta
         if (probeFiles) {
           platform = SystemUtils.identifyFileHeader(path, 64);
         }
-        int dcId = SystemUtils.getDcIdFromRemoteId(sizes[0].photo.remote.id);
+        // region @MadeByLLM("gpt-6.3-astra", id = "photo-variant")
+        int dcId = SystemUtils.getDcIdFromRemoteId(file.remote.id);
+        // endregion
         dcName = dcId != 0 ? "DC" + dcId + ", " + ChatUtils.getDCName(dcId) : "";
         break;
       }
