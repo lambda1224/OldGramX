@@ -279,8 +279,7 @@ object Sdk {
     )),
     Pair(LOLLIPOP, SdkVariant(
       flavor = "lollipop",
-      minSdk = 21,
-      maxSdk = 22
+      minSdk = 21
     )),
     Pair(MARSHMALLOW, SdkVariant(
       flavor = "marshmallow",

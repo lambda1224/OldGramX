@@ -1,6 +1,5 @@
 package org.oldgramx.ogx.utils;
 
-import android.annotation.TargetApi;
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
 import android.content.ClipboardManager;
@@ -11,7 +10,6 @@ import android.content.pm.ResolveInfo;
 import android.net.ConnectivityManager;
 import android.net.Network;
 import android.net.NetworkCapabilities;
-import android.net.NetworkInfo;
 import android.net.NetworkRequest;
 import android.net.Uri;
 import android.os.Build;
@@ -239,6 +237,8 @@ public class SystemUtils {
   }
 
   public static boolean isVpnActive () {
+    // API 21–22 cannot identify this app's active VPN reliably. Keep the proxy enabled.
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return false;
     try {
       ConnectivityManager cm = (ConnectivityManager) AppContext.get().getSystemService(Context.CONNECTIVITY_SERVICE);
       if (cm == null) {
@@ -257,6 +257,7 @@ public class SystemUtils {
   }
 
   public static void registerVpnStateListener (Runnable onChanged) {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return;
     try {
       ConnectivityManager cm = (ConnectivityManager) AppContext.get().getSystemService(Context.CONNECTIVITY_SERVICE);
       if (cm == null) {

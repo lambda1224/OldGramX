@@ -7,7 +7,7 @@ import android.os.CancellationSignal
 import me.vkryl.core.lambda.RunnableData
 import me.vkryl.core.lambda.RunnableInt
 
-// androidx.credentials needs minSdk 23, and passkeys need API 34 anyway, so these flavors have none.
+// Android 4.x cannot use Credential Manager.
 
 fun isAvailable(context: Context): Boolean = false
 

@@ -64,6 +64,7 @@ androidx-constraintlayout-latest = "2.2.2"
 androidx-viewpager-latest = "1.1.0"
 androidx-browser-latest = "1.10.0"
 androidx-credentials-latest = "1.6.0" # requires minSdk 23
+androidx-credentials-lollipop = "1.5.0" # supports minSdk 21
 androidx-exifinterface-latest = "1.4.2"
 androidx-camera-latest = "1.7.0"
 androidx-media-latest = "1.11.1"
@@ -195,6 +196,7 @@ androidx-work-runtime-latest = { module = "androidx.work:work-runtime", version.
 androidx-room-latest = { module = "androidx.room:room-common", version.ref = "androidx-room-latest" }
 
 androidx-credentials-latest = { module = "androidx.credentials:credentials", version.ref = "androidx-credentials-latest" }
+androidx-credentials-lollipop = { module = "androidx.credentials:credentials", version.ref = "androidx-credentials-lollipop" }
 
 androidx-browser-legacy = { module = "androidx.browser:browser", version.ref = "androidx-browser-legacy" }
 androidx-browser-lollipop = { module = "androidx.browser:browser", version.ref = "androidx-browser-lollipop" }

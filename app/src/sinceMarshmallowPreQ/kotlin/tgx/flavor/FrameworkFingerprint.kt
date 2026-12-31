@@ -29,7 +29,7 @@ private const val LATE_CANCEL_MS = 1_000L
 
 private fun findFingerprintManager(): FingerprintManager? {
   // androidx.biometric misses sensors before Android 10: 1.1.0 all, 1.4.0 undeclared ones
-  if (Build.VERSION.SDK_INT > Build.VERSION_CODES.P) {
+  if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M || Build.VERSION.SDK_INT > Build.VERSION_CODES.P) {
     return null
   }
   return AppContext.get().getSystemService(FingerprintManager::class.java)?.takeIf {
@@ -65,6 +65,7 @@ fun authenticator(
   callback: BiometricAuthentication.Callback,
   onComplete: Runnable
 ): BiometricAuthentication.Authenticator? {
+  if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return null
   val authenticators = if (strong) {
     BiometricManager.Authenticators.BIOMETRIC_STRONG
   } else {

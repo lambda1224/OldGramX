@@ -115,7 +115,7 @@ fun findExtraFolders(variant: SdkVariant): Set<String> =
     if (variant.minSdk >= 23) {
       this += "sinceMarshmallow"
     }
-    if (variant.minSdk in 23 until 29) {
+    if (variant.minSdk < 29 && variant.supportsSdk(23)) {
       this += "sinceMarshmallowPreQ"
     }
     if (variant.minSdk >= 29) {

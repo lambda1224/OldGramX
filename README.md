@@ -112,12 +112,18 @@ keystore signs both debug and release builds. To use the debug key while keeping
 
 ### SDK Flavors and ABIs
 
-The Gradle flavor selects the supported Android API range (`latest` is the default):
+Tagged releases use `lollipop` for Android 5.0 and newer. Pick one APK by device architecture:
+`arm64-v8a` for most phones, `armeabi-v7a` for 32-bit ARM, `x64` for x86_64, or `x86` for 32-bit Intel.
+The combined Actions artifact includes `Telegram.txt` with one caption per APK for manual posting.
+To check the release layout without publishing, run **Build OldGramX APK** on `main` with Dev off,
+`flavors=lollipop`, `abi=all`, and `build_type=release`. Dev builds always use `latest`.
+
+The Gradle flavor selects the supported Android API range (`latest` is the development default):
 
 | Flavor | Android API levels |
 | --- | --- |
 | `legacy` | 16–20 |
-| `lollipop` | 21–22 |
+| `lollipop` | 21 and newer |
 | `marshmallow` | 23 |
 | `nop` | 24–28 |
 | `qrs` | 29–32 |
