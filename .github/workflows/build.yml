@@ -226,7 +226,12 @@ jobs:
             fi
           } > local.properties
 
+          # @MadeByLLM("gpt-6.3-astra", id = "release-api-pair")
           if [ -z "$TELEGRAM_API_ID" ] || [ -z "$TELEGRAM_API_HASH" ]; then
+            if [ "$BUILD_TYPE" = "Release" ] || [ -n "$TELEGRAM_API_ID$TELEGRAM_API_HASH" ]; then
+              echo "::error::Configure both Telegram API credentials."
+              exit 1
+            fi
             echo "::warning::TELEGRAM_API_ID / TELEGRAM_API_HASH secrets are not set. Using sample API credentials from local.properties.sample."
           fi
 
