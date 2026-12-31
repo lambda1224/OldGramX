@@ -37,7 +37,7 @@ on:
           - release
 
 permissions:
-  contents: write
+  contents: read # @MadeByLLM("gpt-5", id = "build-job-permissions")
 
 concurrency:
   group: build-${{ github.ref }}
@@ -63,10 +63,11 @@ jobs:
           INPUT_ABI: ${{ inputs.abi || 'arm64' }}
           INPUT_BUILD_TYPE: ${{ inputs.build_type || 'auto' }}
           DEV: ${{ inputs.dev }}
-          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          # region @MadeByLLM("gpt-5", id = "release-signing-scope")
+          HAS_SIGNING: >-
+            ${{ secrets.KEYSTORE_BASE64 != '' && secrets.KEYSTORE_PASSWORD != '' &&
+            secrets.KEY_ALIAS != '' && secrets.KEY_PASSWORD != '' }}
+          # endregion
         run: |
           JSON_FLAVORS=$(python3 -c '
           import json, os
@@ -76,25 +77,20 @@ jobs:
           echo "flavors=$JSON_FLAVORS" >> "$GITHUB_OUTPUT"
           echo "abi=$INPUT_ABI" >> "$GITHUB_OUTPUT"
 
-          HAS_SIGNING=false
-          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
-            HAS_SIGNING=true
-          fi
-
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
             if [ "$HAS_SIGNING" != "true" ] || [ "$DEV" = "true" ]; then
               echo '::error::Release tags require a signed production build.'
               exit 1
             fi
             BUILD_TYPE="Release"
-          elif [ "$DEV" = "true" ]; then
+          # region @MadeByLLM("gpt-5", id = "release-signing-scope")
+          elif [ "$DEV" = "true" ] || [ "$INPUT_BUILD_TYPE" = "release" ]; then
             if [ "$HAS_SIGNING" != "true" ]; then
-              echo '::error::Dev builds require signing secrets.'
+              echo '::error::Dev and release builds require signing secrets.'
               exit 1
             fi
             BUILD_TYPE="Release"
-          elif [ "$INPUT_BUILD_TYPE" = "release" ]; then
-            BUILD_TYPE="Release"
+          # endregion
           elif [ "$INPUT_BUILD_TYPE" = "debug" ]; then
             BUILD_TYPE="Debug"
           else
@@ -137,6 +133,7 @@ jobs:
         with:
           fetch-depth: 20
           lfs: true
+          persist-credentials: false # @MadeByLLM("gpt-5")
 
       - name: Fetch submodules (shallow) and LFS objects
         run: |
@@ -195,14 +192,10 @@ jobs:
         with:
           gradle-home-cache-cleanup: true
 
-      - name: Configure local.properties and signing
+      - name: Configure local.properties
         env:
           TELEGRAM_API_ID: ${{ secrets.TELEGRAM_API_ID }}
           TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
-          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
           GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
           DEV: ${{ inputs.dev }}
           BUILD_TYPE: ${{ needs.prepare.outputs.build_type }}
@@ -235,22 +228,29 @@ jobs:
             echo "::warning::TELEGRAM_API_ID / TELEGRAM_API_HASH secrets are not set. Using sample API credentials from local.properties.sample."
           fi
 
-          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
-            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
-            printf 'keystore.file=%s\nkeystore.password=%s\nkey.alias=%s\nkey.password=%s\n' \
-              "$RUNNER_TEMP/release.keystore" \
-              "$KEYSTORE_PASSWORD" \
-              "$KEY_ALIAS" \
-              "$KEY_PASSWORD" > "$RUNNER_TEMP/signing.properties"
-            echo "keystore.file=$RUNNER_TEMP/signing.properties" >> local.properties
-          else
-            echo "::notice::Signing secrets not configured; building $BUILD_TYPE APK."
-          fi
-
           if [ -n "$GOOGLE_SERVICES_JSON_BASE64" ]; then
             echo "$GOOGLE_SERVICES_JSON_BASE64" | base64 -d > "$RUNNER_TEMP/google-services.json"
             echo "google_services.file=$RUNNER_TEMP/google-services.json" >> local.properties
           fi
+
+      # region @MadeByLLM("gpt-5", id = "release-signing-scope")
+      - name: Configure release signing
+        if: needs.prepare.outputs.build_type == 'Release'
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          umask 077
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+          printf 'keystore.file=%s\nkeystore.password=%s\nkey.alias=%s\nkey.password=%s\n' \
+            "$RUNNER_TEMP/release.keystore" \
+            "$KEYSTORE_PASSWORD" \
+            "$KEY_ALIAS" \
+            "$KEY_PASSWORD" > "$RUNNER_TEMP/signing.properties"
+          echo "keystore.file=$RUNNER_TEMP/signing.properties" >> local.properties
+      # endregion
 
       - name: Validate git and LFS setup
         run: ./gradlew :app:validateGitSetup --no-daemon
@@ -304,6 +304,10 @@ jobs:
   publish:
     name: Package & Publish Release
     needs: [prepare, build]
+    # region @MadeByLLM("gpt-5", id = "build-job-permissions")
+    permissions:
+      contents: write
+    # endregion
     runs-on: ubuntu-latest
     steps:
       - name: Download all built APKs
@@ -316,7 +320,8 @@ jobs:
       - name: Generate SHA-256 checksums
         run: |
           ls -lh "$RUNNER_TEMP/apks"
-          (cd "$RUNNER_TEMP/apks" && sha256sum *.apk > SHA256SUMS.txt)
+          # @MadeByLLM("gpt-5")
+          (cd "$RUNNER_TEMP/apks" && sha256sum -- *.apk > SHA256SUMS.txt)
           cat "$RUNNER_TEMP/apks/SHA256SUMS.txt"
 
       - name: Upload combined APK artifact
