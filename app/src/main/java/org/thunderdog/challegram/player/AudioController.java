@@ -406,11 +406,8 @@ public class AudioController extends BasePlaybackController implements TGAudio.P
 
     exoPlayer.setMediaSources(mediaSources);
     exoPlayer.prepare();
-    seekTo(exoPlayer, trackIndex, mediaSources.size(), reverseMode);
-    // region @MadeByLLM("gpt-6.3-astra", id = "message-link-targets")
-    long position = tdlib.ui().takeLinkPosition(currentTrack.chatId, currentTrack.id);
-    if (position > 0) exoPlayer.seekTo(position);
-    // endregion
+    seekTo(exoPlayer, trackIndex, mediaSources.size(), reverseMode,
+      tdlib.ui().takeLinkPosition(currentTrack.chatId, currentTrack.id));
     exoPlayer.setPlayWhenReady(isPlaying);
   }
 
@@ -435,7 +432,8 @@ public class AudioController extends BasePlaybackController implements TGAudio.P
 
     playIndex = newIndex;
     if (!ignoreNext) {
-      seekTo(exoPlayer, newIndex, playList.size(), (playFlags & TGPlayerController.PLAYLIST_FLAG_REVERSE) != 0);
+      seekTo(exoPlayer, newIndex, playList.size(), (playFlags & TGPlayerController.PLAYLIST_FLAG_REVERSE) != 0,
+        byUserRequest ? tdlib.ui().takeLinkPosition(newTrack.chatId, newTrack.id) : 0);
       exoPlayer.setPlayWhenReady(isPlaying);
     }
   }
@@ -679,12 +677,18 @@ public class AudioController extends BasePlaybackController implements TGAudio.P
   // ExoPlayer seek
 
   private static void seekTo (@NonNull Player player, int windowIndex, int totalSize, boolean reverse) {
+    seekTo(player, windowIndex, totalSize, reverse, 0);
+  }
+
+  private static void seekTo (@NonNull Player player, int windowIndex, int totalSize, boolean reverse, long positionMs) {
     if (player == null) {
       throw new NullPointerException();
     }
     Log.i(Log.TAG_PLAYER, "seekTo windowIndex:%d size:%d, reverse:%b", windowIndex, totalSize, reverse);
     try {
-      player.seekToDefaultPosition(reverse ? totalSize - windowIndex - 1 : windowIndex);
+      int index = reverse ? totalSize - windowIndex - 1 : windowIndex;
+      if (positionMs > 0) player.seekTo(index, positionMs);
+      else player.seekToDefaultPosition(index);
     } catch (IllegalSeekPositionException e) {
       Log.e("Cannot complete seekTo because of bug. Please report to the developer. windowIndex:%d, totalSize:%d, reverse:%b, currentWindowIndex:%d, previousWindowIndex:%d, nextWindowIndex:%d", windowIndex, totalSize, reverse, player.getCurrentWindowIndex(), player.getPreviousWindowIndex(), player.getNextWindowIndex());
     }

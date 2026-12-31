@@ -274,6 +274,24 @@ jobs:
       - name: Validate git and LFS setup
         run: ./gradlew :app:validateGitSetup --no-daemon
 
+      - name: Run unit tests
+        if: strategy.job-index == 0
+        env:
+          FLAVOR: ${{ matrix.flavor }}
+          ABI: ${{ matrix.abi }}
+          BUILD_TYPE: ${{ needs.prepare.outputs.build_type }}
+        run: |
+          ./gradlew ":app:test${FLAVOR^}${BUILD_TYPE}UnitTest" -Pabi="$ABI" --no-daemon --max-workers=2
+          python3 - <<'PY'
+          from pathlib import Path
+          from xml.etree import ElementTree as ET
+          reports = Path('app/build/test-results').glob('*/TEST-org.oldgramx.ogx.*.xml')
+          suites = [ET.parse(path).getroot() for path in reports]
+          if len(suites) < 6 or any(int(s.get('tests')) == int(s.get('skipped', 0)) for s in suites):
+              raise SystemExit('Missing OldGramX unit test results')
+          print(sum(int(s.get('tests')) for s in suites), 'tests in', len(suites), 'suites')
+          PY
+
       - name: Build APK
         env:
           FLAVOR: ${{ matrix.flavor }}
@@ -369,6 +387,7 @@ jobs:
           version=${arm64[0]#OldGramX-}
           version=${version%-arm64-v8a.apk}
           [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          date_utc=$(date -u '+%Y-%m-%d %H:%M UTC')
           for abi in arm64-v8a armeabi-v7a x64 x86; do
             apk="OldGramX-$version-$abi.apk"
             [[ -s "$apk" ]]
@@ -378,8 +397,8 @@ jobs:
               *) tag=$abi ;;
             esac
             hash=$(sha256sum "$apk")
-            printf '%s\nVersion: %s-%s\nCommit: %.8s\nAndroid 5.0+\nSHA-256: %s\n\n#%s #stable #apk\n\n' \
-              "$apk" "$version" "$abi" "$GITHUB_SHA" "${hash%% *}" "$tag" >> Telegram.txt
+            printf '%s\nVersion: %s-%s\nCommit: %.8s\nDate: %s\nAndroid 5.0+\nSHA-256: %s\n\n#%s #stable #apk\n\n' \
+              "$apk" "$version" "$abi" "$GITHUB_SHA" "$date_utc" "${hash%% *}" "$tag" >> Telegram.txt
           done
           cat Telegram.txt >> "$GITHUB_STEP_SUMMARY"
 
