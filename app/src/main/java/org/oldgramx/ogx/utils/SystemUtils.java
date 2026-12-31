@@ -130,6 +130,12 @@ public class SystemUtils {
       }
       Background.instance().post(() -> {
         String mime = U.resolveMimeType(path);
+        // region @MadeByLLM("gpt-6.3-astra", id = "gallery-missing-mime")
+        if (mime == null || (!mime.startsWith("image/") && !mime.startsWith("video/"))) {
+          UI.showToast(R.string.Error, Toast.LENGTH_SHORT);
+          return;
+        }
+        // endregion
         if (mime.startsWith("image/")) {
           if (U.copyToGalleryImpl(path, U.TYPE_PHOTO, null)) {
             UI.showToast(R.string.PhotoHasBeenSavedToGallery, Toast.LENGTH_SHORT);
