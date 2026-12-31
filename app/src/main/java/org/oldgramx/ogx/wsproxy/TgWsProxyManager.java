@@ -274,26 +274,31 @@ public final class TgWsProxyManager {
   }
   // endregion
 
+  // region @MadeByLLM("gpt-5", id = "redirect-ipv4")
   private static boolean isValidIpv4 (String ip) {
-    String[] parts = ip.split("\\.");
+    String[] parts = ip.split("\\.", 5);
     if (parts.length != 4) {
       return false;
     }
     for (String part : parts) {
-      if (part.isEmpty() || part.length() > 3) {
+      if (part.isEmpty() || part.length() > 3 || (part.length() > 1 && part.charAt(0) == '0')) {
         return false;
       }
-      try {
-        int val = Integer.parseInt(part);
-        if (val < 0 || val > 255) {
+      int value = 0;
+      for (int i = 0; i < part.length(); i++) {
+        char digit = part.charAt(i);
+        if (digit < '0' || digit > '9') {
           return false;
         }
-      } catch (NumberFormatException e) {
+        value = value * 10 + (digit - '0');
+      }
+      if (value > 255) {
         return false;
       }
     }
     return true;
   }
+  // endregion
 
   @NonNull
   public static String formatBytes (long bytes) {
