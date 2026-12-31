@@ -587,7 +587,8 @@ public class MessagesController extends ViewController<MessagesController.Argume
       updateMessageThreadSubtitle();
     } else if (areScheduled) {
       headerCell.setForcedSubtitle(Lang.lowercase(Lang.getString(isSelfChat() ? R.string.Reminders : R.string.ScheduledMessages)));
-    } else if (getArguments() != null && getArguments().forumTopic != null) {
+    } else if (isForumHeader()) {
+      // Deep links provide the topic ID before GetForumTopic and the count arrive.
       headerCell.setForcedSubtitle(chat.title);
     } else {
       headerCell.setForcedSubtitle(null);
