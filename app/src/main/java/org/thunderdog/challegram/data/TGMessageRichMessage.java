@@ -1769,20 +1769,28 @@ public class TGMessageRichMessage extends TGMessage {
         }
         break;
       }
+      // region @MadeByLLM("gpt-6.3-astra", id = "rich-login-buttons")
       case TdApi.InlineKeyboardButtonTypeLoginUrl.CONSTRUCTOR: {
-        String url = ((TdApi.InlineKeyboardButtonTypeLoginUrl) type).url;
-        if (!StringUtils.isEmpty(url)) {
-          tdlib.ui().openUrl(controller(), url, openParameters());
-        }
+        TdApi.InlineKeyboardButton button = new TdApi.InlineKeyboardButton(renderedButton.label.getText(), 0, renderedButton.button.style, type);
+        TGInlineKeyboard keyboard = new TGInlineKeyboard(this, true);
+        keyboard.setViewProvider(currentViews);
+        keyboard.set(msg.id, new TdApi.ReplyMarkupInlineKeyboard(new TdApi.InlineKeyboardButton[][] {{button}}, false), getContentWidth(), getContentWidth());
+        keyboard.clickFirstButton(view);
         break;
       }
       case TdApi.InlineKeyboardButtonTypeWebApp.CONSTRUCTOR: {
         String url = ((TdApi.InlineKeyboardButtonTypeWebApp) type).url;
-        if (!StringUtils.isEmpty(url)) {
-          tdlib.ui().openUrl(controller(), url, openParameters());
+        if (!StringUtils.isEmpty(url) && controller() != null) {
+          controller().showConfirm(org.thunderdog.challegram.core.Lang.getString(R.string.WebAppBrowserFallback),
+            org.thunderdog.challegram.core.Lang.getString(R.string.Open), () -> {
+              if (!isDestroyed() && controller() != null) {
+                controller().openLinkAlert(url, openParameters());
+              }
+            });
         }
         break;
       }
+      // endregion
       case TdApi.InlineKeyboardButtonTypeCopyText.CONSTRUCTOR: {
         String text = ((TdApi.InlineKeyboardButtonTypeCopyText) type).text;
         if (!StringUtils.isEmpty(text)) {

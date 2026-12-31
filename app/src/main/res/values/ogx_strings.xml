@@ -109,6 +109,8 @@
   <string name="AutoPauseMediaHint">Briefly pause music or other audio from other apps while a voice message, round video, or video plays in OldGramX.</string>
   <string name="AutoPauseMediaResume">Resume after playback</string>
   <string name="ProxyAlertType">Proxy type</string>
+  <!-- @MadeByLLM("gpt-6.3-astra", id = "rich-login-buttons") -->
+  <string name="WebAppBrowserFallback">Mini Apps are unavailable here. Open this link in a browser?</string>
   <string name="ProxyAlertStatus">Status</string>
   <string name="ProxyAlertCheck">check</string>
   <!-- @MadeByLLM("gpt-6.3-astra", id = "author-cache") -->
