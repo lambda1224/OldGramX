@@ -149,7 +149,9 @@ public class StickersListController extends ViewController<StickersListControlle
         icons.append(R.drawable.baseline_forward_24);
 
         ids.append(R.id.btn_authorDetails);
-        strings.append(R.string.SetId);
+        // region @MadeByLLM("gpt-6.3-astra", id = "author-cache")
+        strings.append(R.string.EstimatedStickerAuthor);
+        // endregion
         icons.append(R.drawable.baseline_person_24);
       }
 

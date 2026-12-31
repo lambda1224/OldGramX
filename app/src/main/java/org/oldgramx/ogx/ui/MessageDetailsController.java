@@ -651,7 +651,10 @@ public class MessageDetailsController extends RecyclerViewController<MessageDeta
       items.add(new ListItem(ListItem.TYPE_SEPARATOR_FULL));
     }
     if (hasAuthor()) {
-      items.add(new ListItem(ListItem.TYPE_INFO_SETTING, R.id.btn_authorDetails, R.drawable.baseline_info_24, R.string.SetId));
+      // region @MadeByLLM("gpt-6.3-astra", id = "author-cache")
+      int label = getConstructor() == TdApi.MessageStory.CONSTRUCTOR ? R.string.SetId : R.string.EstimatedStickerAuthor;
+      items.add(new ListItem(ListItem.TYPE_INFO_SETTING, R.id.btn_authorDetails, R.drawable.baseline_info_24, label));
+      // endregion
       items.add(new ListItem(ListItem.TYPE_SEPARATOR_FULL));
     }
     if (!StringUtils.isEmptyOrBlank(contentInfo.storyId)) {

@@ -111,6 +111,8 @@
   <string name="ProxyAlertType">Proxy type</string>
   <string name="ProxyAlertStatus">Status</string>
   <string name="ProxyAlertCheck">check</string>
+  <!-- @MadeByLLM("gpt-6.3-astra", id = "author-cache") -->
+  <string name="EstimatedStickerAuthor">Possible sticker author</string>
   <string name="ProxyMtprotoFakeTls" translatable="false">(FakeTLS)</string>
   <string name="ProxyMtprotoSecure" translatable="false">(secure)</string>
   <string name="ProxyMtprotoPlain" translatable="false">(plain)</string>
