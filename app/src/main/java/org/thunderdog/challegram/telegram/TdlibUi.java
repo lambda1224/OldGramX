@@ -1787,6 +1787,16 @@ public class TdlibUi extends Handler {
   private static final int CHAT_OPTION_OPEN_DIRECT_MESSAGES_CHAT = 1 << 8;
   private static final int CHAT_OPTION_START_CALL = 1 << 9;
 
+  // region @MadeByLLM("gpt-6.3-astra", id = "forum-navigation")
+  private static boolean sameForumTopic (MessagesController screen, @Nullable TdApi.MessageTopic target) {
+    TdApi.MessageTopic current = screen.getMessageTopicId();
+    if (current instanceof TdApi.MessageTopicForum || target instanceof TdApi.MessageTopicForum) {
+      return Td.equalsTo(current, target);
+    }
+    return true;
+  }
+
+  // endregion
   public static class ChatOpenParameters {
     public int options;
     public RunnableLong after;
@@ -2224,7 +2234,8 @@ public class TdlibUi extends Handler {
     final boolean isSelfChat = tdlib.isSelfChat(chat.id);
 
     boolean doneOpen = false;
-    if (context instanceof MessagesController && !((MessagesController) context).inPreviewMode() && ((MessagesController) context).compareChat(chat.id, messageThread, onlyScheduled)) {
+    if (context instanceof MessagesController && !((MessagesController) context).inPreviewMode() && ((MessagesController) context).compareChat(chat.id, messageThread, onlyScheduled) &&
+        sameForumTopic((MessagesController) context, messageTopicId)) { // @MadeByLLM("gpt-6.3-astra", id = "forum-navigation")
       boolean doneSomething = false;
       if (highlightMode == MessagesManager.HIGHLIGHT_MODE_NORMAL && highlightMessageId != null) {
         ((MessagesController) context).highlightMessage(highlightMessageId, urlOpenParameters);
@@ -2256,7 +2267,8 @@ public class TdlibUi extends Handler {
     }
     if (!doneOpen && highlightMode == MessagesManager.HIGHLIGHT_MODE_NORMAL && highlightMessageId != null) {
       ViewController<?> c = context.context().navigation().getCurrentStackItem();
-      if (c != null && c != context && c.tdlib() == context.tdlib() && c instanceof MessagesController && !((MessagesController) c).inPreviewMode() && ((MessagesController) c).compareChat(chat.id, messageThread, onlyScheduled)) {
+      if (c != null && c != context && c.tdlib() == context.tdlib() && c instanceof MessagesController && !((MessagesController) c).inPreviewMode() && ((MessagesController) c).compareChat(chat.id, messageThread, onlyScheduled) &&
+          sameForumTopic((MessagesController) c, messageTopicId)) { // @MadeByLLM("gpt-6.3-astra", id = "forum-navigation")
         ((MessagesController) c).highlightMessage(highlightMessageId, urlOpenParameters);
         doneOpen = true;
       }
