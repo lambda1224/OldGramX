@@ -54,6 +54,9 @@ public class DownloadsController extends RecyclerViewController<Void> implements
 
   private SettingsAdapter adapter;
   private boolean isLoaded;
+  // region @MadeByLLM("gpt-6.3-astra", id = "download-page-errors")
+  private String failedOffset;
+  // endregion
 
   public DownloadsController (Context context, Tdlib tdlib) {
     super(context, tdlib);
@@ -96,14 +99,18 @@ public class DownloadsController extends RecyclerViewController<Void> implements
 
   private void load (String offset) {
     tdlib.send(new TdApi.SearchFileDownloads("", false, false, offset, PAGE_SIZE), (found, error) -> runOnUiThreadOptional(() -> {
-      if (found != null) {
-        for (TdApi.FileDownload download : found.files) {
-          addDownload(download, false);
-        }
-        // region @MadeByLLM("gpt-6.3-astra", id = "downloads-incremental")
-        nextOffset = offset.equals(found.nextOffset) ? null : found.nextOffset;
-        // endregion
+      // region @MadeByLLM("gpt-6.3-astra", id = "download-page-errors")
+      if (found == null) {
+        failedOffset = offset;
+        isLoaded = true;
+        buildCells();
+        return;
       }
+      // endregion
+      for (TdApi.FileDownload download : found.files) {
+        addDownload(download, false);
+      }
+      nextOffset = offset.equals(found.nextOffset) ? null : found.nextOffset;
       Collections.sort(completed, (a, b) -> Integer.compare(b.completeDate, a.completeDate));
       isLoaded = true;
       buildCells();
@@ -160,6 +167,12 @@ public class DownloadsController extends RecyclerViewController<Void> implements
     } else {
       list.add(download);
     }
+    // region @MadeByLLM("gpt-6.3-astra", id = "download-page-errors")
+    if (isLoaded && failedOffset != null) {
+      buildCells();
+      return;
+    }
+    // endregion
     if (isLoaded) {
       if (results.size() == 1) {
         // region @MadeByLLM("gpt-6.3-astra", id = "downloads-incremental")
@@ -186,6 +199,12 @@ public class DownloadsController extends RecyclerViewController<Void> implements
     // endregion
     list.remove(download);
     results.remove(fileId);
+    // region @MadeByLLM("gpt-6.3-astra", id = "download-page-errors")
+    if (isLoaded && failedOffset != null) {
+      buildCells();
+      return;
+    }
+    // endregion
     if (isLoaded) {
       if (list == active && active.isEmpty()) {
         adapter.removeRange(ACTIVE_HEADER_POSITION, 4);
@@ -226,9 +245,13 @@ public class DownloadsController extends RecyclerViewController<Void> implements
         addSection(items, active, false);
       }
       addSection(items, completed, true);
-      if (results.size() == 0) {
+      // region @MadeByLLM("gpt-6.3-astra", id = "download-page-errors")
+      if (failedOffset != null) {
+        items.add(new ListItem(ListItem.TYPE_SETTING, R.id.btn_retry, 0, R.string.PasskeysRetry));
+      } else if (results.size() == 0) {
         items.add(newEmptyItem());
       }
+      // endregion
     }
     // region @MadeByLLM("gpt-6.3-astra", id = "downloads-incremental")
     if (isLoaded && !StringUtils.isEmpty(nextOffset)) {
@@ -275,16 +298,18 @@ public class DownloadsController extends RecyclerViewController<Void> implements
 
   @Override
   public void onClick (View v) {
-    // region @MadeByLLM("gpt-6.3-astra", id = "downloads-incremental")
-    if (v.getId() == R.id.btn_showMore && !StringUtils.isEmpty(nextOffset)) {
-      String offset = nextOffset;
+    if (v.getId() == R.id.btn_showMore || v.getId() == R.id.btn_retry) {
+      boolean retry = v.getId() == R.id.btn_retry;
+      String offset = retry ? failedOffset : nextOffset;
+      int position = adapter.indexOfViewById(v.getId());
+      if (!isLoaded || position < 0 || offset == null || (!retry && offset.isEmpty())) return;
       nextOffset = null;
+      failedOffset = null;
       isLoaded = false;
-      adapter.setItem(adapter.indexOfViewById(R.id.btn_showMore), new ListItem(ListItem.TYPE_PROGRESS));
+      adapter.setItem(position, new ListItem(ListItem.TYPE_PROGRESS));
       load(offset);
       return;
     }
-    // endregion
     if (v.getId() == R.id.btn_pauseAllDownloads) {
       if (hasRunningDownloads()) {
         for (TdApi.FileDownload download : active) {
