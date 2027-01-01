@@ -116,6 +116,7 @@
   <string name="KeepAliveServiceInfo">Mantiene una conexión a Telegram mientras la app está cerrada, por lo que llegan nuevos mensajes incluso cuando las notificaciones push se retrasan o bloquean. Android muestra una notificación continua mientras está encendido, y el uso de la batería puede aumentar.</string>
   <string name="KeepAliveServiceTurnOn">Activar conexión en segundo plano</string>
   <string name="NotificationsGuideKeepAlive">Esta versión de OldGramX no puede recibir notificaciones push en este dispositivo, así que los nuevos mensajes sólo llegan mientras la app está abierta. Activa **Conexión en segundo plano** para mantenerte conectado a Telegram mientras la app está cerrada.</string>
+  <string name="DownloadsRetry">No se pudo cargar. Toca para reintentar</string>
   <string name="NoOtherTelegramApp">No hay otra app de Telegram instalada</string>
   <string name="DownloadsActive">Descargando</string>
   <string name="RecentlyDownloaded">Descargado recientemente</string>

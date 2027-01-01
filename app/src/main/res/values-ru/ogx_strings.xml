@@ -136,6 +136,7 @@
   <string name="KeepAliveServiceInfo">Сохранять соединение с Telegram после закрытия приложения, так чтобы новые сообщения поступали даже когда push-уведомления задерживаются или блокируются. Система показывает уведомление перманентно, и потребление заряда может увеличиться.</string>
   <string name="KeepAliveServiceTurnOn">Включить фоновое соединение</string>
   <string name="NotificationsGuideKeepAlive">Эта версия OldGramX не может получать push-уведомления на этом устройстве, поэтому новые сообщения приходят, только пока приложение открыто. Включите **Фоновое соединение**, чтобы оставаться на связи с Telegram после закрытия приложения.</string>
+  <string name="DownloadsRetry">Не удалось загрузить. Нажмите, чтобы повторить</string>
   <string name="ProxyCountryLookup">Отправить IP в RIPEstat</string>
   <string name="NoOtherTelegramApp">Другие приложения Telegram не установлены</string>
   <string name="DownloadsActive">Загружаются</string>

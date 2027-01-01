@@ -131,6 +131,7 @@
   <string name="KeepAliveServiceInfo">Keep a connection to Telegram while the app is closed, so new messages arrive even when push notifications are delayed or blocked. Android shows an ongoing notification while it\'s on, and battery usage may increase.</string>
   <string name="KeepAliveServiceTurnOn">Turn on background connection</string>
   <string name="NotificationsGuideKeepAlive">This version of OldGramX can\'t get push notifications on this device, so new messages only arrive while the app is open. Turn on **Background connection** to stay connected to Telegram while the app is closed.</string>
+  <string name="DownloadsRetry">Couldn\'t load. Tap to retry</string>
   <string name="ProxyCountryLookup">Send IP to RIPEstat</string>
   <string name="StickerSizeDp" translatable="false">%1$d dp</string>
   <string name="StickerShape">Shape</string>

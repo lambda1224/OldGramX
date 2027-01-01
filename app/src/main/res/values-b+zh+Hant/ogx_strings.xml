@@ -116,6 +116,7 @@
   <string name="KeepAliveServiceInfo">在應用程式關閉時仍與 Telegram 保持連線，讓新訊息即使推送通知延遲或遭封鎖也能送達。啟用時 Android 會顯示持續通知，且可能增加耗電量。</string>
   <string name="KeepAliveServiceTurnOn">開啟背景連線</string>
   <string name="NotificationsGuideKeepAlive">此版本的 OldGramX 無法在此裝置上接收推送通知，因此只有開啟應用程式時才會收到新訊息。開啟 **背景連線**，即可在應用程式關閉時仍與 Telegram 保持連線。</string>
+  <string name="DownloadsRetry">無法載入。輕觸以重試</string>
   <string name="NoOtherTelegramApp">未安裝其他 Telegram 應用程式</string>
   <string name="DownloadsActive">下載中</string>
   <string name="RecentlyDownloaded">最近下載</string>
