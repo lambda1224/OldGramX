@@ -222,7 +222,7 @@ public class DownloadsController extends RecyclerViewController<Void> implements
       }
       addSection(items, completed, true);
       if (failedOffset != null) {
-        items.add(new ListItem(ListItem.TYPE_SETTING, R.id.btn_retry, 0, R.string.PasskeysRetry));
+        items.add(new ListItem(ListItem.TYPE_SETTING, R.id.btn_retry, 0, R.string.DownloadsRetry));
       } else if (results.size() == 0) {
         items.add(newEmptyItem());
       }
