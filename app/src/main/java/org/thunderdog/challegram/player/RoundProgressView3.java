@@ -21,6 +21,7 @@ import android.graphics.RectF;
 import android.view.MotionEvent;
 import android.view.View;
 
+import androidx.annotation.ColorInt;
 import androidx.annotation.NonNull;
 
 import org.thunderdog.challegram.theme.ColorId;
@@ -54,8 +55,12 @@ public class RoundProgressView3 extends View {
     }
   }
 
-
-
+  public void setProgressColor (@ColorInt int color) {
+    if (strokePaintDefault.getColor() != color) {
+      strokePaintDefault.setColor(color);
+      invalidate();
+    }
+  }
 
   private float lastDrawProgress;
   private float lastDrawStartPointerX, lastDrawStartPointerY, lastDrawEndPointerX, lastDrawEndPointerY;
@@ -66,11 +71,13 @@ public class RoundProgressView3 extends View {
     final int viewHeight = getMeasuredHeight();
     final float progress = visualProgress;
 
-    final int defaultColor = 0xFFFFFFFF;
-    final int fillingColor = ColorUtils.fromToArgb(defaultColor, Theme.getColor(ColorId.fillingPositive), editFactor);
+    final int fillingColor = ColorUtils.fromToArgb(
+      strokePaintDefault.getColor(),
+      Theme.getColor(ColorId.fillingPositive),
+      editFactor
+    );
 
     strokePaintDefault.setStrokeWidth(Screen.dp(STROKE_WIDTH));
-    strokePaintDefault.setColor(defaultColor);
 
     strokePaintFilling.setStrokeWidth(Screen.dp(STROKE_WIDTH));
     strokePaintFilling.setColor(fillingColor);

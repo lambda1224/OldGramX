@@ -31,6 +31,7 @@ import org.thunderdog.challegram.player.RoundVideoRecorder;
 import org.thunderdog.challegram.tool.UI;
 import org.thunderdog.challegram.ui.camera.CameraDelegate;
 import org.thunderdog.challegram.ui.camera.CameraError;
+import org.thunderdog.challegram.ui.camera.CameraFeatures;
 import org.thunderdog.challegram.ui.camera.CameraManagerTexture;
 import org.thunderdog.challegram.ui.camera.CameraQrBridge;
 import org.thunderdog.challegram.ui.camera.CameraTextureView;
@@ -120,6 +121,25 @@ public class CameraManagerLegacy extends CameraManagerTexture {
   }
 
   // API
+
+  public synchronized CameraFeatures getRoundCameraFeatures () {
+    return useRoundRender && api != null ? api.mFeatures : null;
+  }
+
+  public void setRoundVideoTorch (CameraFeatures features, boolean enabled, Runnable onError) {
+    CameraApi camera = api;
+    camera.post(() -> {
+      if (!camera.isCameraActive || camera.mFeatures != features || (enabled && !useRoundRender())) {
+        return;
+      }
+      try {
+        camera.onFlashModeChange(enabled ? CameraFeatures.FEATURE_FLASH_TORCH : CameraFeatures.FEATURE_FLASH_OFF);
+      } catch (Throwable t) {
+        Log.w(Log.TAG_CAMERA, "Cannot change round video torch", t);
+        UI.post(onError);
+      }
+    }, 0);
+  }
 
   public boolean useRoundRender () {
     synchronized (this) {
