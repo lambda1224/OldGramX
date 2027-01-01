@@ -202,8 +202,7 @@ jobs:
           RUST_DIR=$(rustup show home)
           echo "RUST_HOME_DIR=$RUST_DIR" >> "$GITHUB_ENV"
 
-      - name: Install nasm for x86/x86_64 builds
-        if: matrix.abi == 'x64' || matrix.abi == 'x86'
+      - name: Install nasm
         run: |
           if ! command -v nasm >/dev/null 2>&1; then
             sudo apt-get update
